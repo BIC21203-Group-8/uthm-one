@@ -20,7 +20,8 @@ A mobile-first redesigned student portal for UTHM.
     - [6.3 Saving data (create, update, delete) · 保存数据（增、改、删）](#63-saving-data-create-update-delete--保存数据增改删)
     - [6.4 Interactive parts (`"use client"`) · 互动部分](#64-interactive-parts-use-client--互动部分)
     - [6.5 Course tabs · 课程标签页](#65-course-tabs--课程标签页)
-    - [6.6 Types · 类型](#66-types--类型)
+    - [6.6 Dates and times · 日期和时间](#66-dates-and-times--日期和时间)
+    - [6.7 Types · 类型](#67-types--类型)
   - [7. Styling · 样式](#7-styling--样式)
   - [8. Changing the database · 修改数据库](#8-changing-the-database--修改数据库)
   - [9. Git workflow · Git 工作流程](#9-git-workflow--git-工作流程)
@@ -120,14 +121,20 @@ npm run db:studio
 All page folders are inside `src/app/(app)/`. Only change files in your own folders.
 所有页面文件夹都在 `src/app/(app)/` 里。只改你自己负责的文件夹。
 
-| Owner 负责人 | Folders 文件夹                                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------- |
-| Huey Lym     | `home`, `notifications`, `courses/[code]/quizzes`                                                           |
-| Rui Long     | `courses`, `courses/[code]` (header + tab bar), `courses/[code]/overview`, `posts`, `materials`, `lecturer` |
-| Kai Teng     | `courses/[code]/activities`                                                                                 |
-| Edmund       | `courses/[code]/marks`, `results`, `me`, `src/app/sign-in`, `src/shared`                                    |
-| Jia Hong     | `scan`, `registration`                                                                                      |
-| Chen Yan     | `campus`, `campus/booking`, `campus/sticker`                                                                |
+| Owner 负责人 | Folders 文件夹                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Huey Lym     | `home`, `notifications`, `notifications/[id]`, `courses/[code]/quizzes`, `quizzes/[id]`, `quizzes/[id]/attempt`                             |
+| Rui Long     | `courses`, `courses/[code]` (header + tab bar), `courses/[code]/overview`, `posts`, `materials`, `lecturer`, `posts/[id]`, `materials/[id]` |
+| Kai Teng     | `courses/[code]/activities`, `activities`, `activities/[id]`, `activities/[id]/group`                                                       |
+| Edmund       | `courses/[code]/marks`, `results`, `me`, `src/app/sign-in`, `src/shared`                                                                    |
+| Jia Hong     | `scan`, `scan/recorded`, `registration`, `registration/timetable`, `registration/done`                                                      |
+| Chen Yan     | `campus`, `campus/booking`, `campus/bookings/[id]`, `campus/sticker`, `campus/sticker/new`                                                  |
+
+Detail pages (one post, one quiz, one booking...) live **outside** `courses/[code]/`, for example `posts/[id]`. Everything inside `courses/[code]/` gets the course photo header and tab bar, and the detail screens in the design don't have them.
+详情页（某个帖子、某个测验、某个预约……）放在 `courses/[code]/` **外面**，比如 `posts/[id]`。因为 `courses/[code]/` 里的页面都会带课程照片头部和标签栏，而设计里的详情页没有。
+
+Screens that are only another state of the same page (like 15b "camera blocked" or 22b "uploading") don't get their own folder. Show them from the same page.
+只是同一个页面不同状态的画面（比如 15b "camera blocked"、22b "uploading"）不需要单独的文件夹，在同一个页面里显示就行。
 
 You also own your own data file in `src/shared/data/` (for example `posts.ts`).
 你也负责 `src/shared/data/` 里自己的数据文件（比如 `posts.ts`）。
@@ -150,6 +157,8 @@ src/
       ...
   shared/
     data/                 functions that read/save data     读取/保存数据的函数
+    dates.ts              format dates and times            格式化日期和时间
+    forms.ts              helpers for forms with errors     带错误提示的表单工具
     types/                Course, Student, Mark ...         数据类型
     ui/                   Button, Card, ListRow, Tag ...    现成的组件
     layout/               PageHeader, bottom nav            页头、底部导航
@@ -181,12 +190,15 @@ public/images/            photos and logo                   图片和 logo
 Read the finished pages first, then build yours the same way.
 先看懂，再照着写你的。
 
-| Page 页面 | File 文件                             | Shows how to 学什么                                                                                            |
-| --------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Me        | `src/app/(app)/me/page.tsx`           | read data, use `Card` and `ListRow`, a form with a server action 读数据、用 Card/ListRow、表单 + server action |
-| Sign in   | `src/app/sign-in/`                    | a form that sends data to the server 把表单数据发给服务器                                                      |
-| Results   | `src/app/(app)/results/page.tsx`      | group and calculate data, link to pages 分组计算数据、链接到其他页面                                           |
-| Marks     | `src/app/(app)/courses/[code]/marks/` | a course tab with a small `"use client"` part 课程标签页 + 小的互动部分                                        |
+| Page 页面        | File 文件                             | Shows how to 学什么                                                                                        |
+| ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Me               | `src/app/(app)/me/page.tsx`           | read data, use `Card` and `ListRow`, a switch that saves by itself 读数据、用 Card/ListRow、自动保存的开关 |
+| Personal details | `src/app/(app)/me/personal/`          | **a form that checks input and shows errors under each field** 检查输入、在每个输入框下显示错误的表单      |
+| Password         | `src/app/(app)/me/security/`          | checking two fields against each other, never sending passwords back 比较两个输入框、不把密码传回浏览器    |
+| Language         | `src/app/(app)/me/language/`          | tap a row to save, no JavaScript 点一下就保存，不用 JavaScript                                             |
+| Sign in          | `src/app/sign-in/`                    | a form that sends data to the server 把表单数据发给服务器                                                  |
+| Results          | `src/app/(app)/results/page.tsx`      | group and calculate data, link to pages 分组计算数据、链接到其他页面                                       |
+| Marks            | `src/app/(app)/courses/[code]/marks/` | a course tab with a small `"use client"` part 课程标签页 + 小的互动部分                                    |
 
 ### 6.1 A page · 页面
 
@@ -271,8 +283,8 @@ export default async function BookingPage() {
 **Always filter by `student.id`.** Otherwise one student could see another student's data.
 **一定要用 `student.id` 过滤。** 不然学生可能看到别人的数据。
 
-The sample data in `prisma/seed.ts` already has posts, materials, activities, quizzes, a booking and a vehicle sticker for you to show.
-`prisma/seed.ts` 里已经有课程帖子、资料、活动、测验、预约和车辆贴纸的示例数据。
+The sample data in `prisma/seed.ts` already has posts, materials, activities, quizzes, attendance, Project 2026 groups with classmates, submissions, a booking and a vehicle sticker for you to show. Every classmate can sign in too (password `password123`), for example Hakim, `AI250118`.
+`prisma/seed.ts` 里已经有课程帖子、资料、活动、测验、出勤记录、Project 2026 的小组和同学、提交记录、预约和车辆贴纸的示例数据。每个同学也能登录（密码 `password123`），比如 Hakim，`AI250118`。
 
 ### 6.3 Saving data (create, update, delete) · 保存数据（增、改、删）
 
@@ -329,6 +341,18 @@ For creating use `db.booking.create({ data: { ... } })`, for deleting use `db.bo
 **Security rule:** anyone can call a server action with any values, not only through your form. So the data function must always check who is signed in (`getCurrentStudent()`) and that the row belongs to them (`studentId: student.id`). Hiding a button is not protection.
 **安全规则：** 任何人都可以用任意数据调用 server action，不一定是通过你的表单。所以数据函数一定要检查是谁登录了（`getCurrentStudent()`），以及那条数据是不是属于他（`studentId: student.id`）。把按钮藏起来不算保护。
 
+**A form that shows errors** (wrong phone number, missing field, like screen 34b): copy `src/app/(app)/me/personal/`. It has three parts:
+**会显示错误的表单**（电话号码不对、没填，比如画面 34b）：照着 `src/app/(app)/me/personal/` 写。分三部分：
+
+| File 文件                             | Runs on 在哪运行 | Job 作用                                                                                           |
+| ------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
+| `page.tsx`                            | server 服务器    | reads the data, draws the page 读数据、画页面                                                      |
+| `_components/PersonalDetailsForm.tsx` | browser 浏览器   | the form; `useActionState` gives it the errors 表单；用 `useActionState` 拿到错误                  |
+| `actions.ts`                          | server 服务器    | checks the input with `zod`, saves, returns `{ ok, errors, values }` 用 `zod` 检查、保存、返回结果 |
+
+Use the `error` prop of `TextField` to show the message under the field, and `SubmitButton` so the button greys out while saving.
+用 `TextField` 的 `error` 属性在输入框下显示错误，用 `SubmitButton` 让按钮在保存时变灰。
+
 ### 6.4 Interactive parts (`"use client"`) · 互动部分
 
 If you need `useState`, `onClick` or anything that changes on screen without reloading, put that piece in its own file in `_components/` and make the first line `"use client"`. Keep it small. The page reads the data and passes it in as props.
@@ -354,7 +378,26 @@ export default async function ActivitiesTab({ params }: CourseTabPageProps) {
 }
 ```
 
-### 6.6 Types · 类型
+### 6.6 Dates and times · 日期和时间
+
+Never use `toLocaleDateString()` or `toLocaleTimeString()`. Your page runs on the server, and on a hosting server the clock is usually UTC, so a 2:00 PM class would show as 6:00 AM. Use `~/shared/dates`, which always uses Malaysia time:
+不要用 `toLocaleDateString()` 或 `toLocaleTimeString()`。页面在服务器上运行，部署后服务器时间通常是 UTC，下午 2 点的课会显示成早上 6 点。用 `~/shared/dates`，它永远用马来西亚时间：
+
+```tsx
+import { dueTag, formatDateTime, timeAgo, timeLeft } from "~/shared/dates";
+
+formatDateTime(quiz.closesAt); // "Mon 30 Nov, 3:30 PM"
+timeAgo(post.createdAt); //        "2h", "Sat", "20 Nov"
+timeLeft(activity.dueAt); //       "38 min", "1d 9h", "22d"
+
+const due = dueTag(activity.dueAt); // { label: "Tomorrow", colour: "red" }
+<Tag colour={due.colour}>{due.label}</Tag>;
+```
+
+The full list is at the top of `src/shared/dates.ts`.
+完整列表在 `src/shared/dates.ts` 的开头。
+
+### 6.7 Types · 类型
 
 ```ts
 import type { Course, Booking } from "~/shared/types";
@@ -370,7 +413,9 @@ Use these. Don't write your own `Course`, `Student` and so on. They come from `p
 Follow the style guide on the last page of the design PDF. The Tailwind classes are already set up to match it.
 按照设计 PDF 最后一页的 style guide。Tailwind 类名已经配好了。
 
-- **Components 组件** (`~/shared/ui`): `Button` (primary, secondary, outline, danger), `Card`, `ListRow`, `Tag` (blue, green, amber, red, grey), `TextField`, `Toggle`, `ProgressBar`, `CourseBadge`, icons.
+- **Components 组件** (`~/shared/ui`): `Button` (primary, secondary, outline, danger), `SubmitButton`, `Card`, `ListRow`, `Tag` (blue, green, amber, red, grey) + `statusColour("pending")`, `TextField` (with `error` and `hint`), `Toggle`, `ProgressBar`, `CourseBadge`, `SegmentedControl` ("All · Courses · University"), `EmptyState` ("No files yet"), `FileIcon` (red PDF, purple MP4...), `Avatar` (round initials like "HR"). Each file starts with a comment showing how to use it. 每个文件开头都有用法说明。
+- **Icons 图标:** the design uses [Tabler Icons](https://tabler.io/icons). Search there, click an icon, and use its React name: `import { IconCalendar } from "@tabler/icons-react";` then `<IconCalendar className="size-5" />`. The 1.8 stroke is already set. Only the Scan button and badminton icons are custom, in `~/shared/ui/icons.tsx`.
+  设计用的是 [Tabler Icons](https://tabler.io/icons)。在网站上搜索，点图标，用它的 React 名字：`import { IconCalendar } from "@tabler/icons-react";`，然后 `<IconCalendar className="size-5" />`。线条粗细已经设好。只有扫描按钮和羽毛球图标是自己画的，在 `~/shared/ui/icons.tsx`。
 - **Colours 颜色:** `blue`, `red` (urgent only 只用于紧急), `green` (free, done 空闲、完成), `amber` (soon 快到了), `purple`, `soft`, `ink`, `muted`, `rule`. Use them like `bg-blue`, `text-muted`, `border-rule`, `bg-green-soft`.
 - **Text sizes 字号:** `text-page-title` 28, `text-heading` 23, `text-card-title` 19, `text-body` 17, `text-meta` 15, `text-caption` 13. Titles use `font-extrabold`.
 - **Corners 圆角:** `rounded-card` 14, `rounded-field` 10, `rounded-button` 10, `rounded-tag` 5.
