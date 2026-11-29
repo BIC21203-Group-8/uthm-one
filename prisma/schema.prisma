@@ -1,0 +1,200 @@
+// SQLite has no enums, so enum-like fields are Strings with the allowed values in a comment.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id           String  @id @default(cuid())
+  matricNo     String  @unique
+  name         String
+  email        String  @unique
+  passwordHash String
+  programme    String
+  faculty      String
+  year         Int
+  semester     Int
+  phone        String?
+
+  enrollments         Enrollment[]
+  groups              Group[]
+  submissions         Submission[]
+  attendance          Attendance[]
+  bookings            Booking[]
+  vehicleApplications VehicleApplication[]
+}
+
+model Course {
+  id        String @id @default(cuid())
+  code      String @unique // e.g. "BIC21203"
+  shortName String // e.g. "WEB", shown in the coloured badge
+  name      String
+  credits   Int
+
+  sections   Section[]
+  materials  Material[]
+  posts      Post[]
+  activities Activity[]
+  quizzes    Quiz[]
+}
+
+model Section {
+  id             String    @id @default(cuid())
+  courseId       String
+  number         Int
+  lecturerName   String
+  lecturerEmail  String
+  lecturerRoom   String
+  schedule       String // e.g. "Mon 2:00 PM, BK4"
+  finalExamAt    DateTime?
+  finalExamVenue String?
+
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollments Enrollment[]
+  attendance  Attendance[]
+
+  @@unique([courseId, number])
+}
+
+model Enrollment {
+  id        String  @id @default(cuid())
+  studentId String
+  sectionId String
+  session   String // e.g. "Sem 1 · 2026/2027"
+  grade     String? // "A", "A-", ... once the semester is over. null = this semester
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  marks   Mark[]
+
+  @@unique([studentId, sectionId])
+}
+
+// One coursework item, e.g. "Quiz 1". Scores are in final-mark points:
+// a quiz worth 3% of the course has outOf = 3. The final exam is whatever is left of 100.
+model Mark {
+  id           String    @id @default(cuid())
+  enrollmentId String
+  category     String // "Labs" | "Quizzes" | "Project" ...
+  title        String
+  score        Float? // null = not marked yet
+  outOf        Float
+  classAverage Float?
+  dueAt        DateTime?
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+}
+
+model Material {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  kind      String // "pdf" | "slides" | "link" | "video"
+  url       String
+  week      Int
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  courseId  String
+  author    String
+  title     String
+  body      String
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String
+  kind        String // "assignment" | "lab" | "project"
+  isGroup     Boolean  @default(false)
+  dueAt       DateTime
+
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  groups      Group[]
+  submissions Submission[]
+}
+
+model Group {
+  id         String @id @default(cuid())
+  activityId String
+  name       String
+
+  activity    Activity     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  members     Student[]
+  submissions Submission[]
+}
+
+model Submission {
+  id          String   @id @default(cuid())
+  activityId  String
+  studentId   String
+  groupId     String?
+  fileUrl     String?
+  score       Float?
+  submittedAt DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  group    Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+}
+
+model Quiz {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  opensAt     DateTime
+  closesAt    DateTime
+  durationMin Int
+  totalMarks  Int
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  studentId String
+  sectionId String
+  date      DateTime
+  status    String // "present" | "late" | "absent"
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id        String   @id @default(cuid())
+  studentId String
+  facility  String // e.g. "Discussion Room 2, Library"
+  startsAt  DateTime
+  endsAt    DateTime
+  status    String // "pending" | "approved" | "rejected" | "cancelled"
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model VehicleApplication {
+  id        String   @id @default(cuid())
+  studentId String
+  plateNo   String
+  model     String
+  kind      String // "car" | "motorcycle"
+  status    String // "pending" | "approved" | "rejected"
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
