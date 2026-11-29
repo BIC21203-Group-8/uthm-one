@@ -14,7 +14,11 @@ export async function getMyEnrollments(): Promise<MyEnrollment[]> {
 }
 
 // One course this semester with its marks, e.g. getMyEnrollment("BIC21203").
-export async function getMyEnrollment(code: string): Promise<MyEnrollment | null> {
+export async function getMyEnrollment(
+  code: string,
+): Promise<MyEnrollment | null> {
   const enrollments = await getMyEnrollments();
-  return enrollments.find((e) => e.course.code === code && e.grade === null) ?? null;
+  return (
+    enrollments.find((e) => e.course.code === code && e.grade === null) ?? null
+  );
 }

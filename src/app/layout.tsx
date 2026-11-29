@@ -8,7 +8,10 @@ export const metadata: Metadata = {
   description: "Your UTHM student portal",
   appleWebApp: { capable: true, title: "UTHM One" },
   icons: {
-    icon: [{ url: "/favicon.ico" }, { url: "/icons/icon-192.png", type: "image/png" }],
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icons/icon-192.png", type: "image/png" },
+    ],
     apple: "/icons/apple-touch-icon.png",
   },
 };
@@ -19,9 +22,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-const albertSans = Albert_Sans({ subsets: ["latin"], variable: "--font-albert-sans" });
+const albertSans = Albert_Sans({
+  subsets: ["latin"],
+  variable: "--font-albert-sans",
+});
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={albertSans.variable}>
       <body>{children}</body>

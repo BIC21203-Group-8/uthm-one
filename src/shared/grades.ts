@@ -26,7 +26,8 @@ export function pointsFor(grade: string): number {
 // Coursework so far, e.g. { score: 24.6, marked: 28, total: 40, classAverage: 20.7 }
 export function coursework(marks: Mark[]) {
   const marked = marks.filter((m) => m.score !== null);
-  const sum = (list: number[]) => Math.round(list.reduce((a, b) => a + b, 0) * 10) / 10;
+  const sum = (list: number[]) =>
+    Math.round(list.reduce((a, b) => a + b, 0) * 10) / 10;
   return {
     score: sum(marked.map((m) => m.score ?? 0)),
     marked: sum(marked.map((m) => m.outOf)),
@@ -44,7 +45,8 @@ export function courseworkPercent(marks: Mark[]): number | null {
 // Final exam mark needed for a grade, if the rest of the coursework goes like it has so far.
 export function finalExamNeeded(marks: Mark[], grade: string): number {
   const cw = coursework(marks);
-  const expectedCoursework = cw.marked > 0 ? (cw.score / cw.marked) * cw.total : 0;
+  const expectedCoursework =
+    cw.marked > 0 ? (cw.score / cw.marked) * cw.total : 0;
   const min = GRADES.find((g) => g.grade === grade)?.min ?? 0;
   return Math.ceil(min - expectedCoursework);
 }
@@ -52,7 +54,10 @@ export function finalExamNeeded(marks: Mark[], grade: string): number {
 // GPA of a list of graded courses, e.g. 3.71
 export function gpa(enrollments: MyEnrollment[]): number {
   const credits = enrollments.reduce((sum, e) => sum + e.course.credits, 0);
-  const points = enrollments.reduce((sum, e) => sum + pointsFor(e.grade ?? "E") * e.course.credits, 0);
+  const points = enrollments.reduce(
+    (sum, e) => sum + pointsFor(e.grade ?? "E") * e.course.credits,
+    0,
+  );
   return credits > 0 ? Math.round((points / credits) * 100) / 100 : 0;
 }
 

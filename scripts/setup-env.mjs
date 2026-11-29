@@ -7,6 +7,12 @@ if (existsSync(".env")) {
 } else {
   copyFileSync(".env.example", ".env");
   const secret = randomBytes(32).toString("base64");
-  writeFileSync(".env", readFileSync(".env", "utf8").replace('AUTH_SECRET=""', `AUTH_SECRET="${secret}"`));
+  writeFileSync(
+    ".env",
+    readFileSync(".env", "utf8").replace(
+      'AUTH_SECRET=""',
+      `AUTH_SECRET="${secret}"`,
+    ),
+  );
   console.log("Created .env");
 }

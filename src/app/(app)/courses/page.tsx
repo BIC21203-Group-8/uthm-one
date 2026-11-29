@@ -9,7 +9,11 @@ export default function CoursesPage() {
       <Placeholder owner="Rui Long" />
       {/* Keep this link to Edmund's Results page (bottom of screen 06) */}
       <Card>
-        <ListRow title="Results" subtitle="CGPA and coursework so far" href="/results" />
+        <ListRow
+          title="Results"
+          subtitle="CGPA and coursework so far"
+          href="/results"
+        />
       </Card>
     </div>
   );

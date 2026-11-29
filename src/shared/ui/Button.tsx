@@ -18,13 +18,19 @@ const colours = {
   danger: "bg-white text-red border border-rule",
 };
 
-export function Button({ children, variant = "primary", type = "button", disabled, onClick }: ButtonProps) {
+export function Button({
+  children,
+  variant = "primary",
+  type = "button",
+  disabled,
+  onClick,
+}: ButtonProps) {
   return (
     <button
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-12 w-full items-center justify-center gap-2 rounded-button px-4 text-meta font-bold disabled:bg-rule disabled:text-white ${colours[variant]}`}
+      className={`rounded-button text-meta disabled:bg-rule flex h-12 w-full items-center justify-center gap-2 px-4 font-bold disabled:text-white ${colours[variant]}`}
     >
       {children}
     </button>

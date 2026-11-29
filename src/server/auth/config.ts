@@ -32,7 +32,10 @@ export const authConfig = {
         });
         if (!student) return null;
 
-        const ok = await bcrypt.compare(parsed.data.password, student.passwordHash);
+        const ok = await bcrypt.compare(
+          parsed.data.password,
+          student.passwordHash,
+        );
         if (!ok) return null;
 
         return { id: student.id, name: student.name, email: student.email };

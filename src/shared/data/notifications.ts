@@ -9,7 +9,11 @@ export async function getUnreadNotificationCount(): Promise<number> {
   return db.post.count({
     where: {
       createdAt: { gte: threeDaysAgo },
-      course: { sections: { some: { enrollments: { some: { studentId: student.id } } } } },
+      course: {
+        sections: {
+          some: { enrollments: { some: { studentId: student.id } } },
+        },
+      },
     },
   });
 }

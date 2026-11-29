@@ -13,10 +13,16 @@ export function courseColour(code: string) {
   return COLOURS[n % COLOURS.length]!;
 }
 
-export function CourseBadge({ code, shortName }: { code: string; shortName: string }) {
+export function CourseBadge({
+  code,
+  shortName,
+}: {
+  code: string;
+  shortName: string;
+}) {
   return (
     <span
-      className={`flex size-10 shrink-0 items-center justify-center rounded-field text-[11px] font-extrabold ${courseColour(code).badge}`}
+      className={`rounded-field flex size-10 shrink-0 items-center justify-center text-[11px] font-extrabold ${courseColour(code).badge}`}
     >
       {shortName}
     </span>

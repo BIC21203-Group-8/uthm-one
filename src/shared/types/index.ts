@@ -22,4 +22,8 @@ export type Student = Omit<Prisma.Student, "passwordHash">;
 export type MyCourse = Course & { section: Section };
 
 // One course the student has taken or is taking, with its marks.
-export type MyEnrollment = Enrollment & { course: Course; section: Section; marks: Mark[] };
+export type MyEnrollment = Enrollment & {
+  course: Course;
+  section: Section;
+  marks: Mark[];
+};

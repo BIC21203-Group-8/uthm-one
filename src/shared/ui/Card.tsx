@@ -7,8 +7,8 @@ type CardProps = {
 export function Card({ children, title }: CardProps) {
   return (
     <section>
-      {title && <h2 className="mb-2 text-caption font-bold">{title}</h2>}
-      <div className="divide-y divide-rule overflow-hidden rounded-card border border-rule bg-white">
+      {title && <h2 className="text-caption mb-2 font-bold">{title}</h2>}
+      <div className="divide-rule rounded-card border-rule divide-y overflow-hidden border bg-white">
         {children}
       </div>
     </section>
