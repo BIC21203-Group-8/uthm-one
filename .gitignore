@@ -1,0 +1,22 @@
+/node_modules
+/.next/
+/out/
+/build
+/coverage
+/generated
+next-env.d.ts
+*.tsbuildinfo
+
+# database (each person has their own local copy)
+/prisma/db.sqlite
+/prisma/db.sqlite-journal
+
+# secrets: commit .env.example, never .env
+.env
+.env*.local
+
+.DS_Store
+*.pem
+npm-debug.log*
+.vercel
+.idea
