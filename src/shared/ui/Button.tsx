@@ -1,0 +1,32 @@
+// Button styles from the style guide:
+//   primary   = blue, for the main action ("Book", "Sign in")
+//   secondary = grey, for the other action ("Back to course")
+//   outline   = white with a border ("New application")
+//   danger    = white with red text ("Sign out", "Cancel booking")
+type ButtonProps = {
+  children: React.ReactNode;
+  variant?: "primary" | "secondary" | "outline" | "danger";
+  type?: "button" | "submit";
+  disabled?: boolean;
+  onClick?: () => void;
+};
+
+const colours = {
+  primary: "bg-blue text-white",
+  secondary: "bg-soft text-ink",
+  outline: "bg-white text-ink border border-rule",
+  danger: "bg-white text-red border border-rule",
+};
+
+export function Button({ children, variant = "primary", type = "button", disabled, onClick }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex h-12 w-full items-center justify-center gap-2 rounded-button px-4 text-meta font-bold disabled:bg-rule disabled:text-white ${colours[variant]}`}
+    >
+      {children}
+    </button>
+  );
+}

@@ -1,0 +1,37 @@
+import Link from "next/link";
+
+import { getUnreadNotificationCount } from "~/shared/data";
+import { BellButton } from "~/shared/ui/BellButton";
+import { ChevronLeftIcon } from "~/shared/ui/icons";
+
+type PageHeaderProps = {
+  title: string;
+  backHref?: string; // set this on inner pages: shows a back button instead of the bell
+  right?: React.ReactNode; // optional action on the right of an inner page, e.g. "Mark all read"
+};
+
+export async function PageHeader({ title, backHref, right }: PageHeaderProps) {
+  if (backHref) {
+    return (
+      <header className="mb-4 flex h-12 items-center gap-3">
+        <Link
+          href={backHref}
+          aria-label="Back"
+          className="flex size-10 items-center justify-center rounded-full bg-soft"
+        >
+          <ChevronLeftIcon className="size-5" />
+        </Link>
+        <h1 className="flex-1 text-card-title font-extrabold">{title}</h1>
+        {right}
+      </header>
+    );
+  }
+
+  const count = await getUnreadNotificationCount();
+  return (
+    <header className="mb-3 flex items-center justify-between">
+      <h1 className="text-page-title font-extrabold">{title}</h1>
+      <BellButton count={count} />
+    </header>
+  );
+}

@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Design tokens from the style guide (last page of the design PDF). Use these, not hex values. */
+@theme {
+  --font-sans: var(--font-albert-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-blue: #123b86;
+  --color-blue-soft: #e7edf7;
+  --color-red: #cc2233;
+  --color-red-soft: #fbe9eb;
+  --color-green: #1d7444;
+  --color-green-soft: #e3f2e8;
+  --color-amber: #8a5a07;
+  --color-amber-soft: #fbf0dc;
+  --color-purple: #5b3fa8;
+  --color-purple-soft: #efeafb;
+  --color-soft: #f2f4f8;
+  --color-ink: #0f1a2e;
+  --color-muted: #5c667a;
+  --color-rule: #e5e8ee;
+
+  --text-*: initial;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-meta: 15px;
+  --text-meta--line-height: 21px;
+  --text-body: 17px;
+  --text-body--line-height: 24px;
+  --text-card-title: 19px;
+  --text-card-title--line-height: 25px;
+  --text-heading: 23px;
+  --text-heading--line-height: 29px;
+  --text-page-title: 28px;
+  --text-page-title--line-height: 34px;
+
+  --radius-card: 14px;
+  --radius-field: 10px;
+  --radius-button: 10px;
+  --radius-tag: 5px;
+}
+
+body {
+  @apply bg-white font-sans text-body font-medium text-ink antialiased;
+}
