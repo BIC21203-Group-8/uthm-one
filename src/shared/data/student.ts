@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 
 import { auth } from "~/server/auth";
@@ -8,9 +9,56 @@ import type { Student } from "~/shared/types";
 export async function getCurrentStudent(): Promise<Student> {
   const session = await auth();
   const student = session
-    ? await db.student.findUnique({ where: { id: session.user.id }, omit: { passwordHash: true } })
+    ? await db.student.findUnique({
+        where: { id: session.user.id },
+        omit: { passwordHash: true },
+      })
     : null;
 
   if (!student) redirect("/sign-in");
   return student;
+}
+
+// ── Me page: saving the student's own details ──────────────────────────────────────────
+// Each function looks up who is signed in itself, so a student can only ever change their own row.
+
+export async function updateMyDetails(details: {
+  phone: string;
+  personalEmail: string | null;
+}): Promise<void> {
+  const student = await getCurrentStudent();
+  await db.student.update({ where: { id: student.id }, data: details });
+}
+
+export async function setMyNotifications(on: boolean): Promise<void> {
+  const student = await getCurrentStudent();
+  await db.student.update({
+    where: { id: student.id },
+    data: { notifications: on },
+  });
+}
+
+export async function setMyLanguage(language: "en" | "ms"): Promise<void> {
+  const student = await getCurrentStudent();
+  await db.student.update({ where: { id: student.id }, data: { language } });
+}
+
+// Returns false (and changes nothing) if the current password is wrong.
+export async function changeMyPassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<boolean> {
+  const student = await getCurrentStudent();
+  const row = await db.student.findUniqueOrThrow({
+    where: { id: student.id },
+    select: { passwordHash: true },
+  });
+
+  if (!(await bcrypt.compare(currentPassword, row.passwordHash))) return false;
+
+  await db.student.update({
+    where: { id: student.id },
+    data: { passwordHash: await bcrypt.hash(newPassword, 10) },
+  });
+  return true;
 }

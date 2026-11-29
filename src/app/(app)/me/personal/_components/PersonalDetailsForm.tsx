@@ -1,0 +1,59 @@
+"use client"; // useActionState shows the errors the server sends back without reloading the page
+
+import { IconCircleCheck } from "@tabler/icons-react";
+import { useActionState } from "react";
+
+import { emptyFormState } from "~/shared/forms";
+import { SubmitButton, TextField } from "~/shared/ui";
+import { updateDetailsAction } from "../actions";
+
+type Props = {
+  phone: string | null;
+  personalEmail: string | null;
+};
+
+export function PersonalDetailsForm({ phone, personalEmail }: Props) {
+  // state = whatever updateDetailsAction returned last ({ ok, message, errors, values })
+  // formAction = pass this to <form action> instead of updateDetailsAction itself
+  const [state, formAction] = useActionState(
+    updateDetailsAction,
+    emptyFormState,
+  );
+
+  return (
+    <form action={formAction} className="space-y-4" noValidate>
+      <TextField
+        label="Mobile number"
+        name="phone"
+        type="tel"
+        autoComplete="tel"
+        defaultValue={state.values?.phone ?? phone}
+        error={state.errors?.phone}
+        required
+      />
+      <TextField
+        label="Personal email"
+        name="personalEmail"
+        type="email"
+        autoComplete="email"
+        defaultValue={state.values?.personalEmail ?? personalEmail}
+        error={state.errors?.personalEmail}
+        hint="Optional. Used if you lose access to your student email."
+      />
+
+      <SubmitButton>Save changes</SubmitButton>
+
+      {/* role="status" makes screen readers announce it */}
+      <p
+        role="status"
+        className="text-caption text-green flex h-5 items-center justify-center gap-1.5 font-bold"
+      >
+        {state.ok && (
+          <>
+            <IconCircleCheck className="size-4" /> {state.message}
+          </>
+        )}
+      </p>
+    </form>
+  );
+}
