@@ -2,9 +2,11 @@
 //   blue  = "Upcoming"      green = "Now", done, free
 //   amber = "Fri", soon     red   = "Tomorrow", urgent only
 //   grey  = "Full", neutral
+type Colour = "blue" | "green" | "amber" | "red" | "grey";
+
 type TagProps = {
   children: React.ReactNode;
-  colour?: "blue" | "green" | "amber" | "red" | "grey";
+  colour?: Colour;
 };
 
 const colours = {
@@ -17,8 +19,30 @@ const colours = {
 
 export function Tag({ children, colour = "blue" }: TagProps) {
   return (
-    <span className={`inline-block rounded-tag px-2 py-0.5 text-caption font-bold ${colours[colour]}`}>
+    <span
+      className={`rounded-tag text-caption inline-block px-2 py-0.5 font-bold whitespace-nowrap ${colours[colour]}`}
+    >
       {children}
     </span>
   );
+}
+
+// The same colour for the same status everywhere (bookings, stickers, submissions):
+//   <Tag colour={statusColour(booking.status)}>{booking.status}</Tag>
+const STATUS_COLOURS: Record<string, Colour> = {
+  pending: "amber",
+  approved: "green",
+  ready: "green",
+  submitted: "green",
+  graded: "green",
+  open: "blue",
+  upcoming: "blue",
+  rejected: "red",
+  cancelled: "grey",
+  closed: "grey",
+  full: "grey",
+};
+
+export function statusColour(status: string): Colour {
+  return STATUS_COLOURS[status.toLowerCase()] ?? "grey";
 }

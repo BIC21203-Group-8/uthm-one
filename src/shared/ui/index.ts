@@ -1,11 +1,16 @@
 export { Button } from "./Button";
+export { SubmitButton } from "./SubmitButton";
 export { Card } from "./Card";
 export { ListRow } from "./ListRow";
-export { Tag } from "./Tag";
+export { Tag, statusColour } from "./Tag";
 export { TextField } from "./TextField";
 export { Toggle } from "./Toggle";
 export { ProgressBar } from "./ProgressBar";
 export { CourseBadge, courseColour } from "./CourseBadge";
 export { BellButton } from "./BellButton";
 export { Placeholder } from "./Placeholder";
+export { SegmentedControl } from "./SegmentedControl";
+export { EmptyState } from "./EmptyState";
+export { FileIcon } from "./FileIcon";
+export { Avatar, initials } from "./Avatar";
 export * from "./icons";

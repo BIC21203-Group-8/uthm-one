@@ -1,8 +1,8 @@
+import { IconChevronLeft } from "@tabler/icons-react";
 import Link from "next/link";
 
 import { getUnreadNotificationCount } from "~/shared/data";
 import { BellButton } from "~/shared/ui/BellButton";
-import { ChevronLeftIcon } from "~/shared/ui/icons";
 
 type PageHeaderProps = {
   title: string;
@@ -17,11 +17,11 @@ export async function PageHeader({ title, backHref, right }: PageHeaderProps) {
         <Link
           href={backHref}
           aria-label="Back"
-          className="flex size-10 items-center justify-center rounded-full bg-soft"
+          className="bg-soft flex size-10 items-center justify-center rounded-full"
         >
-          <ChevronLeftIcon className="size-5" />
+          <IconChevronLeft className="size-5" />
         </Link>
-        <h1 className="flex-1 text-card-title font-extrabold">{title}</h1>
+        <h1 className="text-card-title flex-1 font-extrabold">{title}</h1>
         {right}
       </header>
     );

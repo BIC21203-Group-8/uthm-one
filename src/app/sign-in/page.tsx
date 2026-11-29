@@ -1,7 +1,8 @@
 // Owner: Edmund · Design: screens 01 "Sign in" and 01b "wrong password"
+import { IconAlertTriangle, IconLock, IconUser } from "@tabler/icons-react";
 import Image from "next/image";
 
-import { AlertIcon, Button, LockIcon, TextField, UserIcon } from "~/shared/ui";
+import { Button, TextField } from "~/shared/ui";
 import { signInAction } from "./actions";
 
 type Props = { searchParams: Promise<{ error?: string }> };
@@ -46,7 +47,7 @@ export default async function SignInPage({ searchParams }: Props) {
             <TextField
               label="Matric number"
               name="matricNo"
-              icon={<UserIcon className="size-5" />}
+              icon={<IconUser className="size-5" />}
               defaultValue="AI230145"
               required
             />
@@ -55,14 +56,14 @@ export default async function SignInPage({ searchParams }: Props) {
                 label="Password"
                 name="password"
                 type="password"
-                icon={<LockIcon className="size-5" />}
+                icon={<IconLock className="size-5" />}
                 required
                 error={!!error}
               />
               {error && (
                 <p className="text-caption text-red mt-1.5 flex gap-1.5">
-                  <AlertIcon className="size-4 shrink-0" /> Wrong matric number
-                  or password.
+                  <IconAlertTriangle className="size-4 shrink-0" /> Wrong matric
+                  number or password.
                 </p>
               )}
             </div>

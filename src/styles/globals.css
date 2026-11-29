@@ -46,3 +46,8 @@
 body {
   @apply bg-white font-sans text-body font-medium text-ink antialiased;
 }
+
+/* Icons come from Tabler (https://tabler.io/icons). The style guide wants a 1.8 stroke, not Tabler's 2. */
+.tabler-icon {
+  stroke-width: 1.8;
+}

@@ -1,11 +1,19 @@
 // Owner: Edmund · Design: screen 13 "Results"
+import { IconChevronDown, IconDownload } from "@tabler/icons-react";
 import Link from "next/link";
 
 import { getMyEnrollments } from "~/shared/data";
-import { coursework, courseworkPercent, gpa, gradeFor, sessionOrder } from "~/shared/grades";
+import { formatDate } from "~/shared/dates";
+import {
+  coursework,
+  courseworkPercent,
+  gpa,
+  gradeFor,
+  sessionOrder,
+} from "~/shared/grades";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import type { MyEnrollment } from "~/shared/types";
-import { ChevronRightIcon, CourseBadge, DownloadIcon, ProgressBar, Tag, courseColour } from "~/shared/ui";
+import { CourseBadge, ProgressBar, Tag, courseColour } from "~/shared/ui";
 
 const CREDITS_TO_GRADUATE = 128;
 
@@ -20,7 +28,12 @@ export default async function ResultsPage() {
   );
   const semesters = sessions.map((session) => {
     const courses = graded.filter((e) => e.session === session);
-    return { session, courses, gpa: gpa(courses), credits: courses.reduce((sum, e) => sum + e.course.credits, 0) };
+    return {
+      session,
+      courses,
+      gpa: gpa(courses),
+      credits: courses.reduce((sum, e) => sum + e.course.credits, 0),
+    };
   });
 
   const cgpa = gpa(graded);
@@ -35,8 +48,11 @@ export default async function ResultsPage() {
         title="Results"
         backHref="/courses"
         right={
-          <a href="#" className="flex items-center gap-1 text-caption font-bold text-blue">
-            <DownloadIcon className="size-4" /> Transcript
+          <a
+            href="#"
+            className="text-caption text-blue flex items-center gap-1 font-bold"
+          >
+            <IconDownload className="size-4" /> Transcript
           </a>
         }
       />
@@ -49,7 +65,8 @@ export default async function ResultsPage() {
             <p className="text-page-title font-extrabold">{cgpa.toFixed(2)}</p>
             {semesters.length > 1 && (
               <p className="text-caption text-white/80">
-                {change >= 0 ? "▲" : "▼"} {Math.abs(change).toFixed(2)} last semester
+                {change >= 0 ? "▲" : "▼"} {Math.abs(change).toFixed(2)} last
+                semester
               </p>
             )}
           </div>
@@ -57,37 +74,57 @@ export default async function ResultsPage() {
           {/* One bar per semester; taller = higher GPA */}
           <div className="flex h-20 items-end gap-2">
             {semesters.map((s, i) => (
-              <div key={s.session} className="flex w-8 flex-col items-center gap-1">
-                <span className="text-[11px] text-white/80">{s.gpa.toFixed(2)}</span>
-                <div className="w-full rounded-t-[4px] bg-white/35" style={{ height: `${Math.max(6, (s.gpa - 2.5) * 30)}px` }} />
-                <span className="text-[11px] whitespace-nowrap text-white/80">{termLabel(i)}</span>
+              <div
+                key={s.session}
+                className="flex w-8 flex-col items-center gap-1"
+              >
+                <span className="text-[11px] text-white/80">
+                  {s.gpa.toFixed(2)}
+                </span>
+                <div
+                  className="w-full rounded-t-[4px] bg-white/35"
+                  style={{ height: `${Math.max(6, (s.gpa - 2.5) * 30)}px` }}
+                />
+                <span className="text-[11px] whitespace-nowrap text-white/80">
+                  {termLabel(i)}
+                </span>
               </div>
             ))}
             <div className="flex w-12 flex-col items-center gap-1">
-              <span className="text-[11px] whitespace-nowrap text-white/80">In progress</span>
+              <span className="text-[11px] whitespace-nowrap text-white/80">
+                In progress
+              </span>
               <div className="h-1.5 w-8 rounded-t-[4px] bg-white/35" />
-              <span className="text-[11px] font-bold whitespace-nowrap">{termLabel(semesters.length)}</span>
+              <span className="text-[11px] font-bold whitespace-nowrap">
+                {termLabel(semesters.length)}
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="mt-4 mb-1.5 flex justify-between text-caption">
+        <div className="text-caption mt-4 mb-1.5 flex justify-between">
           <span className="text-white/80">Credits earned</span>
           <span className="font-bold">
             {creditsEarned} of {CREDITS_TO_GRADUATE} to graduate
           </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
-          <div className="h-full rounded-full bg-white" style={{ width: `${(creditsEarned / CREDITS_TO_GRADUATE) * 100}%` }} />
+          <div
+            className="h-full rounded-full bg-white"
+            style={{ width: `${(creditsEarned / CREDITS_TO_GRADUATE) * 100}%` }}
+          />
         </div>
       </section>
 
       {/* This semester */}
       <section>
-        <h2 className="mb-1 text-meta font-extrabold">
-          This semester <span className="text-caption font-medium text-muted">coursework so far</span>
+        <h2 className="text-meta mb-1 font-extrabold">
+          This semester{" "}
+          <span className="text-caption text-muted font-medium">
+            coursework so far
+          </span>
         </h2>
-        <div className="divide-y divide-rule">
+        <div className="divide-rule divide-y">
           {thisSemester.map((e) => (
             <CourseworkRow key={e.id} enrollment={e} />
           ))}
@@ -96,10 +133,14 @@ export default async function ResultsPage() {
 
       {/* Past semesters, newest first. <details> opens and closes without any JavaScript. */}
       <section>
-        <h2 className="mb-2 text-meta font-extrabold">Past semesters</h2>
+        <h2 className="text-meta mb-2 font-extrabold">Past semesters</h2>
         <div className="space-y-2">
           {[...semesters].reverse().map((s, i) => (
-            <details key={s.session} open={i === 0} className="group overflow-hidden rounded-card border border-rule">
+            <details
+              key={s.session}
+              open={i === 0}
+              className="group rounded-card border-rule overflow-hidden border"
+            >
               <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3">
                 <div className="flex-1">
                   <p className="text-meta font-bold">{s.session}</p>
@@ -107,14 +148,21 @@ export default async function ResultsPage() {
                     {s.courses.length} courses · {s.credits} credits
                   </p>
                 </div>
-                <span className="text-meta font-extrabold">{s.gpa.toFixed(2)}</span>
-                <ChevronRightIcon className="size-5 text-muted transition group-open:rotate-90" />
+                <span className="text-meta font-extrabold">
+                  {s.gpa.toFixed(2)}
+                </span>
+                <IconChevronDown className="text-muted size-5 transition group-open:rotate-180" />
               </summary>
-              <div className="divide-y divide-rule border-t border-rule bg-soft">
+              <div className="divide-rule border-rule bg-soft divide-y border-t">
                 {s.courses.map((e) => (
-                  <div key={e.id} className="flex items-center gap-3 px-4 py-2.5">
+                  <div
+                    key={e.id}
+                    className="flex items-center gap-3 px-4 py-2.5"
+                  >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-caption font-semibold">{e.course.name}</p>
+                      <p className="text-caption truncate font-semibold">
+                        {e.course.name}
+                      </p>
                       <p className="text-caption text-muted">
                         {e.course.code} · {e.course.credits} credits
                       </p>
@@ -136,24 +184,30 @@ function CourseworkRow({ enrollment }: { enrollment: MyEnrollment }) {
   const { course, section, marks } = enrollment;
   const cw = coursework(marks);
   const percent = courseworkPercent(marks);
-  const exam = section.finalExamAt?.toLocaleDateString("en-MY", { day: "numeric", month: "short" });
+  const exam = section.finalExamAt && formatDate(section.finalExamAt);
 
   return (
-    <Link href={`/courses/${course.code}/marks`} className="flex items-center gap-3 py-3">
+    <Link
+      href={`/courses/${course.code}/marks`}
+      className="flex items-center gap-3 py-3"
+    >
       <CourseBadge code={course.code} shortName={course.shortName} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-meta font-bold">{course.name}</p>
+        <p className="text-meta truncate font-bold">{course.name}</p>
         <div className="my-1.5">
-          <ProgressBar percent={percent ?? 0} colour={courseColour(course.code).bar} />
+          <ProgressBar
+            percent={percent ?? 0}
+            colour={courseColour(course.code).bar}
+          />
         </div>
-        <p className="truncate text-caption text-muted">
+        <p className="text-caption text-muted truncate">
           {cw.score} of {cw.marked} marked{exam && ` · final ${exam}`}
         </p>
       </div>
       <div className="flex w-12 flex-col items-end gap-1">
         <p className="text-meta font-extrabold">
           {percent ?? "–"}
-          <span className="text-caption font-medium text-muted">%</span>
+          <span className="text-caption text-muted font-medium">%</span>
         </p>
         {percent !== null && <Tag colour="grey">{gradeFor(percent)}</Tag>}
       </div>
