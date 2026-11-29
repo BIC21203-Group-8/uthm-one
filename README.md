@@ -139,7 +139,7 @@ Screens that are only another state of the same page (like 15b "camera blocked" 
 You also own your own data file in `src/shared/data/` (for example `posts.ts`).
 你也负责 `src/shared/data/` 里自己的数据文件（比如 `posts.ts`）。
 
-Every placeholder page has a comment at the top saying which screen in the design PDF it is.
+Every placeholder page has a comment at the top saying which screen in the design PDF ([`docs/design.pdf`](docs/design.pdf)) it is.
 每个还没做的页面顶部都有注释，写着它对应设计 PDF 里的哪个画面。
 
 ---
