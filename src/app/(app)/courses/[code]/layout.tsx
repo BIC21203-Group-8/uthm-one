@@ -1,0 +1,44 @@
+// Owner: Rui Long · Design: the photo header + tabs on screens 07–14
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { getCourse } from "~/shared/data";
+import { BellButton, ChevronLeftIcon } from "~/shared/ui";
+import { CourseTabBar } from "./_components/CourseTabBar";
+
+type Props = {
+  children: React.ReactNode;
+  params: Promise<{ code: string }>;
+};
+
+export default async function CourseLayout({ children, params }: Props) {
+  const { code } = await params;
+  const course = await getCourse(code);
+  if (!course) notFound();
+
+  return (
+    <>
+      {/* -mx-4 -mt-3 lets the photo reach the screen edges */}
+      <header className="relative -mx-4 -mt-3 h-44 text-white">
+        <Image src="/images/campus.jpg" alt="" fill quality={90} className="object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/30 to-black/60" />
+        <div className="absolute inset-x-4 top-4 flex justify-between">
+          <Link href="/courses" aria-label="Back" className="flex size-10 items-center justify-center rounded-full bg-white/20">
+            <ChevronLeftIcon className="size-5" />
+          </Link>
+          <BellButton onPhoto />
+        </div>
+        <div className="absolute inset-x-4 bottom-4">
+          <h1 className="text-heading font-extrabold">{course.name}</h1>
+          <p className="text-caption text-white/85">
+            {course.code} · Section {course.section.number} · {course.credits} credits
+          </p>
+        </div>
+      </header>
+
+      <CourseTabBar code={course.code} />
+      <div className="pt-4">{children}</div>
+    </>
+  );
+}
