@@ -425,6 +425,9 @@ git push -u origin yourname/campus-page
 Then open a pull request to `main` on GitHub. Someone else reviews and merges it.
 然后在 GitHub 上开一个合并到 `main` 的 pull request。由其他人审核并合并。
 
+GitHub runs `npm run check` on every pull request. You can only merge when it shows a green ✓. If it's a red ✗, click **Details** to see the error, fix it, then push again.
+GitHub 会对每个 pull request 自动运行 `npm run check`。显示绿色 ✓ 才能合并。如果是红色 ✗，点 **Details** 看错误，改好后再 push 一次。
+
 Rules 规则:
 
 1. Never push straight to `main`. 不要直接推到 `main`。
