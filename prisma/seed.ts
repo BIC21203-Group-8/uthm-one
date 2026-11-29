@@ -6,50 +6,277 @@ import { PrismaClient } from "../generated/prisma";
 const db = new PrismaClient();
 
 const DAY = 24 * 60 * 60 * 1000;
+const MALAYSIA = 8 * 60 * 60 * 1000; // UTC+8, no daylight saving
+
+// `days` from today at hour:minute Malaysia time, whatever timezone this computer is in.
 function fromNow(days: number, hour = 23, minute = 59) {
-  const d = new Date(Date.now() + days * DAY);
-  d.setHours(hour, minute, 0, 0);
-  return d;
+  const my = new Date(Date.now() + MALAYSIA + days * DAY); // read the UTC fields as Malaysian ones
+  return new Date(
+    Date.UTC(
+      my.getUTCFullYear(),
+      my.getUTCMonth(),
+      my.getUTCDate(),
+      hour,
+      minute,
+    ) - MALAYSIA,
+  );
 }
 
 const CURRENT = "Sem 1 · 2026/2027";
 
 // This semester. The first five match the designs.
 const CURRENT_COURSES = [
-  { code: "BIC21203", shortName: "WEB", name: "Web Development", credits: 3, section: 2, lecturer: "Ts. Dr. Hafiz Rahman", room: "Bilik 2-14, Blok A, FSKTM", schedule: "Mon 2:00 PM, BK4", exam: "2027-01-22T09:00:00+08:00", venue: "DSI", markedItems: 0, percent: 0 },
-  { code: "BIC21303", shortName: "DB", name: "Database Systems", credits: 3, section: 3, lecturer: "Dr. Lim Wei Jie", room: "Bilik 1-08, Blok A, FSKTM", schedule: "Tue 9:00 AM, BK2", exam: "2027-01-25T09:00:00+08:00", venue: "DSI", markedItems: 6, percent: 0.77 },
-  { code: "BIC21404", shortName: "TST", name: "Software Testing", credits: 3, section: 1, lecturer: "Pn. Rohana Idris", room: "Bilik 3-02, Blok B, FSKTM", schedule: "Tue 4:00 PM, Makmal 3", exam: "2027-01-28T14:30:00+08:00", venue: "DK1", markedItems: 5, percent: 0.73 },
-  { code: "BIE20203", shortName: "DS", name: "Data Structures", credits: 3, section: 1, lecturer: "En. Faizal Hamid", room: "Bilik 2-05, Blok B, FSKTM", schedule: "Thu 9:00 AM, DK5", exam: "2027-02-02T09:00:00+08:00", venue: "DSI", markedItems: 5, percent: 0.69 },
-  { code: "UHB20102", shortName: "ENG", name: "Academic Writing", credits: 2, section: 1, lecturer: "Pn. Aisyah Karim", room: "PBI 1-14", schedule: "Wed 2:00 PM, BS1", exam: "2027-01-26T09:00:00+08:00", venue: "BT3", markedItems: 6, percent: 0.84 },
-  { code: "BIC21102", shortName: "HCI", name: "Human–Computer Interaction", credits: 3, section: 1, lecturer: "Dr. Nurul Huda Ahmad", room: "Bilik 1-11, Blok A, FSKTM", schedule: "Wed 10:00 AM, Makmal 1", exam: "2027-01-29T09:00:00+08:00", venue: "DK2", markedItems: 4, percent: 0.81 },
-  { code: "UQB20102", shortName: "ETH", name: "Ethnic Relations", credits: 2, section: 1, lecturer: "En. Hafiz Omar", room: "PPUK 2-03", schedule: "Fri 8:00 AM, DSI", exam: "2027-02-01T09:00:00+08:00", venue: "DSI", markedItems: 6, percent: 0.79 },
+  {
+    code: "BIC21203",
+    shortName: "WEB",
+    name: "Web Development",
+    credits: 3,
+    section: 2,
+    lecturer: "Ts. Dr. Hafiz Rahman",
+    room: "Bilik 2-14, Blok A, FSKTM",
+    schedule: "Mon 2:00 PM, BK4",
+    exam: "2027-01-22T09:00:00+08:00",
+    venue: "DSI",
+    markedItems: 0,
+    percent: 0,
+  },
+  {
+    code: "BIC21303",
+    shortName: "DB",
+    name: "Database Systems",
+    credits: 3,
+    section: 3,
+    lecturer: "Dr. Lim Wei Jie",
+    room: "Bilik 1-08, Blok A, FSKTM",
+    schedule: "Tue 9:00 AM, BK2",
+    exam: "2027-01-25T09:00:00+08:00",
+    venue: "DSI",
+    markedItems: 6,
+    percent: 0.77,
+  },
+  {
+    code: "BIC21404",
+    shortName: "TST",
+    name: "Software Testing",
+    credits: 3,
+    section: 1,
+    lecturer: "Pn. Rohana Idris",
+    room: "Bilik 3-02, Blok B, FSKTM",
+    schedule: "Tue 4:00 PM, Makmal 3",
+    exam: "2027-01-28T14:30:00+08:00",
+    venue: "DK1",
+    markedItems: 5,
+    percent: 0.73,
+  },
+  {
+    code: "BIE20203",
+    shortName: "DS",
+    name: "Data Structures",
+    credits: 3,
+    section: 1,
+    lecturer: "En. Faizal Hamid",
+    room: "Bilik 2-05, Blok B, FSKTM",
+    schedule: "Thu 9:00 AM, DK5",
+    exam: "2027-02-02T09:00:00+08:00",
+    venue: "DSI",
+    markedItems: 5,
+    percent: 0.69,
+  },
+  {
+    code: "UHB20102",
+    shortName: "ENG",
+    name: "Academic Writing",
+    credits: 2,
+    section: 1,
+    lecturer: "Pn. Aisyah Karim",
+    room: "PBI 1-14",
+    schedule: "Wed 2:00 PM, BS1",
+    exam: "2027-01-26T09:00:00+08:00",
+    venue: "BT3",
+    markedItems: 6,
+    percent: 0.84,
+  },
+  {
+    code: "BIC21102",
+    shortName: "HCI",
+    name: "Human–Computer Interaction",
+    credits: 3,
+    section: 1,
+    lecturer: "Dr. Nurul Huda Ahmad",
+    room: "Bilik 1-11, Blok A, FSKTM",
+    schedule: "Wed 10:00 AM, Makmal 1",
+    exam: "2027-01-29T09:00:00+08:00",
+    venue: "DK2",
+    markedItems: 4,
+    percent: 0.81,
+  },
+  {
+    code: "UQB20102",
+    shortName: "ETH",
+    name: "Ethnic Relations",
+    credits: 2,
+    section: 1,
+    lecturer: "En. Hafiz Omar",
+    room: "PPUK 2-03",
+    schedule: "Fri 8:00 AM, DSI",
+    exam: "2027-02-01T09:00:00+08:00",
+    venue: "DSI",
+    markedItems: 6,
+    percent: 0.79,
+  },
 ];
 
 // Past semesters, already graded.
 const PAST_COURSES = [
-  { session: "Sem 1 · 2025/2026", code: "BIC10204", shortName: "PF", name: "Programming Fundamentals", credits: 4, grade: "A-" },
-  { session: "Sem 1 · 2025/2026", code: "BIE10303", shortName: "MC", name: "Mathematics for Computing", credits: 3, grade: "B+" },
-  { session: "Sem 1 · 2025/2026", code: "BIC10103", shortName: "IT", name: "Introduction to IT", credits: 3, grade: "B+" },
-  { session: "Sem 1 · 2025/2026", code: "BIC10403", shortName: "DL", name: "Digital Logic", credits: 3, grade: "B+" },
-  { session: "Sem 1 · 2025/2026", code: "UHB10102", shortName: "ENG", name: "Academic English", credits: 2, grade: "A" },
-  { session: "Sem 1 · 2025/2026", code: "UQB10102", shortName: "TIT", name: "Islamic and Asian Civilisation", credits: 2, grade: "A" },
-  { session: "Sem 2 · 2025/2026", code: "BIC10303", shortName: "OOP", name: "Object-Oriented Programming", credits: 3, grade: "A" },
-  { session: "Sem 2 · 2025/2026", code: "BIE10103", shortName: "DM", name: "Discrete Mathematics", credits: 3, grade: "B+" },
-  { session: "Sem 2 · 2025/2026", code: "BIC10503", shortName: "CA", name: "Computer Architecture", credits: 3, grade: "A-" },
-  { session: "Sem 2 · 2025/2026", code: "BIC10603", shortName: "DC", name: "Data Communication", credits: 3, grade: "A-" },
-  { session: "Sem 2 · 2025/2026", code: "BIE10203", shortName: "ST", name: "Statistics", credits: 3, grade: "A-" },
-  { session: "Sem 2 · 2025/2026", code: "UQB10203", shortName: "MS", name: "Malaysian Studies", credits: 3, grade: "A" },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "BIC10204",
+    shortName: "PF",
+    name: "Programming Fundamentals",
+    credits: 4,
+    grade: "A-",
+  },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "BIE10303",
+    shortName: "MC",
+    name: "Mathematics for Computing",
+    credits: 3,
+    grade: "B+",
+  },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "BIC10103",
+    shortName: "IT",
+    name: "Introduction to IT",
+    credits: 3,
+    grade: "B+",
+  },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "BIC10403",
+    shortName: "DL",
+    name: "Digital Logic",
+    credits: 3,
+    grade: "B+",
+  },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "UHB10102",
+    shortName: "ENG",
+    name: "Academic English",
+    credits: 2,
+    grade: "A",
+  },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "UQB10102",
+    shortName: "TIT",
+    name: "Islamic and Asian Civilisation",
+    credits: 2,
+    grade: "A",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIC10303",
+    shortName: "OOP",
+    name: "Object-Oriented Programming",
+    credits: 3,
+    grade: "A",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIE10103",
+    shortName: "DM",
+    name: "Discrete Mathematics",
+    credits: 3,
+    grade: "B+",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIC10503",
+    shortName: "CA",
+    name: "Computer Architecture",
+    credits: 3,
+    grade: "A-",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIC10603",
+    shortName: "DC",
+    name: "Data Communication",
+    credits: 3,
+    grade: "A-",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIE10203",
+    shortName: "ST",
+    name: "Statistics",
+    credits: 3,
+    grade: "A-",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "UQB10203",
+    shortName: "MS",
+    name: "Malaysian Studies",
+    credits: 3,
+    grade: "A",
+  },
 ];
 
 // Web Development marks, exactly as on screen 14 (24.6 of 28 marked, class average 74%).
 const WEB_MARKS = [
-  { category: "Labs", title: "Lab 1 to Lab 6", score: 15.3, outOf: 17, classAverage: 13.1 },
-  { category: "Labs", title: "Lab 7 report", score: null, outOf: 3, dueAt: fromNow(1) },
-  { category: "Quizzes", title: "Quiz 1 · HTML and CSS", score: 2.7, outOf: 3, classAverage: 2.2 },
-  { category: "Quizzes", title: "Quiz 2 · JavaScript basics", score: 2.6, outOf: 3, classAverage: 2.1 },
-  { category: "Quizzes", title: "Quiz 3 · Forms and validation", score: null, outOf: 4, dueAt: fromNow(0, 15, 30) },
-  { category: "Project", title: "Project proposal", score: 4.0, outOf: 5, classAverage: 3.3 },
-  { category: "Project", title: "Project 2026", score: null, outOf: 5, dueAt: fromNow(22) },
+  {
+    category: "Labs",
+    title: "Lab 1 to Lab 6",
+    score: 15.3,
+    outOf: 17,
+    classAverage: 13.1,
+  },
+  {
+    category: "Labs",
+    title: "Lab 7 report",
+    score: null,
+    outOf: 3,
+    dueAt: fromNow(1),
+  },
+  {
+    category: "Quizzes",
+    title: "Quiz 1 · HTML and CSS",
+    score: 2.7,
+    outOf: 3,
+    classAverage: 2.2,
+  },
+  {
+    category: "Quizzes",
+    title: "Quiz 2 · JavaScript basics",
+    score: 2.6,
+    outOf: 3,
+    classAverage: 2.1,
+  },
+  {
+    category: "Quizzes",
+    title: "Quiz 3 · Forms and validation",
+    score: null,
+    outOf: 4,
+    dueAt: fromNow(0, 15, 30),
+  },
+  {
+    category: "Project",
+    title: "Project proposal",
+    score: 4.0,
+    outOf: 5,
+    classAverage: 3.3,
+  },
+  {
+    category: "Project",
+    title: "Project 2026",
+    score: null,
+    outOf: 5,
+    dueAt: fromNow(22),
+  },
 ];
 
 // The same coursework layout for every other course (40% total).
@@ -63,6 +290,37 @@ const STANDARD_ITEMS = [
   { category: "Project", title: "Proposal", outOf: 4 },
   { category: "Project", title: "Final report", outOf: 6 },
 ];
+
+// Attendance so far as [attended, out of]. Matches the percentages on screen 06 (Courses).
+const ATTENDANCE: Record<string, [number, number]> = {
+  BIC21203: [13, 14],
+  BIC21303: [19, 20],
+  BIC21404: [7, 8],
+  BIE20203: [11, 14],
+  UHB20102: [7, 7],
+  BIC21102: [13, 14],
+  UQB20102: [7, 7],
+};
+
+// Web Development classmates, one list per group of "Project 2026" (screen 23).
+// Ali joins Group 4 with Hakim, Mei Ling and Jun Teck (screen 24).
+const PROJECT_GROUPS = [
+  ["Aiman Farhan", "Daniel Lee", "Irfan Zaki", "Farah Rahim"],
+  ["Nur Hidayah", "Wong Kai", "Siti Yasmin", "Faris Azman"],
+  ["Rina Zulaikha", "Chloe Lim"],
+  ["Hakim Zulkifli", "Tan Mei Ling", "Lee Jun Teck"],
+  ["Amir Mahmud", "Tan Siew", "Lim Yi", "Kavitha Raj"],
+  ["Zul Ariff"],
+  ["Nurul Aqilah", "Sanjay Rao"],
+  ["Badrul Hisham", "Yap Tze", "Gan Sook", "Eddie Mok"],
+  ["Khoo Wei"],
+];
+// The matric numbers shown on screen 24; everyone else gets the next free number.
+const MATRIC_NOS: Record<string, string> = {
+  "Hakim Zulkifli": "AI250118",
+  "Tan Mei Ling": "AI250203",
+  "Lee Jun Teck": "AI250177",
+};
 
 async function main() {
   // Start from an empty database so the seed can be run again.
@@ -80,8 +338,31 @@ async function main() {
       year: 2,
       semester: 1,
       phone: "012-345 6789",
+      personalEmail: "ali.abu@gmail.com",
     },
   });
+
+  // Classmates. They can sign in too, with the same password.
+  const classmates = PROJECT_GROUPS.flat();
+  for (const [n, name] of classmates.entries()) {
+    const matricNo =
+      MATRIC_NOS[name] ?? `AI2501${String(n + 20).padStart(2, "0")}`;
+    await db.student.create({
+      data: {
+        matricNo,
+        name,
+        email: `${matricNo.toLowerCase()}@student.uthm.edu.my`,
+        passwordHash: ali.passwordHash,
+        programme: ali.programme,
+        faculty: ali.faculty,
+        year: 2,
+        semester: 1,
+      },
+    });
+  }
+  const byName = async (name: string) =>
+    (await db.student.findFirstOrThrow({ where: { name } })).id;
+  const hakim = await byName("Hakim Zulkifli");
 
   for (const [i, c] of CURRENT_COURSES.entries()) {
     const course = await db.course.create({
@@ -104,8 +385,19 @@ async function main() {
         // Sample content for the other tabs (posts, materials, activities, quizzes)
         posts: {
           create: [
-            { author: c.lecturer, title: "Welcome", body: `Welcome to ${c.name}. The course outline is in Materials.`, pinned: true, createdAt: fromNow(-21, 9, 0) },
-            { author: c.lecturer, title: "Room change", body: "Labs move to Makmal 3 from Week 9.", createdAt: i < 3 ? fromNow(-1, 13, 40) : fromNow(-10, 9, 0) },
+            {
+              author: c.lecturer,
+              title: "Welcome",
+              body: `Welcome to ${c.name}. The course outline is in Materials.`,
+              pinned: true,
+              createdAt: fromNow(-21, 9, 0),
+            },
+            {
+              author: c.lecturer,
+              title: "Room change",
+              body: "Labs move to Makmal 3 from Week 9.",
+              createdAt: i < 3 ? fromNow(-1, 13, 40) : fromNow(-10, 9, 0),
+            },
           ],
         },
         materials: {
@@ -116,18 +408,141 @@ async function main() {
         },
         activities: {
           create: [
-            { title: "Lab 7 report", description: "Two-page report on event delegation and form validation.", kind: "lab", dueAt: fromNow(i + 1) },
-            { title: "Project 2026", description: "Groups of four.", kind: "project", isGroup: true, dueAt: fromNow(i + 22) },
+            {
+              title: "Lab 7 report",
+              description:
+                "Build the event-driven to-do list from Lab 7 and write a two-page report on how you handled event delegation and form validation. Submit one PDF.",
+              kind: "lab",
+              outOf: 3,
+              dueAt: fromNow(i + 1),
+            },
+            {
+              title: "Project 2026",
+              description:
+                "Build a small web app in groups of four. One submission per group.",
+              kind: "project",
+              isGroup: true,
+              outOf: 10,
+              dueAt: fromNow(i + 22),
+            },
           ],
         },
         quizzes: {
           create: [
-            { title: "Quiz 3: Forms and validation", opensAt: fromNow(0, 14, 0), closesAt: fromNow(0, 15, 30), durationMin: 20, totalMarks: 15 },
+            {
+              title: "Quiz 3: Forms and validation",
+              opensAt: fromNow(0, 14, 0),
+              closesAt: fromNow(0, 15, 30),
+              durationMin: 20,
+              totalMarks: 15,
+            },
           ],
         },
       },
-      include: { sections: true },
+      include: { sections: true, activities: true },
     });
+    const section = course.sections[0]!;
+
+    // Attendance: spread the classes over the last 7 weeks, missing the last few they didn't attend
+    const [attended, total] = ATTENDANCE[c.code] ?? [0, 0];
+    await db.attendance.createMany({
+      data: Array.from({ length: total }, (_, n) => ({
+        studentId: ali.id,
+        sectionId: section.id,
+        date: fromNow(-Math.round(((total - n) * 49) / total), 10, 0),
+        status:
+          n >= attended
+            ? "absent"
+            : n === 2 && c.code === "BIC21203"
+              ? "late"
+              : "present",
+      })),
+    });
+
+    if (c.code === "BIC21203") {
+      // Marked labs for the "Closed" list on screen 21
+      for (const [title, score, daysAgo] of [
+        ["Lab 4: CSS grid", 2.6, 22],
+        ["Lab 5: Responsive layout", 2.8, 15],
+        ["Lab 6 report", 2.7, 7],
+      ] as const) {
+        await db.activity.create({
+          data: {
+            courseId: course.id,
+            title,
+            description: "Weekly lab.",
+            kind: "lab",
+            outOf: 3,
+            dueAt: fromNow(-daysAgo + 1),
+            submissions: {
+              create: {
+                studentId: ali.id,
+                fileUrl: "#",
+                score,
+                submittedAt: fromNow(-daysAgo, 22, 14),
+              },
+            },
+          },
+        });
+      }
+
+      // Project 2026 groups (screen 23). Ali is in Group 4; Hakim has uploaded a file (screen 24).
+      const project = course.activities.find(
+        (a) => a.title === "Project 2026",
+      )!;
+      for (const [n, members] of PROJECT_GROUPS.entries()) {
+        const ids = await Promise.all(members.map(byName));
+        if (n === 3) ids.unshift(ali.id);
+        const group = await db.group.create({
+          data: {
+            activityId: project.id,
+            name: `Group ${n + 1}`,
+            members: { connect: ids.map((id) => ({ id })) },
+          },
+        });
+        if (n === 3) {
+          await db.submission.create({
+            data: {
+              activityId: project.id,
+              studentId: hakim,
+              groupId: group.id,
+              fileUrl: "proposal_v2.pdf",
+              submittedAt: fromNow(-4, 16, 20),
+            },
+          });
+        }
+      }
+    }
+
+    if (c.code === "BIC21303") {
+      // A group task due Friday with one file from the group (screen 20)
+      const draft = await db.activity.create({
+        data: {
+          courseId: course.id,
+          title: "Group proposal draft",
+          description: "Submit one draft per group.",
+          kind: "assignment",
+          isGroup: true,
+          outOf: 5,
+          dueAt: fromNow(4, 17, 0),
+          groups: {
+            create: {
+              name: "Group 2",
+              members: { connect: [{ id: ali.id }, { id: hakim }] },
+            },
+          },
+        },
+        include: { groups: true },
+      });
+      await db.submission.create({
+        data: {
+          activityId: draft.id,
+          studentId: hakim,
+          groupId: draft.groups[0]!.id,
+          fileUrl: "draft_v1.docx",
+        },
+      });
+    }
 
     const marks =
       c.code === "BIC21203"
@@ -136,8 +551,14 @@ async function main() {
             const marked = n < c.markedItems;
             return {
               ...item,
-              score: marked ? Math.round(item.outOf * (c.percent + ((n % 3) - 1) * 0.03) * 10) / 10 : null,
-              classAverage: marked ? Math.round(item.outOf * 0.72 * 10) / 10 : null,
+              score: marked
+                ? Math.round(
+                    item.outOf * (c.percent + ((n % 3) - 1) * 0.03) * 10,
+                  ) / 10
+                : null,
+              classAverage: marked
+                ? Math.round(item.outOf * 0.72 * 10) / 10
+                : null,
               dueAt: marked ? null : fromNow(7 * (n - c.markedItems + 1)),
             };
           });
@@ -145,7 +566,7 @@ async function main() {
     await db.enrollment.create({
       data: {
         studentId: ali.id,
-        sectionId: course.sections[0]!.id,
+        sectionId: section.id,
         session: CURRENT,
         marks: { create: marks },
       },
@@ -160,22 +581,45 @@ async function main() {
         name: c.name,
         credits: c.credits,
         sections: {
-          create: { number: 1, lecturerName: "-", lecturerEmail: "-", lecturerRoom: "-", schedule: "-" },
+          create: {
+            number: 1,
+            lecturerName: "-",
+            lecturerEmail: "-",
+            lecturerRoom: "-",
+            schedule: "-",
+          },
         },
       },
       include: { sections: true },
     });
     await db.enrollment.create({
-      data: { studentId: ali.id, sectionId: course.sections[0]!.id, session: c.session, grade: c.grade },
+      data: {
+        studentId: ali.id,
+        sectionId: course.sections[0]!.id,
+        session: c.session,
+        grade: c.grade,
+      },
     });
   }
 
   // Campus sample data (Chen Yan)
   await db.booking.create({
-    data: { studentId: ali.id, facility: "Volleyball · Court B", startsAt: fromNow(2, 17, 0), endsAt: fromNow(2, 18, 0), status: "approved" },
+    data: {
+      studentId: ali.id,
+      facility: "Volleyball · Court B",
+      startsAt: fromNow(2, 17, 0),
+      endsAt: fromNow(2, 18, 0),
+      status: "approved",
+    },
   });
   await db.vehicleApplication.create({
-    data: { studentId: ali.id, plateNo: "JTX 4821", model: "Honda City 1.5 V", kind: "car", status: "approved" },
+    data: {
+      studentId: ali.id,
+      plateNo: "JTX 4821",
+      model: "Honda City 1.5 V",
+      kind: "car",
+      status: "approved",
+    },
   });
 
   console.log(`Seeded ${ali.name} (${ali.matricNo} / password123).`);

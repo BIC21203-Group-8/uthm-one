@@ -20,7 +20,12 @@ model Student {
   faculty      String
   year         Int
   semester     Int
-  phone        String?
+  phone         String?
+  personalEmail String?
+
+  // Settings on the Me page
+  notifications Boolean @default(true)
+  language      String  @default("en") // "en" | "ms"
 
   enrollments         Enrollment[]
   groups              Group[]
@@ -122,6 +127,7 @@ model Activity {
   description String
   kind        String // "assignment" | "lab" | "project"
   isGroup     Boolean  @default(false)
+  outOf       Float? // what it's worth in final-mark points, like Mark.outOf: a 3% lab has outOf = 3
   dueAt       DateTime
 
   course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
