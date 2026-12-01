@@ -10,6 +10,8 @@
   --color-transparent: transparent;
   --color-blue: #123b86;
   --color-blue-soft: #e7edf7;
+  --color-blue-tint: #f3f6fd; /* very light blue box fill */
+  --color-blue-rule: #cbd8ec; /* border for the tinted box */
   --color-red: #cc2233;
   --color-red-soft: #fbe9eb;
   --color-green: #1d7444;
