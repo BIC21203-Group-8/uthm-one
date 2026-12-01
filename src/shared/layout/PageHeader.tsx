@@ -13,7 +13,7 @@ type PageHeaderProps = {
 export async function PageHeader({ title, backHref, right }: PageHeaderProps) {
   if (backHref) {
     return (
-      <header className="mb-4 flex h-12 items-center gap-3">
+      <header className="sticky top-0 z-20 -mt-3 mb-4 flex min-h-12 items-center gap-3 bg-white pt-3">
         <Link
           href={backHref}
           aria-label="Back"
@@ -29,7 +29,7 @@ export async function PageHeader({ title, backHref, right }: PageHeaderProps) {
 
   const count = await getUnreadNotificationCount();
   return (
-    <header className="mb-3 flex items-center justify-between">
+    <header className="sticky top-0 z-20 -mt-3 mb-3 flex items-center justify-between bg-white pt-3">
       <h1 className="text-page-title font-extrabold">{title}</h1>
       <BellButton count={count} />
     </header>

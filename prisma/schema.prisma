@@ -24,8 +24,9 @@ model Student {
   personalEmail String?
 
   // Settings on the Me page
-  notifications Boolean @default(true)
-  language      String  @default("en") // "en" | "ms"
+  notifications       Boolean   @default(true)
+  language            String    @default("en") // "en" | "ms"
+  notificationsReadAt DateTime? // last time "Mark all read" was pressed
 
   enrollments         Enrollment[]
   groups              Group[]

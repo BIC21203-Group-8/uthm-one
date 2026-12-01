@@ -9,16 +9,19 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 
-import { getNotifications, type NotificationItem } from "~/shared/data";
+import { getNotifications, getUnreadNotificationCount, type NotificationItem } from "~/shared/data";
 import { timeAgo } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
+import { SegmentedControl } from "~/shared/ui";
+
+import { MarkAllReadButton } from "./_components/MarkAllReadButton";
 
 type Props = { searchParams: Promise<{ tab?: string }> };
 
 const TABS = [
-  { key: "all", label: "All" },
-  { key: "courses", label: "Courses" },
-  { key: "university", label: "University" },
+  { value: "all", label: "All" },
+  { value: "courses", label: "Courses" },
+  { value: "university", label: "University" },
 ];
 
 const ICONS = {
@@ -31,8 +34,12 @@ const ICONS = {
 };
 
 export default async function NotificationsPage({ searchParams }: Props) {
-  const { tab = "all" } = await searchParams;
-  const all = await getNotifications();
+  const { tab: rawTab } = await searchParams;
+  const tab = TABS.find((t) => t.value === rawTab)?.value ?? "all";
+  const [all, unread] = await Promise.all([
+    getNotifications(),
+    getUnreadNotificationCount(),
+  ]);
   const shown = tab === "all" ? all : all.filter((i) => i.group === tab);
 
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
@@ -41,30 +48,29 @@ export default async function NotificationsPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-3">
-      <PageHeader title="Notifications" backHref="/home" />
+      <PageHeader
+        title="Notifications"
+        backHref="/home"
+        right={<MarkAllReadButton disabled={unread === 0} />}
+      />
 
-      <div className="flex gap-2 px-4">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={`/notifications?tab=${t.key}`}
-            className={
-              tab === t.key
-                ? "rounded-full bg-blue px-4 py-2 text-caption text-white"
-                : "rounded-full bg-soft px-4 py-2 text-caption text-muted"
-            }
-          >
-            {t.label}
-          </Link>
-        ))}
+      <div className="sticky top-13 z-10 -mx-4 -mt-4 mb-0 bg-white px-4 pt-4">
+        <SegmentedControl
+          value={tab}
+          options={TABS.map((t) => ({ ...t, href: `?tab=${t.value}` }))}
+        />
+        {/* Rows fade out under the tabs instead of being sliced at their edge. */}
+        <div className="from-white pointer-events-none absolute inset-x-0 top-full h-6 bg-linear-to-b to-transparent" />
       </div>
 
-      {shown.length === 0 && (
-        <p className="px-4 text-meta text-muted">No notifications yet.</p>
-      )}
+      <div className="space-y-3 pt-6">
+        {shown.length === 0 && (
+          <p className="text-meta text-muted">No notifications yet.</p>
+        )}
 
-      <Section title="Today" items={today} />
-      <Section title="Earlier" items={earlier} />
+        <Section title="Today" items={today} />
+        <Section title="Earlier" items={earlier} />
+      </div>
     </div>
   );
 }
@@ -72,7 +78,7 @@ export default async function NotificationsPage({ searchParams }: Props) {
 function Section({ title, items }: { title: string; items: NotificationItem[] }) {
   if (items.length === 0) return null;
   return (
-    <section className="space-y-2 px-4">
+    <section className="space-y-2">
       <h2 className="text-caption font-bold text-muted">{title}</h2>
       <ul className="divide-y divide-rule">
         {items.map((i) => {
