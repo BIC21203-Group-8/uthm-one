@@ -36,7 +36,7 @@ export function BottomNav() {
 
   return (
     <nav className="border-rule fixed inset-x-0 bottom-0 border-t bg-white pb-3">
-      <div className="mx-auto flex max-w-[430px] items-end">
+      <div className="mx-auto flex w-full items-end sm:max-w-107.5">
         <Tab
           paths={["/home", "/notifications", "/activities"]}
           label="Home"
