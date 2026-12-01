@@ -29,32 +29,38 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-4 pb-6">
-      <section className="rounded-b-card bg-blue px-4 pb-6 pt-4 text-white">
-        <div className="flex items-center justify-between">
-          <Image
-            src="/images/uthm-one-logo-white.png"
-            alt="UTHM One"
-            width={120}
-            height={32}
-            priority
-          />
-          <Link
-            href="/notifications"
-            aria-label="Notifications"
-            className="relative flex size-10 items-center justify-center rounded-full bg-white/20"
-          >
-            <IconBell className="size-5" />
-            {h.unread > 0 && (
-              <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-red text-caption font-bold">
-                {h.unread}
-              </span>
-            )}
-          </Link>
+      <section
+        className="relative rounded-b-card bg-blue bg-cover bg-center px-4 pb-6 pt-4 text-white"
+        style={{ backgroundImage: "url('/images/home-banner.jpg')" }}
+      >
+        <div className="absolute inset-0 rounded-b-card bg-black/40" />
+        <div className="relative">
+          <div className="flex items-center justify-between">
+            <Image
+              src="/images/uthm-one-logo-white.png"
+              alt="UTHM One"
+              width={120}
+              height={32}
+              priority
+            />
+            <Link
+              href="/notifications"
+              aria-label="Notifications"
+              className="relative flex size-10 items-center justify-center rounded-full bg-white/20"
+            >
+              <IconBell className="size-5" />
+              {h.unread > 0 && (
+                <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-red text-caption font-bold">
+                  {h.unread}
+                </span>
+              )}
+            </Link>
+          </div>
+          <h1 className="mt-16 text-heading font-extrabold">
+            {h.greeting}, {h.firstName}
+          </h1>
+          <p className="text-meta">{h.dateLabel}</p>
         </div>
-        <h1 className="mt-16 text-heading font-extrabold">
-          {h.greeting}, {h.firstName}
-        </h1>
-        <p className="text-meta">{h.dateLabel}</p>
       </section>
 
       <div className="space-y-3 px-4">
