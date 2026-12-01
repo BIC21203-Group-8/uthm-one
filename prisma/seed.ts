@@ -28,6 +28,7 @@ const CURRENT = "Sem 1 · 2026/2027";
 const CURRENT_COURSES = [
   {
     code: "BIC21203",
+    scanCode: "21203", // numeric-only 5-digit scan code for manual entry
     shortName: "WEB",
     name: "Web Development",
     credits: 3,
@@ -42,6 +43,7 @@ const CURRENT_COURSES = [
   },
   {
     code: "BIC21303",
+    scanCode: "21303",
     shortName: "DB",
     name: "Database Systems",
     credits: 3,
@@ -56,6 +58,7 @@ const CURRENT_COURSES = [
   },
   {
     code: "BIC21404",
+    scanCode: "21404",
     shortName: "TST",
     name: "Software Testing",
     credits: 3,
@@ -368,6 +371,7 @@ async function main() {
     const course = await db.course.create({
       data: {
         code: c.code,
+        scanCode: c.scanCode ?? null,
         shortName: c.shortName,
         name: c.name,
         credits: c.credits,

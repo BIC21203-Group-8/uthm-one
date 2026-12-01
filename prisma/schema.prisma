@@ -39,6 +39,7 @@ model Student {
 model Course {
   id        String @id @default(cuid())
   code      String @unique // e.g. "BIC21203"
+  scanCode  String? @unique // optional numeric-only scan code, e.g. "21203", for manual QR entry
   shortName String // e.g. "WEB", shown in the coloured badge
   name      String
   credits   Int
