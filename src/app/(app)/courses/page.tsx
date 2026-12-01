@@ -107,7 +107,7 @@ export default async function CoursesPage() {
         <ListRow
           title="Results"
           subtitle={`CGPA ${cgpa.toFixed(2)} · coursework so far`}
-          icon={<IconAward className="text-blue size-5" />}
+          icon={<IconAward className="text-blue size-6" />}
           href="/results"
         />
       </Card>

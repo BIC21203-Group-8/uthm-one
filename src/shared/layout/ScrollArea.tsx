@@ -15,7 +15,10 @@ export function ScrollArea({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   return (
-    <div ref={ref} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <div
+      ref={ref}
+      className="min-h-0 flex-1 [scroll-padding-bottom:6rem] overflow-y-auto overscroll-contain"
+    >
       {children}
     </div>
   );
