@@ -7,7 +7,11 @@ export async function getMyScanCourses() {
   const now = new Date();
   const malaysiaNow = new Date(now.getTime() + 8 * 60 * 60 * 1000);
   const todayStart = new Date(
-    Date.UTC(malaysiaNow.getUTCFullYear(), malaysiaNow.getUTCMonth(), malaysiaNow.getUTCDate()) -
+    Date.UTC(
+      malaysiaNow.getUTCFullYear(),
+      malaysiaNow.getUTCMonth(),
+      malaysiaNow.getUTCDate(),
+    ) -
       8 * 60 * 60 * 1000,
   );
   const tomorrow = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
@@ -18,7 +22,10 @@ export async function getMyScanCourses() {
         include: {
           course: true,
           attendance: {
-            where: { studentId: student.id, date: { gte: todayStart, lt: tomorrow } },
+            where: {
+              studentId: student.id,
+              date: { gte: todayStart, lt: tomorrow },
+            },
             take: 1,
           },
         },
@@ -38,9 +45,19 @@ export async function getMyScanCourses() {
 }
 
 export type AttendanceScanResult =
-  | { status: "recorded"; courseName: string; code: string; sectionNumber: number }
+  | {
+      status: "recorded";
+      courseName: string;
+      code: string;
+      sectionNumber: number;
+    }
   | { status: "wrong-class"; code: string | null; courseName: string | null }
-  | { status: "already-recorded"; courseName: string; code: string; sectionNumber: number }
+  | {
+      status: "already-recorded";
+      courseName: string;
+      code: string;
+      sectionNumber: number;
+    }
   | { status: "invalid" };
 
 // QR codes may contain a course code directly or JSON with sectionId/courseCode.
@@ -57,7 +74,8 @@ export async function recordScannedAttendance(
     const parsed: unknown = JSON.parse(value);
     if (parsed && typeof parsed === "object") {
       const payload = parsed as Record<string, unknown>;
-      if (typeof payload.courseCode === "string") courseCode = payload.courseCode;
+      if (typeof payload.courseCode === "string")
+        courseCode = payload.courseCode;
       if (typeof payload.sectionId === "string") sectionId = payload.sectionId;
     }
   } catch {
@@ -66,13 +84,19 @@ export async function recordScannedAttendance(
 
   if (!courseCode && !sectionId) return { status: "invalid" };
 
+  // Match a scanned/typed value against the course code or an optional numeric scanCode.
+  const normalizedCode = courseCode?.toUpperCase() ?? null;
+  const courseMatch = normalizedCode
+    ? { OR: [{ code: normalizedCode }, { scanCode: normalizedCode }] }
+    : undefined;
+
   const enrollment = await db.enrollment.findFirst({
     where: {
       studentId: student.id,
       grade: null,
       section: {
         ...(sectionId ? { id: sectionId } : {}),
-        ...(courseCode ? { course: { code: courseCode.toUpperCase() } } : {}),
+        ...(courseMatch ? { course: courseMatch } : {}),
       },
     },
     include: { section: { include: { course: true } } },
@@ -82,7 +106,7 @@ export async function recordScannedAttendance(
     const otherSection = await db.section.findFirst({
       where: {
         ...(sectionId ? { id: sectionId } : {}),
-        ...(courseCode ? { course: { code: courseCode.toUpperCase() } } : {}),
+        ...(courseMatch ? { course: courseMatch } : {}),
       },
       include: { course: true },
     });
