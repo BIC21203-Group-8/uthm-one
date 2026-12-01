@@ -118,6 +118,11 @@ function CodeOtpInput({
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length }, (_, i) => value[i] ?? "");
 
+  // auto-focus the first digit when the input mounts
+  useEffect(() => {
+    refs.current[0]?.focus();
+  }, []);
+
   const focusAt = (index: number) => {
     const clamped = Math.max(0, Math.min(length - 1, index));
     refs.current[clamped]?.focus();
@@ -152,6 +157,10 @@ function CodeOtpInput({
           inputMode="numeric"
           pattern="[0-9]*"
           autoComplete={index === 0 ? "one-time-code" : "off"}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus={index === 0}
           maxLength={1}
           disabled={disabled}
           value={digit}
@@ -389,9 +398,6 @@ export function ScanCamera({ courses }: Props) {
         ) : manual ? (
           <div className="w-full max-w-72 text-center">
             <h2 className="text-meta font-extrabold">Enter code</h2>
-            <p className="text-caption mt-1 text-white/60">
-              Enter the 5-digit code. No need to press submit.
-            </p>
             <div className="mt-4">
               <CodeOtpInput
                 value={manualCode}
