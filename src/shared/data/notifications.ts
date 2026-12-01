@@ -26,20 +26,33 @@ const dayMonthYear = (d: Date) =>
 const weekday = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: MY }).format(d);
 
-// Number on the bell. For now: course posts from the last 3 days.
+// Number on the bell: course posts from the last 3 days, minus anything already marked read.
 export async function getUnreadNotificationCount(): Promise<number> {
   const student = await getCurrentStudent();
   const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+  const since =
+    student.notificationsReadAt && student.notificationsReadAt > threeDaysAgo
+      ? student.notificationsReadAt
+      : threeDaysAgo;
 
   return db.post.count({
     where: {
-      createdAt: { gte: threeDaysAgo },
+      createdAt: { gte: since },
       course: {
         sections: {
           some: { enrollments: { some: { studentId: student.id } } },
         },
       },
     },
+  });
+}
+
+// "Mark all read": remember this moment, so older posts stop counting as new.
+export async function markAllNotificationsRead(): Promise<void> {
+  const student = await getCurrentStudent();
+  await db.student.update({
+    where: { id: student.id },
+    data: { notificationsReadAt: new Date() },
   });
 }
 
