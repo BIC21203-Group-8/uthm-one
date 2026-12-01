@@ -6,7 +6,7 @@ import type { CourseTabPageProps } from "~/shared/course-tabs";
 import { getCourseOverview, getMyEnrollment } from "~/shared/data";
 import { dueTag, formatTime, timeAgo } from "~/shared/dates";
 import { courseworkPercent } from "~/shared/grades";
-import { Avatar, EmptyState, Tag } from "~/shared/ui";
+import { Avatar, EmptyState, Tag, TintCard } from "~/shared/ui";
 
 export default async function OverviewTab({ params }: CourseTabPageProps) {
   const { code } = await params;
@@ -41,7 +41,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
     <div className="space-y-5">
       {/* 1. Open quiz (only shown while a quiz is open) */}
       {quiz && (
-        <section className="rounded-card border-blue bg-blue-soft flex items-center gap-3 border p-4">
+        <TintCard className="flex items-center gap-3 p-4">
           <div className="min-w-0 flex-1">
             <p className="text-caption text-blue font-bold">
               Open now · closes {formatTime(quiz.closesAt)}
@@ -58,7 +58,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
           >
             Start
           </Link>
-        </section>
+        </TintCard>
       )}
 
       {/* 2. Three numbers */}

@@ -413,10 +413,11 @@ Use these. Don't write your own `Course`, `Student` and so on. They come from `p
 Follow the style guide on the last page of the design PDF. The Tailwind classes are already set up to match it.
 按照设计 PDF 最后一页的 style guide。Tailwind 类名已经配好了。
 
-- **Components 组件** (`~/shared/ui`): `Button` (primary, secondary, outline, danger), `SubmitButton`, `Card`, `ListRow`, `Tag` (blue, green, amber, red, grey) + `statusColour("pending")`, `TextField` (with `error` and `hint`), `Toggle`, `ProgressBar`, `CourseBadge`, `SegmentedControl` ("All · Courses · University"), `EmptyState` ("No files yet"), `FileIcon` (red PDF, purple MP4...), `Avatar` (round initials like "HR"). Each file starts with a comment showing how to use it. 每个文件开头都有用法说明。
+- **Components 组件** (`~/shared/ui`): `Button` (primary, secondary, outline, danger), `SubmitButton`, `Card`, `TintCard`, `ListRow`, `Tag` (blue, green, amber, red, grey) + `statusColour("pending")`, `TextField` (with `error` and `hint`), `Toggle`, `ProgressBar`, `CourseBadge`, `SegmentedControl` ("All · Courses · University"), `EmptyState` ("No files yet"), `FileIcon` (red PDF, purple MP4...), `Avatar` (round initials like "HR"). Each file starts with a comment showing how to use it. 每个文件开头都有用法说明。
 - **Icons 图标:** the design uses [Tabler Icons](https://tabler.io/icons). Search there, click an icon, and use its React name: `import { IconCalendar } from "@tabler/icons-react";` then `<IconCalendar className="size-5" />`. The 1.8 stroke is already set. Only the Scan button and badminton icons are custom, in `~/shared/ui/icons.tsx`.
   设计用的是 [Tabler Icons](https://tabler.io/icons)。在网站上搜索，点图标，用它的 React 名字：`import { IconCalendar } from "@tabler/icons-react";`，然后 `<IconCalendar className="size-5" />`。线条粗细已经设好。只有扫描按钮和羽毛球图标是自己画的，在 `~/shared/ui/icons.tsx`。
 - **Colours 颜色:** `blue`, `red` (urgent only 只用于紧急), `green` (free, done 空闲、完成), `amber` (soon 快到了), `purple`, `soft`, `ink`, `muted`, `rule`. Use them like `bg-blue`, `text-muted`, `border-rule`, `bg-green-soft`.
+- **Tinted box 浅蓝框:** `border-blue-rule bg-blue-tint` for a very light blue box — or just use `<TintCard>`. 很浅的蓝盒子，直接用 `TintCard` 就好。
 - **Text sizes 字号:** `text-page-title` 28, `text-heading` 23, `text-card-title` 19, `text-body` 17, `text-meta` 15, `text-caption` 13. Titles use `font-extrabold`.
 - **Corners 圆角:** `rounded-card` 14, `rounded-field` 10, `rounded-button` 10, `rounded-tag` 5.
 - **Spacing 间距:** 16px page margin and card padding (`px-4`, `p-4`). Use `space-y-3` to space out sections.

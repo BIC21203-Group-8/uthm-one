@@ -1,6 +1,7 @@
 export { Button } from "./Button";
 export { SubmitButton } from "./SubmitButton";
 export { Card } from "./Card";
+export { TintCard } from "./TintCard";
 export { ListRow } from "./ListRow";
 export { Tag, statusColour } from "./Tag";
 export { TextField } from "./TextField";
