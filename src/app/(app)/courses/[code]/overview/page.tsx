@@ -17,7 +17,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
   const { course, quiz, attendancePercent, post, activities } = overview;
   const coursework = courseworkPercent(enrollment.marks);
 
-  // "Mon 2:00 PM, BK4" → day "Mon", time "2:00 PM"
+  // "Mon 2:00 PM, BK4" → day "Mon", time "2 PM"
   const [classTime = ""] = course.section.schedule.split(",");
   const [day, ...time] = classTime.split(" ");
 
@@ -32,7 +32,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
       value: coursework ?? "–",
       unit: coursework === null ? "" : "%",
     },
-    { label: "Next class", value: day, unit: time.join(" ") },
+    { label: "Next class", value: day, unit: formatClock(time.join(" ")) },
   ];
 
   const ago = post && timeAgo(post.createdAt);
@@ -68,7 +68,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
             <p className="text-caption text-muted">{stat.label}</p>
             <p className="text-card-title font-extrabold">
               {stat.value}
-              <span className="text-caption text-muted ml-0.5 font-medium">
+              <span className="text-caption ml-0.5 font-extrabold">
                 {stat.unit}
               </span>
             </p>
@@ -123,7 +123,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-meta font-semibold">{activity.title}</p>
-                    <p className="text-caption text-muted">
+                    <p className="text-caption text-muted font-normal">
                       {who} · {formatTime(activity.dueAt)}
                     </p>
                   </div>
@@ -149,4 +149,9 @@ function SectionTitle(props: { title: string; link: string; href: string }) {
       </Link>
     </div>
   );
+}
+
+// "2:00 PM" → "2 PM"; "10:00 AM" → "10 AM". Keep minutes when not on the hour.
+function formatClock(time: string): string {
+  return time.replace(/:00(?=\s|$)/, "");
 }
