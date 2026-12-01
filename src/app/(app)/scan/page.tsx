@@ -1,12 +1,11 @@
 // Owner: Jia Hong · Design: screen 15 "Scan"
 import { PageHeader } from "~/shared/layout/PageHeader";
-import { Placeholder } from "~/shared/ui";
+import { getMyScanCourses } from "~/shared/data";
+import { ScanCamera } from "./_components/ScanCamera";
 
-export default function ScanPage() {
+export default async function ScanPage() {
+  const courses = await getMyScanCourses();
   return (
-    <>
-      <PageHeader title="Scan attendance" backHref="/home" />
-      <Placeholder owner="Jia Hong" />
-    </>
+    <ScanCamera courses={courses} />
   );
 }
