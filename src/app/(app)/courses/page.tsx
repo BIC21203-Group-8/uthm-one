@@ -1,17 +1,113 @@
 // Owner: Rui Long · Design: screen 06 "Courses"
-import { PageHeader } from "~/shared/layout/PageHeader";
-import { Card, ListRow, Placeholder } from "~/shared/ui";
+import { IconAward } from "@tabler/icons-react";
+import Link from "next/link";
 
-export default function CoursesPage() {
+import { getMyCourseList, getMyEnrollments } from "~/shared/data";
+import { gpa } from "~/shared/grades";
+import { PageHeader } from "~/shared/layout/PageHeader";
+import { Card, CourseBadge, EmptyState, ListRow, Tag } from "~/shared/ui";
+import { nextClass } from "./_components/classTime";
+
+const LOW_ATTENDANCE = 80; // below this the percentage turns red
+
+export default async function CoursesPage() {
+  const list = await getMyCourseList();
+  const enrollments = await getMyEnrollments();
+
+  const courses = list
+    .map((course) => ({
+      ...course,
+      next: nextClass(course.section.schedule),
+    }))
+    .sort((a, b) => a.next.minutesAway - b.next.minutesAway);
+
+  const credits = courses.reduce((sum, c) => sum + c.credits, 0);
+  const session = enrollments.find((e) => e.grade === null)?.session;
+  const cgpa = gpa(enrollments.filter((e) => e.grade !== null));
+
   return (
     <div className="space-y-4">
       <PageHeader title="Courses" />
-      <Placeholder owner="Rui Long" />
+
+      <div className="flex items-center justify-between gap-3">
+        <p className="bg-soft text-caption rounded-full px-3 py-1.5 font-bold">
+          {session}
+        </p>
+        <p className="text-caption text-muted">
+          {courses.length} courses · {credits} credits
+        </p>
+      </div>
+
+      {courses.length > 0 ? (
+        <Card>
+          {courses.map((course) => (
+            <Link
+              key={course.id}
+              href={`/courses/${course.code}/overview`}
+              className="flex items-center gap-3 px-4 py-3"
+            >
+              <CourseBadge code={course.code} shortName={course.shortName} />
+
+              <div className="min-w-0 flex-1">
+                <p className="text-meta truncate font-bold">{course.name}</p>
+                <p className="text-caption text-muted truncate">
+                  {course.code} · {course.section.lecturerName}
+                </p>
+                <p
+                  className={`text-caption font-semibold ${
+                    course.next.live ? "text-red" : "text-ink"
+                  }`}
+                >
+                  {course.next.label}
+                </p>
+
+                {(course.quizOpen ||
+                  course.newPosts > 0 ||
+                  course.newFiles > 0) && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {course.quizOpen && <Tag>Quiz open</Tag>}
+                    {course.newPosts > 0 && (
+                      <Tag>
+                        {course.newPosts} new{" "}
+                        {course.newPosts === 1 ? "post" : "posts"}
+                      </Tag>
+                    )}
+                    {course.newFiles > 0 && (
+                      <Tag>
+                        {course.newFiles} new{" "}
+                        {course.newFiles === 1 ? "file" : "files"}
+                      </Tag>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="text-right">
+                <p
+                  className={`text-meta font-extrabold ${
+                    course.attendancePercent !== null &&
+                    course.attendancePercent < LOW_ATTENDANCE
+                      ? "text-red"
+                      : ""
+                  }`}
+                >
+                  {course.attendancePercent ?? "–"}%
+                </p>
+                <p className="text-caption text-muted">attended</p>
+              </div>
+            </Link>
+          ))}
+        </Card>
+      ) : (
+        <EmptyState title="No courses this semester" boxed />
+      )}
+
       {/* Keep this link to Edmund's Results page (bottom of screen 06) */}
       <Card>
         <ListRow
           title="Results"
-          subtitle="CGPA and coursework so far"
+          subtitle={`CGPA ${cgpa.toFixed(2)} · coursework so far`}
+          icon={<IconAward className="text-blue size-5" />}
           href="/results"
         />
       </Card>

@@ -18,3 +18,48 @@ export async function getCourse(code: string): Promise<MyCourse | null> {
   const courses = await getMyCourses();
   return courses.find((course) => course.code === code) ?? null;
 }
+
+// Courses list (screen 06): each course with its attendance and what's new.
+export async function getMyCourseList() {
+  const student = await getCurrentStudent();
+  const courses = await getMyCourses();
+
+  const now = new Date();
+  const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+  const recent = { gte: threeDaysAgo, lte: now };
+
+  return Promise.all(
+    courses.map(async (course) => {
+      const [attendance, openQuizzes, newPosts, newFiles] = await Promise.all([
+        db.attendance.findMany({
+          where: { studentId: student.id, sectionId: course.section.id },
+        }),
+        db.quiz.count({
+          where: {
+            courseId: course.id,
+            opensAt: { lte: now },
+            closesAt: { gt: now },
+          },
+        }),
+        db.post.count({ where: { courseId: course.id, createdAt: recent } }),
+        db.material.count({
+          where: { courseId: course.id, createdAt: recent },
+        }),
+      ]);
+
+      const attended = attendance.filter((a) => a.status !== "absent").length;
+      const attendancePercent =
+        attendance.length > 0
+          ? Math.floor((attended / attendance.length) * 100)
+          : null;
+
+      return {
+        ...course,
+        attendancePercent,
+        quizOpen: openQuizzes > 0,
+        newPosts,
+        newFiles,
+      };
+    }),
+  );
+}
