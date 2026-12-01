@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { getNotification } from "~/shared/data";
 import { formatDateTime } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
-import { Button, Tag } from "~/shared/ui";
+import { Tag } from "~/shared/ui";
+
+import { ShareButton } from "../_components/ShareButton";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -15,10 +17,13 @@ export default async function AnnouncementPage({ params }: Props) {
   if (!item) notFound();
 
   return (
-    <div className="space-y-3 pb-6">
+    <div className="relative">
       <PageHeader title="Announcement" backHref="/notifications" />
+      <div className="absolute right-4 top-0 flex h-12 items-center">
+        <ShareButton title={item.title} text={item.summary} />
+      </div>
 
-      <div className="space-y-3 px-4">
+      <div className="space-y-3 px-4 pb-6">
         <h1 className="text-heading font-extrabold">{item.title}</h1>
         <div className="flex items-center gap-2">
           <Tag colour={item.tag.colour}>{item.tag.label}</Tag>
@@ -40,6 +45,24 @@ export default async function AnnouncementPage({ params }: Props) {
           </dl>
         )}
 
+        {item.exams && (
+          <section className="space-y-2">
+            <h2 className="text-body font-bold">Paper schedule</h2>
+            <ul className="divide-y divide-rule rounded-card border border-rule">
+              {item.exams.map((e) => (
+                <li key={e.code} className="space-y-0.5 p-3">
+                  <p className="text-meta font-bold">
+                    {e.code} {e.name}
+                  </p>
+                  <p className="text-caption text-muted">
+                    {formatDateTime(e.startsAt)} · {e.venue}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {item.footnote && <p className="text-body">{item.footnote}</p>}
 
         {item.attachment && (
@@ -47,6 +70,7 @@ export default async function AnnouncementPage({ params }: Props) {
             <h2 className="text-body font-bold">Attachment</h2>
             <a
               href={item.attachment.url}
+              download={item.attachment.download ? "" : undefined}
               className="flex items-center gap-3 rounded-card border border-rule p-3"
             >
               <IconFileTypePdf className="size-8 shrink-0 text-red" />
@@ -60,11 +84,16 @@ export default async function AnnouncementPage({ params }: Props) {
         )}
       </div>
 
-      {item.calendarLabel && (
-        <div className="px-4 pt-3">
-          <Button variant="primary">
-            <IconCalendar className="size-5" /> {item.calendarLabel}
-          </Button>
+      {item.calendarUrl && item.calendarLabel && (
+        <div className="sticky bottom-0 border-t border-rule bg-white px-4 py-3">
+          <a
+            href={item.calendarUrl}
+            download=""
+            className="flex items-center justify-center gap-2 rounded-button bg-blue py-3 text-body font-bold text-white"
+          >
+            <IconCalendar className="size-5" />
+            {item.calendarLabel}
+          </a>
         </div>
       )}
     </div>
