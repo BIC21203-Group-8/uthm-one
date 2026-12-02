@@ -2,6 +2,9 @@ import { db } from "~/server/db";
 import { getCourse } from "./courses";
 import { getCurrentStudent } from "./student";
 
+// Every quiz allows one attempt (screens 25 and 26). There is no per-quiz setting yet.
+export const QUIZ_ATTEMPTS = 1;
+
 export type QuizRow = {
   id: string;
   title: string;
@@ -9,6 +12,7 @@ export type QuizRow = {
   closesAt: Date;
   durationMin: number;
   totalMarks: number;
+  questionCount: number;
   weight: number | null; // % of the final mark, from Mark.outOf
   score: number | null; // raw score out of totalMarks
   classAverage: number | null; // raw, out of totalMarks
@@ -17,8 +21,19 @@ export type QuizRow = {
 };
 
 // "Quiz 2: JavaScript" and "Quiz 2 · JavaScript" count as the same title.
-const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const round1 = (n: number) => Math.round(n * 10) / 10;
+export const quizTitleKey = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const key = quizTitleKey;
+export const round1 = (n: number) => Math.round(n * 10) / 10;
+
+// An attempt's score (correct answers) in the quiz's own marks: 12 of 15 questions on a 20-mark quiz = 16.
+export function rawQuizScore(
+  correct: number,
+  questionCount: number,
+  totalMarks: number,
+) {
+  return questionCount > 0 ? round1((correct / questionCount) * totalMarks) : 0;
+}
 
 // Quizzes of one of the student's own courses, split for screen 25. Null if not enrolled.
 export async function getCourseQuizzes(code: string) {
@@ -31,7 +46,10 @@ export async function getCourseQuizzes(code: string) {
     db.quiz.findMany({
       where: { courseId: course.id },
       orderBy: { opensAt: "asc" },
-      include: { attempts: { where: { studentId: student.id } } },
+      include: {
+        attempts: { where: { studentId: student.id } },
+        _count: { select: { questions: true } },
+      },
     }),
     db.mark.findMany({
       where: {
@@ -56,8 +74,15 @@ export async function getCourseQuizzes(code: string) {
       closesAt: q.closesAt,
       durationMin: q.durationMin,
       totalMarks: q.totalMarks,
+      questionCount: q._count.questions,
       weight: mark ? mark.outOf : null,
-      score: toRaw(mark?.score),
+      // Released as soon as it's submitted. The Mark gets it too (closeAttempt), but a quiz
+      // with no Mark row in the coursework still shows its score from the attempt.
+      score:
+        toRaw(mark?.score) ??
+        (mine?.submittedAt && mine.score != null
+          ? rawQuizScore(mine.score, q._count.questions, q.totalMarks)
+          : null),
       classAverage: toRaw(mark?.classAverage),
       attempt: !mine ? "none" : mine.submittedAt ? "submitted" : "in_progress",
       takenAt: mine?.submittedAt ?? null,

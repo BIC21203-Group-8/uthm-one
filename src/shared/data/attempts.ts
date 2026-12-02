@@ -5,6 +5,7 @@
 //   - An attempt still open after its deadline is submitted automatically the next time it's loaded.
 //   - Option.isCorrect never leaves this file. The score is worked out here on submit and stored.
 import { db } from "~/server/db";
+import { quizTitleKey, rawQuizScore, round1 } from "./quizzes";
 import { getCurrentStudent } from "./student";
 
 // Saves that arrive this long after the deadline still count (the request was already on its way).
@@ -62,9 +63,46 @@ async function closeAttempt(
   autoSubmitted: boolean,
 ) {
   const score = await countCorrect(attemptId);
-  await db.attempt.updateMany({
+  const closed = await db.attempt.updateMany({
     where: { id: attemptId, submittedAt: null },
     data: { submittedAt, autoSubmitted, score },
+  });
+  if (closed.count === 1) await releaseScore(attemptId, score);
+}
+
+// Scores are released straight away: copy the score into the student's coursework Mark for
+// this quiz (matched by title), in final-mark points. No Mark row = nothing to update.
+async function releaseScore(attemptId: string, correct: number) {
+  const attempt = await db.attempt.findUniqueOrThrow({
+    where: { id: attemptId },
+    include: {
+      quiz: { include: { _count: { select: { questions: true } } } },
+    },
+  });
+  const { quiz } = attempt;
+  if (quiz._count.questions === 0) return;
+
+  const marks = await db.mark.findMany({
+    where: {
+      category: "Quizzes",
+      enrollment: {
+        studentId: attempt.studentId,
+        grade: null,
+        section: { courseId: quiz.courseId },
+      },
+    },
+  });
+  const mark = marks.find(
+    (m) => quizTitleKey(m.title) === quizTitleKey(quiz.title),
+  );
+  if (!mark) return;
+
+  await db.mark.update({
+    where: { id: mark.id },
+    data: {
+      score: round1((correct / quiz._count.questions) * mark.outOf),
+      dueAt: null,
+    },
   });
 }
 
@@ -85,11 +123,21 @@ async function loadMyAttempt(
   return db.attempt.findUniqueOrThrow({ where: { id: attempt.id } });
 }
 
+// Score in the quiz's own marks, released as soon as the attempt is submitted
+function rawScore(
+  correct: number | null,
+  quiz: { totalMarks: number; _count: { questions: number } },
+) {
+  return correct == null
+    ? null
+    : rawQuizScore(correct, quiz._count.questions, quiz.totalMarks);
+}
+
 // ── Start page (screen 26) ─────────────────────────────────────────────────────────────
 
 export type MyAttemptStatus =
   | { status: "none" | "in_progress" }
-  | { status: "submitted"; submittedAt: Date };
+  | { status: "submitted"; submittedAt: Date; score: number | null };
 
 export async function getMyAttemptStatus(
   quizId: string,
@@ -100,7 +148,11 @@ export async function getMyAttemptStatus(
   const attempt = await loadMyAttempt(quiz, student.id);
   if (!attempt) return { status: "none" };
   return attempt.submittedAt
-    ? { status: "submitted", submittedAt: attempt.submittedAt }
+    ? {
+        status: "submitted",
+        submittedAt: attempt.submittedAt,
+        score: rawScore(attempt.score, quiz),
+      }
     : { status: "in_progress" };
 }
 
@@ -163,6 +215,8 @@ export async function getAttemptView(quizId: string) {
       submittedAt: attempt.submittedAt,
       autoSubmitted: attempt.autoSubmitted,
       answered,
+      score: rawScore(attempt.score, quiz),
+      totalMarks: quiz.totalMarks,
       minutesUsed: Math.min(
         quiz.durationMin,
         Math.max(1, Math.round(usedMs / 60000)),

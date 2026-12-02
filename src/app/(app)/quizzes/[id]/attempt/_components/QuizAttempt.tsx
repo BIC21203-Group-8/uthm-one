@@ -16,7 +16,6 @@ import {
   IconWifiOff,
   IconX,
 } from "@tabler/icons-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -25,6 +24,9 @@ import { formatTime } from "~/shared/dates";
 import { Button, Tag } from "~/shared/ui";
 
 import { saveAnswerAction, submitAttemptAction } from "../actions";
+
+// The timer turns red and a warning shows in the last 2 minutes
+const LOW_TIME = 120;
 
 type Entry = { optionId: string | null; flagged: boolean };
 type Unsent = Record<string, Entry>; // questionId → the change not on the server yet
@@ -116,6 +118,7 @@ export function QuizAttempt({
   const [left, setLeft] = useState(secondsLeft);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false); // "Leave quiz?" dialog open
 
   const flushing = useRef<Promise<FlushResult> | null>(null);
   const submitReason = useRef<"manual" | "timeout" | null>(null);
@@ -288,7 +291,7 @@ export function QuizAttempt({
   const timer = (
     <span
       className={`text-meta flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 font-bold tabular-nums ${
-        left < 60 ? "bg-red-soft text-red" : "bg-amber-soft text-amber"
+        left <= LOW_TIME ? "bg-red-soft text-red" : "bg-amber-soft text-amber"
       }`}
       role="timer"
       aria-label={`${clock(left)} left`}
@@ -462,13 +465,14 @@ export function QuizAttempt({
     >
       <header className="sticky top-0 z-20 -mt-3 space-y-3 bg-white pt-3 pb-2">
         <div className="flex items-center gap-3">
-          <Link
-            href={`/courses/${courseCode}/quizzes`}
+          <button
+            type="button"
+            onClick={() => setLeaving(true)}
             aria-label="Close quiz"
             className="bg-soft flex size-10 shrink-0 items-center justify-center rounded-full"
           >
             <IconX className="size-5" />
-          </Link>
+          </button>
           <div className="min-w-0 flex-1">
             <p className="text-meta truncate font-extrabold">{title}</p>
             <p className="text-caption text-muted truncate">{courseName}</p>
@@ -498,6 +502,54 @@ export function QuizAttempt({
       </header>
 
       {offlineBanner}
+
+      {left <= LOW_TIME && (
+        <div
+          role="alert"
+          className="rounded-card bg-red-soft text-caption text-red flex gap-2 p-3"
+        >
+          <IconStopwatch className="size-5 shrink-0" />
+          <p>
+            <b>Less than 2 minutes left.</b> Your answers are submitted
+            automatically when the time runs out.
+          </p>
+        </div>
+      )}
+
+      {leaving && (
+        <div
+          className="bg-ink/40 fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+          onClick={() => setLeaving(false)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="leave-title"
+            onClick={(e) => e.stopPropagation()}
+            className="rounded-card w-full max-w-sm space-y-4 bg-white p-5"
+          >
+            <div className="space-y-1">
+              <h2 id="leave-title" className="text-card-title font-extrabold">
+                Leave the quiz?
+              </h2>
+              <p className="text-meta text-muted">
+                The timer keeps running while you&apos;re away. Your answers are
+                saved, so you can come back and continue.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Button variant="secondary" onClick={() => setLeaving(false)}>
+                Stay
+              </Button>
+              <Button
+                onClick={() => router.push(`/courses/${courseCode}/quizzes`)}
+              >
+                Leave
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-meta">

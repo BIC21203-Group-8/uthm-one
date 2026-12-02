@@ -38,10 +38,15 @@ export default async function QuizAttemptPage({ params }: Props) {
     { label: "Submitted", value: formatDateTime(view.submittedAt) },
     { label: "Answered", value: `${view.answered} of ${view.total}` },
     { label: "Time used", value: `${view.minutesUsed} min` },
+    // Released straight away for now
+    ...(view.score != null
+      ? [{ label: "Score", value: `${view.score} / ${view.totalMarks}` }]
+      : []),
   ];
 
   return (
-    <div className="space-y-6 pt-10">
+    // Fills the screen above the bottom nav (main's pt-3 + pb-24) so the buttons sit at the bottom
+    <div className="flex min-h-[calc(100dvh-6.75rem)] flex-col gap-6 pt-10">
       <div className="space-y-3 text-center">
         {view.autoSubmitted ? (
           <span className="bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
@@ -55,12 +60,11 @@ export default async function QuizAttemptPage({ params }: Props) {
         <h1 className="text-page-title font-extrabold">
           {view.autoSubmitted ? "Time's up" : "Quiz submitted"}
         </h1>
-        <div className="text-meta text-muted">
-          <p>{view.title}</p>
-          {view.autoSubmitted && (
-            <p>Your answers were submitted automatically.</p>
-          )}
-        </div>
+        <p className="text-meta text-muted">
+          {view.autoSubmitted
+            ? "Your answers were submitted automatically."
+            : view.title}
+        </p>
       </div>
 
       <div className="divide-rule rounded-card border-rule divide-y border">
@@ -75,8 +79,7 @@ export default async function QuizAttemptPage({ params }: Props) {
         ))}
       </div>
 
-      {/* In normal flow, not sticky: the bottom nav is always there. */}
-      <div className="flex gap-3 pt-4">
+      <div className="mt-auto flex gap-3">
         <LinkButton href={`/courses/${view.courseCode}`} variant="secondary">
           Back to course
         </LinkButton>

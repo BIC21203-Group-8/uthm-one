@@ -8,7 +8,7 @@ import {
 } from "@tabler/icons-react";
 import { notFound } from "next/navigation";
 
-import { getMyAttemptStatus, getQuiz } from "~/shared/data";
+import { getMyAttemptStatus, getQuiz, QUIZ_ATTEMPTS } from "~/shared/data";
 import {
   daysFromToday,
   formatDateTime,
@@ -38,7 +38,7 @@ export default async function QuizStartPage({ params }: Props) {
   const stats = [
     { label: "Questions", value: String(quiz.questionCount) },
     { label: "Time limit", value: `${quiz.durationMin} min` },
-    { label: "Attempts", value: "1" },
+    { label: "Attempts", value: String(QUIZ_ATTEMPTS) },
   ];
 
   return (
@@ -61,8 +61,16 @@ export default async function QuizStartPage({ params }: Props) {
           <div className="rounded-card bg-green-soft text-meta text-green flex items-center gap-2 p-3">
             <IconCircleCheck className="size-5 shrink-0" />
             <span>
-              You submitted this quiz on{" "}
-              <b>{formatDateTime(attempt.submittedAt)}</b>
+              Submitted <b>{formatDateTime(attempt.submittedAt)}</b>
+              {attempt.score != null && (
+                <>
+                  {" "}
+                  · Score{" "}
+                  <b>
+                    {attempt.score} / {quiz.totalMarks}
+                  </b>
+                </>
+              )}
             </span>
           </div>
         ) : quiz.state === "open" ? (

@@ -21,6 +21,7 @@ export async function getCourseOverview(code: string) {
     orderBy: { closesAt: "asc" },
     include: {
       attempts: { where: { studentId: student.id }, select: { id: true } },
+      _count: { select: { questions: true } },
     },
   });
 

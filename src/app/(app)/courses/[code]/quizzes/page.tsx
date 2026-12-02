@@ -1,12 +1,12 @@
 // Owner: Huey Lym · Design: screen 25 "Course · quizzes"
-import { IconClipboardText } from "@tabler/icons-react";
+import { IconClipboardText, IconStopwatch } from "@tabler/icons-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import type { CourseTabPageProps } from "~/shared/course-tabs";
-import { getCourseQuizzes, type QuizRow } from "~/shared/data";
+import { getCourseQuizzes, QUIZ_ATTEMPTS, type QuizRow } from "~/shared/data";
 import { formatDate, formatDateTime } from "~/shared/dates";
-import { Tag } from "~/shared/ui";
+import { Tag, TintCard } from "~/shared/ui";
 
 export default async function QuizzesTab({ params }: CourseTabPageProps) {
   const { code } = await params;
@@ -21,9 +21,9 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
       {empty && <p className="text-meta text-muted">No quizzes yet.</p>}
 
       {data.open.map((q) => (
-        <div
+        <TintCard
           key={q.id}
-          className="rounded-card border-blue/30 bg-blue/5 flex items-center justify-between gap-3 border p-4"
+          className="flex items-center justify-between gap-3 p-4"
         >
           <div className="min-w-0">
             <p className="text-caption text-blue font-bold">
@@ -31,7 +31,8 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
             </p>
             <p className="text-body font-bold">{q.title}</p>
             <p className="text-caption text-muted">
-              {q.totalMarks} marks · {q.durationMin} minutes
+              {q.questionCount} questions · {q.durationMin} minutes ·{" "}
+              {QUIZ_ATTEMPTS} attempt
               {q.weight != null && ` · ${q.weight}%`}
             </p>
           </div>
@@ -41,7 +42,7 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
           >
             {q.attempt === "in_progress" ? "Continue" : "Start"}
           </Link>
-        </div>
+        </TintCard>
       ))}
 
       <Group title="Upcoming" quizzes={data.upcoming} kind="upcoming" />
@@ -78,7 +79,7 @@ function Group({
                 {q.score} / {q.totalMarks}
               </Tag>
             ) : kind === "completed" && q.attempt === "submitted" ? (
-              <Tag colour="green">Submitted</Tag> // marked later: no score yet
+              <Tag colour="green">Submitted</Tag>
             ) : null}
           </div>
           <p className="text-caption text-muted flex items-center gap-1">
@@ -89,13 +90,18 @@ function Group({
                 ? `Taken ${formatDate(q.takenAt)}`
                 : `Closed ${formatDateTime(q.closesAt)}`}
           </p>
-          <p className="text-caption text-muted">
-            {kind === "upcoming"
-              ? `${q.durationMin} min · ${q.totalMarks} marks`
-              : q.classAverage != null
+          {kind === "upcoming" ? (
+            <p className="text-caption text-muted flex items-center gap-1">
+              <IconStopwatch className="size-4" />
+              {q.durationMin} min · {q.questionCount} questions
+            </p>
+          ) : (
+            <p className="text-caption text-muted">
+              {q.classAverage != null
                 ? `Class average ${q.classAverage}`
-                : `${q.totalMarks} marks`}
-          </p>
+                : `${q.questionCount} questions`}
+            </p>
+          )}
         </div>
       ))}
     </section>

@@ -48,7 +48,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
             </p>
             <h2 className="text-body font-extrabold">{quiz.title}</h2>
             <p className="text-caption text-muted">
-              {quiz.totalMarks} questions · {quiz.durationMin} minutes · 1
+              {quiz._count.questions} questions · {quiz.durationMin} minutes · 1
               attempt
             </p>
           </div>
