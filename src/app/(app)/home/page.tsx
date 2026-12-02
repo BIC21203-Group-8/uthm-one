@@ -4,7 +4,6 @@ import {
   IconCalendar,
   IconCar,
   IconChartBar,
-  IconClipboardText,
   IconDownload,
   IconQrcode,
 } from "@tabler/icons-react";
@@ -14,6 +13,8 @@ import Link from "next/link";
 import { getHome } from "~/shared/data";
 import { dueTag, formatDateTime } from "~/shared/dates";
 import { BellButton, FileIcon, Tag } from "~/shared/ui";
+
+import { OpenQuizzes } from "./_components/OpenQuizzes";
 
 // Change these hrefs when the group's routes exist.
 const QUICK = [
@@ -53,24 +54,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <div className="relative -mx-4 -mt-6 space-y-5 rounded-t-3xl bg-white px-5 pt-6 pb-3">
-        {h.quiz && (
-          <div className="rounded-card border-blue/20 flex items-center gap-3 border p-3.5">
-            <IconClipboardText className="text-blue size-6 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <p className="text-caption text-blue font-bold">
-                Quiz open · {h.quiz.minutesLeft} min left
-              </p>
-              <p className="text-meta truncate font-bold">{h.quiz.title}</p>
-            </div>
-            <Link
-              href={`/quizzes/${h.quiz.id}`}
-              className="bg-blue text-caption rounded-full px-5 py-2 font-bold text-white"
-            >
-              Start
-            </Link>
-          </div>
-        )}
+      <div className="relative z-10 -mx-4 -mt-6 space-y-5 rounded-t-3xl bg-white px-5 pt-6 pb-3">
+        <OpenQuizzes quizzes={h.quizzes} />
 
         {h.klass && (
           <div className="rounded-card bg-blue flex items-center justify-between gap-3 p-4 text-white">

@@ -2,6 +2,7 @@
 // Numbers match the design PDF where it shows them. Dates are relative to today.
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../generated/prisma";
+import { seedQuizQuestions } from "./quiz-questions";
 
 const db = new PrismaClient();
 
@@ -294,6 +295,63 @@ const STANDARD_ITEMS = [
   { category: "Project", title: "Final report", outOf: 6 },
 ];
 
+// Quizzes (screens 25 and 26). Quiz 3 is open today 2:00 to 3:30 PM, as in the designs.
+const QUIZ_3 = {
+  title: "Quiz 3: Forms and validation",
+  opensAt: fromNow(0, 14, 0),
+  closesAt: fromNow(0, 15, 30),
+  durationMin: 20,
+  totalMarks: 15,
+};
+
+function quizzesFor(code: string) {
+  switch (code) {
+    // Every state: two marked past quizzes (titles match WEB_MARKS), Quiz 3, one upcoming
+    case "BIC21203":
+      return [
+        {
+          title: "Quiz 1: HTML and CSS",
+          opensAt: fromNow(-28, 14, 0),
+          closesAt: fromNow(-28, 15, 30),
+          durationMin: 20,
+          totalMarks: 15,
+        },
+        {
+          title: "Quiz 2: JavaScript basics",
+          opensAt: fromNow(-14, 14, 0),
+          closesAt: fromNow(-14, 15, 30),
+          durationMin: 20,
+          totalMarks: 15,
+        },
+        QUIZ_3,
+        {
+          title: "Quiz 4: Fetch and APIs",
+          opensAt: fromNow(7, 14, 0),
+          closesAt: fromNow(7, 15, 30),
+          durationMin: 30,
+          totalMarks: 20,
+        },
+      ];
+    // Open for a week from seeding, so the open state can be checked at any time of day
+    case "BIC21102":
+      return [
+        QUIZ_3,
+        {
+          title: "Practice quiz",
+          opensAt: fromNow(-1, 8, 0),
+          closesAt: fromNow(6),
+          durationMin: 15,
+          totalMarks: 10,
+        },
+      ];
+    // No quizzes, for the empty state
+    case "UQB20102":
+      return [];
+    default:
+      return [QUIZ_3];
+  }
+}
+
 // Attendance so far as [attended, out of]. Matches the percentages on screen 06 (Courses).
 const ATTENDANCE: Record<string, [number, number]> = {
   BIC21203: [13, 14],
@@ -431,17 +489,7 @@ async function main() {
             },
           ],
         },
-        quizzes: {
-          create: [
-            {
-              title: "Quiz 3: Forms and validation",
-              opensAt: fromNow(0, 14, 0),
-              closesAt: fromNow(0, 15, 30),
-              durationMin: 20,
-              totalMarks: 15,
-            },
-          ],
-        },
+        quizzes: { create: quizzesFor(c.code) },
       },
       include: { sections: true, activities: true },
     });
@@ -625,6 +673,11 @@ async function main() {
       status: "approved",
     },
   });
+
+  // Quiz questions (Huey Lym): the same 15 questions for every quiz
+  for (const quiz of await db.quiz.findMany()) {
+    await seedQuizQuestions(db, quiz.id);
+  }
 
   console.log(`Seeded ${ali.name} (${ali.matricNo} / password123).`);
 }
