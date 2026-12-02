@@ -2,6 +2,13 @@ import { db } from "~/server/db";
 import { formatDateTime } from "~/shared/dates";
 import { getCurrentStudent } from "./student";
 
+export type ExamEntry = {
+  code: string;
+  name: string;
+  startsAt: Date;
+  venue: string;
+};
+
 export type NotificationItem = {
   id: string;
   group: "courses" | "university";
@@ -14,9 +21,14 @@ export type NotificationItem = {
   paragraphs: string[];
   facts?: { label: string; value: string }[];
   footnote?: string;
-  attachment?: { name: string; meta: string; url: string };
+  attachment?: { name: string; meta: string; url: string; download?: boolean };
   calendarLabel?: string;
+  calendarUrl?: string;
+  exams?: ExamEntry[];
 };
+
+// The data has no exam end time, so every paper is assumed to be 3 hours.
+export const EXAM_MINUTES = 180;
 
 const MY = "Asia/Kuala_Lumpur";
 const dayMonth = (d: Date) =>
@@ -25,6 +37,48 @@ const dayMonthYear = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: MY }).format(d);
 const weekday = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: MY }).format(d);
+
+// This semester's enrollments that have a final exam. Own data only.
+async function loadExams(studentId: string) {
+  return db.enrollment.findMany({
+    where: { studentId, grade: null, section: { finalExamAt: { not: null } } },
+    include: { section: { include: { course: true } } },
+  });
+}
+
+type ExamRow = Awaited<ReturnType<typeof loadExams>>[number];
+
+function toExamEntries(rows: ExamRow[]): ExamEntry[] {
+  return rows
+    .flatMap((r) =>
+      r.section.finalExamAt
+        ? [
+            {
+              code: r.section.course.code,
+              name: r.section.course.name,
+              startsAt: r.section.finalExamAt,
+              venue: r.section.finalExamVenue ?? "To be announced",
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+}
+
+// Used by the exam PDF and calendar downloads.
+export async function getMyExams() {
+  const student = await getCurrentStudent();
+  const rows = await loadExams(student.id);
+  return {
+    student: {
+      name: student.name,
+      matricNo: student.matricNo,
+      programme: student.programme,
+    },
+    session: rows[0]?.session ?? "",
+    exams: toExamEntries(rows),
+  };
+}
 
 // Number on the bell: course posts from the last 3 days, minus anything already marked read.
 export async function getUnreadNotificationCount(): Promise<number> {
@@ -67,29 +121,24 @@ export async function getNotifications(): Promise<NotificationItem[]> {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
-  const [posts, materials, activities, bookings, stickers, exams] =
+  const [posts, materials, activities, bookings, stickers, examRows] =
     await Promise.all([
       db.post.findMany({ where: mine, include: { course: true }, orderBy: { createdAt: "desc" }, take: 20 }),
       db.material.findMany({ where: mine, include: { course: true }, orderBy: { createdAt: "desc" }, take: 10 }),
       db.activity.findMany({ where: { ...mine, dueAt: { gte: new Date() } }, include: { course: true }, orderBy: { dueAt: "asc" }, take: 5 }),
       db.booking.findMany({ where: { studentId: student.id, status: "approved" }, take: 5 }),
       db.vehicleApplication.findMany({ where: { studentId: student.id, status: "approved" }, take: 5 }),
-      db.enrollment.findMany({
-        where: { studentId: student.id, grade: null, section: { finalExamAt: { not: null } } },
-        include: { section: true },
-      }),
+      loadExams(student.id),
     ]);
 
   const items: NotificationItem[] = [];
 
   // Registrar: final exam timetable
-  const examDates = exams
-    .map((e) => e.section.finalExamAt)
-    .filter((d): d is Date => d !== null)
-    .sort((a, b) => a.getTime() - b.getTime());
-  if (examDates.length > 0) {
-    const first = examDates[0]!;
-    const last = examDates[examDates.length - 1]!;
+  const exams = toExamEntries(examRows);
+  if (exams.length > 0) {
+    const first = exams[0]!.startsAt;
+    const last = exams[exams.length - 1]!.startsAt;
+    const session = examRows[0]?.session ?? "";
     items.push({
       id: "exam",
       group: "university",
@@ -104,11 +153,19 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       ],
       facts: [
         { label: "Exam period", value: `${dayMonth(first)} – ${dayMonthYear(last)}` },
-        { label: "Your papers", value: String(examDates.length) },
+        { label: "Your papers", value: String(exams.length) },
       ],
       footnote:
         "Bring your student ID card to every paper. Students without an ID will not be allowed into the hall.",
-      calendarLabel: `Add my ${examDates.length} exams to calendar`,
+      exams,
+      attachment: {
+        name: `Final exam timetable${session ? `, ${session}` : ""}`,
+        meta: `PDF · ${exams.length} papers`,
+        url: "/notifications/exam/timetable",
+        download: true,
+      },
+      calendarLabel: `Add my ${exams.length} exams to calendar`,
+      calendarUrl: "/notifications/exam/calendar",
     });
   }
 

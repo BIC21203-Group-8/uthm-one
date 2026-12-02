@@ -1,0 +1,564 @@
+"use client";
+
+import {
+  IconBolt,
+  IconCameraOff,
+  IconKeyboard,
+  IconX,
+} from "@tabler/icons-react";
+import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { scanAttendanceAction } from "../actions";
+
+type Course = {
+  code: string;
+  name: string;
+  sectionId: string;
+  sectionNumber: number;
+  schedule: string;
+  latestAttendance: string | null;
+};
+
+type Props = { courses: Course[] };
+type ScanState =
+  "scanning" | "denied" | "wrong-class" | "invalid" | "saving" | "error";
+
+const CODE_LENGTH = 5;
+
+// Auto-zoom: if a detected QR occupies less than this fraction of frame width, zoom in.
+const MIN_QR_FRACTION = 0.12;
+const AUTO_ZOOM_TARGET_FRACTION = 0.5;
+const MAX_AUTO_ZOOM = 4;
+
+type ZoomCapability = { min: number; max: number; step?: number };
+type ResultPointLike = { getX(): number; getY(): number };
+
+// Zoom the camera in when a small QR is detected; no-op if the device can't zoom.
+async function autoZoom(
+  result: { getResultPoints(): ResultPointLike[] },
+  video: HTMLVideoElement | null,
+) {
+  const points = result.getResultPoints();
+  if (points.length < 3 || !video || !video.videoWidth) return;
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of points) {
+    minX = Math.min(minX, p.getX());
+    minY = Math.min(minY, p.getY());
+    maxX = Math.max(maxX, p.getX());
+    maxY = Math.max(maxY, p.getY());
+  }
+  const qrWidth = maxX - minX;
+  if (qrWidth <= 0) return;
+
+  const fraction = qrWidth / video.videoWidth;
+  if (fraction >= MIN_QR_FRACTION) return; // already big enough
+
+  const stream =
+    video.srcObject instanceof MediaStream ? video.srcObject : null;
+  const track = stream?.getVideoTracks()[0];
+  if (!track) return;
+
+  const zoomCap = (track.getCapabilities() as { zoom?: ZoomCapability }).zoom;
+  if (!zoomCap) return; // device can't zoom
+
+  const current =
+    (track.getSettings() as { zoom?: number }).zoom ?? zoomCap.min ?? 1;
+  const maxZoom = Math.min(zoomCap.max, MAX_AUTO_ZOOM);
+  const desired = current * (AUTO_ZOOM_TARGET_FRACTION / fraction);
+  const target = Math.min(maxZoom, Math.max(zoomCap.min ?? 1, desired));
+
+  try {
+    await track.applyConstraints({
+      advanced: [{ zoom: target } as MediaTrackConstraintSet],
+    });
+  } catch {
+    // zoom not applied; scanning continues
+  }
+}
+
+function todayCourse(courses: Course[]) {
+  const day = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kuala_Lumpur",
+    weekday: "short",
+  }).format(new Date());
+  const matches = courses.filter((course) =>
+    new RegExp(`^${day}\\b`, "i").test(course.schedule.trim()),
+  );
+  return matches[0] ?? courses[0] ?? null;
+}
+
+function digitsOnly(value: string, maxLength: number) {
+  return value.replace(/\D/g, "").slice(0, maxLength);
+}
+
+// Numbers-only OTP-style input: `length` single-digit boxes, auto-advance,
+// backspace-to-previous, paste support, and completion callback (no submit).
+function CodeOtpInput({
+  value,
+  length = CODE_LENGTH,
+  disabled = false,
+  invalid = false,
+  onChange,
+  onComplete,
+}: {
+  value: string;
+  length?: number;
+  disabled?: boolean;
+  invalid?: boolean;
+  onChange: (next: string) => void;
+  onComplete: (complete: string) => void;
+}) {
+  const refs = useRef<Array<HTMLInputElement | null>>([]);
+  const digits = Array.from({ length }, (_, i) => value[i] ?? "");
+
+  // auto-focus the first digit when the input mounts
+  useEffect(() => {
+    refs.current[0]?.focus();
+  }, []);
+
+  const focusAt = (index: number) => {
+    const clamped = Math.max(0, Math.min(length - 1, index));
+    refs.current[clamped]?.focus();
+  };
+
+  const commit = (nextDigits: string[]) => {
+    const combined = nextDigits.filter(Boolean).join("").slice(0, length);
+    onChange(combined);
+    if (combined.length === length) onComplete(combined);
+    return combined;
+  };
+
+  const setDigit = (index: number, digit: string) => {
+    const next = digits.slice();
+    next[index] = digit;
+    return commit(next);
+  };
+
+  return (
+    <div
+      className="flex items-center justify-center gap-2"
+      role="group"
+      aria-label={`${length}-digit code`}
+    >
+      {digits.map((digit, index) => (
+        <input
+          key={index}
+          ref={(el) => {
+            refs.current[index] = el;
+          }}
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete={index === 0 ? "one-time-code" : "off"}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus={index === 0}
+          maxLength={1}
+          disabled={disabled}
+          value={digit}
+          aria-label={`Digit ${index + 1}`}
+          aria-invalid={invalid || undefined}
+          onChange={(event) => {
+            const digit = digitsOnly(event.target.value, 1);
+            // ignore clears; backspace handled in onKeyDown
+            if (!digit) return;
+            setDigit(index, digit);
+            focusAt(index + 1);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Backspace") {
+              event.preventDefault();
+              if (digit) {
+                setDigit(index, "");
+              } else if (index > 0) {
+                const next = digits.slice();
+                next[index - 1] = "";
+                commit(next);
+                focusAt(index - 1);
+              }
+            } else if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              focusAt(index - 1);
+            } else if (event.key === "ArrowRight") {
+              event.preventDefault();
+              focusAt(index + 1);
+            } else if (
+              event.key === " " ||
+              event.key === "." ||
+              event.key === "," ||
+              event.key === "-"
+            ) {
+              event.preventDefault();
+            }
+          }}
+          onPaste={(event) => {
+            event.preventDefault();
+            const pasted = digitsOnly(
+              event.clipboardData.getData("text"),
+              length,
+            );
+            if (!pasted) return;
+            onChange(pasted);
+            focusAt(pasted.length - 1);
+            if (pasted.length === length) onComplete(pasted);
+          }}
+          className={`rounded-field text-meta text-ink focus:border-blue size-12 border bg-white text-center font-extrabold shadow-sm transition-colors outline-none disabled:opacity-50 ${
+            invalid ? "border-red-500" : "border-rule"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function ScanCamera({ courses }: Props) {
+  const router = useRouter();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const controlsRef = useRef<IScannerControls | null>(null);
+  const busyRef = useRef(false);
+  const [state, setState] = useState<ScanState>("scanning");
+  const [flash, setFlash] = useState(false);
+  const [manualCode, setManualCode] = useState("");
+  const [showCodeInput, setShowCodeInput] = useState(false);
+  const [invalidManual, setInvalidManual] = useState(false);
+  const [wrongCourse, setWrongCourse] = useState<{
+    name: string | null;
+    code: string | null;
+  }>();
+  const course = useMemo(() => todayCourse(courses), [courses]);
+
+  const stopCamera = useCallback(() => {
+    try {
+      controlsRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    controlsRef.current = null;
+  }, []);
+
+  const processCode = useCallback(
+    async (value: string, source: "camera" | "manual" = "camera") => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      setState("saving");
+      try {
+        const result = await scanAttendanceAction(value);
+        if (
+          result.status === "recorded" ||
+          result.status === "already-recorded"
+        ) {
+          router.push(
+            `/scan/recorded?course=${encodeURIComponent(result.courseName)}&code=${encodeURIComponent(result.code)}&section=${result.sectionNumber}`,
+          );
+          return; // navigating away; leave busy set
+        }
+        if (result.status === "wrong-class") {
+          stopCamera(); // "Scanning paused" — actually pause; retry restarts
+          setWrongCourse({ name: result.courseName, code: result.code });
+          setState("wrong-class");
+          setShowCodeInput(false);
+          setInvalidManual(false);
+        } else {
+          stopCamera();
+          // invalid QR vs invalid typed code: different message
+          setInvalidManual(source === "manual");
+          setState("invalid");
+        }
+      } catch {
+        // server action rejected / network / DB error: don't get stuck on "saving"
+        stopCamera();
+        setState("error");
+      } finally {
+        if (source === "manual") setManualCode("");
+      }
+      busyRef.current = false;
+    },
+    [router, stopCamera],
+  );
+
+  const startCamera = useCallback(async () => {
+    stopCamera();
+    setShowCodeInput(false);
+    setState("scanning");
+    setInvalidManual(false);
+    try {
+      const reader = new BrowserQRCodeReader();
+      controlsRef.current = await reader.decodeFromVideoDevice(
+        undefined,
+        videoRef.current!,
+        async (result, error) => {
+          if (result) {
+            // auto-zoom in on a small detected QR, then process; never blocks scanning
+            try {
+              await autoZoom(result, videoRef.current);
+            } catch {
+              // ignore zoom failure
+            }
+            void processCode(result.getText(), "camera");
+          }
+          // permission rejection while scanning
+          if (error && error.name === "NotAllowedError") {
+            stopCamera();
+            setState("denied");
+          }
+        },
+      );
+    } catch {
+      // getUserMedia rejected (NotAllowedError, NotFoundError, NotReadableError, ...)
+      setState("denied");
+    }
+  }, [processCode, stopCamera]);
+
+  // Start scanning when the scanner opens; stop the camera on unmount.
+  // Permission is requested here, not when launching other pages.
+  useEffect(() => {
+    void startCamera();
+    return () => stopCamera();
+  }, [startCamera, stopCamera]);
+
+  const retry = () => {
+    busyRef.current = false;
+    setWrongCourse(undefined);
+    setInvalidManual(false);
+    void startCamera();
+  };
+
+  const openManual = () => {
+    stopCamera();
+    setShowCodeInput(true);
+    setManualCode("");
+    setInvalidManual(false);
+  };
+
+  const closeManual = () => {
+    setShowCodeInput(false);
+    setManualCode("");
+    setInvalidManual(false);
+    void startCamera();
+  };
+
+  const manual = showCodeInput;
+  const scanning = state === "scanning" && !manual;
+  // black dim only when manual input is in use or camera access is not allowed
+  const dimmed = manual || state === "denied";
+
+  const invalidMessage = invalidManual
+    ? "Code not recognised"
+    : "QR code not recognised";
+
+  return (
+    <section className="fixed inset-0 z-50 box-border flex h-dvh w-full flex-col overflow-hidden bg-[#11151f] text-white">
+      <video
+        ref={videoRef}
+        muted
+        playsInline
+        className="absolute inset-0 size-full bg-[#11151f] object-cover"
+      />
+      {dimmed ? <div className="absolute inset-0 bg-black/70" /> : null}
+
+      <header className="relative z-10 flex h-16 shrink-0 items-center justify-between px-7 pt-2">
+        <Link
+          href="/home"
+          aria-label="Close scanner"
+          className="flex size-9 items-center justify-center rounded-full bg-white/15"
+        >
+          <IconX className="size-5" />
+        </Link>
+        <h1 className="text-meta font-extrabold">Scan attendance</h1>
+        <button
+          type="button"
+          aria-label="Toggle flashlight"
+          disabled={!scanning}
+          onClick={async () => {
+            const next = !flash;
+            try {
+              await controlsRef.current?.switchTorch?.(next);
+              setFlash(next);
+            } catch {
+              setFlash(false);
+            }
+          }}
+          className="flex size-9 items-center justify-center rounded-full bg-white/15 disabled:opacity-40"
+        >
+          <IconBolt className={`size-5 ${flash ? "text-amber-300" : ""}`} />
+        </button>
+      </header>
+
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-8 pb-32">
+        {state === "wrong-class" ? (
+          <div className="text-center text-white/60">Scanning paused</div>
+        ) : manual ? (
+          <div className="w-full max-w-72 text-center">
+            <h2 className="text-meta font-extrabold">Enter code</h2>
+            <div className="mt-4">
+              <CodeOtpInput
+                value={manualCode}
+                length={CODE_LENGTH}
+                disabled={state === "saving"}
+                invalid={state === "invalid" && invalidManual}
+                onChange={setManualCode}
+                onComplete={(complete) => void processCode(complete, "manual")}
+              />
+            </div>
+            {state === "invalid" && invalidManual ? (
+              <p className="text-caption mt-3 font-bold text-red-300">
+                {invalidMessage}
+              </p>
+            ) : null}
+            {state === "error" ? (
+              <p className="text-caption mt-3 font-bold text-red-300">
+                Couldn’t record attendance — try again.
+              </p>
+            ) : null}
+            {state === "saving" ? (
+              <p className="text-caption mt-3 text-white/60">
+                Recording attendance…
+              </p>
+            ) : null}
+          </div>
+        ) : state === "denied" ? (
+          <div className="max-w-72 text-center">
+            <span className="bg-blue/20 mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl text-blue-200">
+              <IconCameraOff className="size-7" />
+            </span>
+            <h2 className="text-meta font-extrabold">Camera access is off</h2>
+            <p className="text-caption mt-1 text-white/60">
+              Allow the camera for this site in your browser settings to scan
+              attendance.
+            </p>
+          </div>
+        ) : state === "invalid" ? (
+          <div className="text-center">
+            <p className="font-bold">{invalidMessage}</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="text-caption mt-3 underline"
+            >
+              Scan again
+            </button>
+          </div>
+        ) : state === "error" ? (
+          <div className="text-center">
+            <p className="font-bold">Couldn’t record attendance</p>
+            <button
+              type="button"
+              onClick={retry}
+              className="text-caption mt-3 underline"
+            >
+              Try again
+            </button>
+          </div>
+        ) : scanning ? (
+          <>
+            <div className="relative size-56">
+              <span className="absolute -top-1 -left-1 size-9 rounded-tl-xl border-t-[3px] border-l-[3px] border-white" />
+              <span className="absolute -top-1 -right-1 size-9 rounded-tr-xl border-t-[3px] border-r-[3px] border-white" />
+              <span className="absolute -bottom-1 -left-1 size-9 rounded-bl-xl border-b-[3px] border-l-[3px] border-white" />
+              <span className="absolute -right-1 -bottom-1 size-9 rounded-br-xl border-r-[3px] border-b-[3px] border-white" />
+              <div className="absolute inset-x-1 top-1/2 h-0.5 animate-pulse bg-white shadow-[0_0_12px_3px_rgba(255,255,255,0.7)]" />
+            </div>
+            <p className="text-caption mt-6 text-white/70">
+              Point at the QR code on the lecturer’s screen
+            </p>
+          </>
+        ) : (
+          // saving: not scanning, no indicator; focus on status
+          <p className="text-caption text-white/70">Recording attendance…</p>
+        )}
+      </div>
+
+      <div className="text-ink relative z-10 rounded-t-[22px] bg-white px-4 pt-4 pb-6 shadow-2xl">
+        {state === "wrong-class" ? (
+          <div className="space-y-4">
+            <div>
+              <p className="text-meta font-extrabold">
+                This code is for another class
+              </p>
+              <p className="text-caption text-muted mt-1">
+                {wrongCourse?.code ?? "Unknown course"}
+                {wrongCourse?.name ? ` ${wrongCourse.name}` : ""}. You’re not
+                registered in it.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={retry}
+              className="rounded-button bg-blue text-caption h-11 w-full font-bold text-white"
+            >
+              Scan again
+            </button>
+          </div>
+        ) : (
+          <>
+            {course ? (
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-meta truncate font-extrabold">
+                    {course.name}
+                  </p>
+                  <p className="text-caption text-muted truncate">
+                    Class {course.schedule} · Sec. {course.sectionNumber}
+                  </p>
+                </div>
+                <span className="bg-blue/10 text-caption text-blue rounded-lg px-2 py-1 font-bold">
+                  {course.latestAttendance === "present"
+                    ? "Recorded"
+                    : "Expected"}
+                </span>
+              </div>
+            ) : (
+              <p className="text-caption text-muted mb-3">
+                No current course registration found.
+              </p>
+            )}
+            {manual ? (
+              <button
+                type="button"
+                onClick={closeManual}
+                className="rounded-button border-rule text-caption h-11 w-full border font-bold"
+              >
+                Scan QR instead
+              </button>
+            ) : state === "denied" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void startCamera()}
+                  className="rounded-button bg-blue text-caption mb-2 h-11 w-full font-bold text-white"
+                >
+                  Allow camera
+                </button>
+                <button
+                  type="button"
+                  onClick={openManual}
+                  className="rounded-button border-rule text-caption h-11 w-full border font-bold"
+                >
+                  <IconKeyboard className="mr-2 inline size-4" />
+                  Enter code instead
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={openManual}
+                className="rounded-button border-rule text-caption h-11 w-full border font-bold"
+              >
+                <IconKeyboard className="mr-2 inline size-4" />
+                Enter code
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

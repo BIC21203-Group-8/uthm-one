@@ -45,6 +45,12 @@
   --radius-tag: 5px;
 }
 
+html,
+body {
+  overflow-x: hidden; /* no horizontal white sliver on mobile */
+  overscroll-behavior-x: none;
+}
+
 body {
   @apply bg-white font-sans text-body font-medium text-ink antialiased;
 }
