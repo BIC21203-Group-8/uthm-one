@@ -53,7 +53,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <div className="relative z-10 -mx-4 -mt-6 space-y-5 rounded-t-3xl bg-white px-5 pt-6 pb-3">
+      <div className="relative -mx-4 -mt-6 space-y-5 rounded-t-3xl bg-white px-5 pt-6 pb-3">
         {h.quiz && (
           <div className="rounded-card border-blue/20 flex items-center gap-3 border p-3.5">
             <IconClipboardText className="text-blue size-6 shrink-0" />
