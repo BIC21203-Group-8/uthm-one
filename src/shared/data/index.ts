@@ -6,3 +6,4 @@ export * from "./home";
 export * from "./overview";
 export * from "./attendance";
 export * from "./quizzes";
+export * from "./attempts";

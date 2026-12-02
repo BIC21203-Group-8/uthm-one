@@ -10,6 +10,7 @@
 //   formatDateTime(d)      "Fri 22 Jan, 9:00 AM"
 //   timeAgo(d)             "now", "5m", "2h", "Sat", "20 Nov"     (posts, notifications)
 //   timeLeft(d)            "38 min", "9h", "1d 9h", "22d"         (quizzes, assignments)
+//   formatMinutes(m)       "38 min", "3h 57m", "4h", "1d 9h"      (a number of minutes, e.g. quiz time left)
 //   dayLabel(d)            "Today", "Tomorrow", "Fri", "21 Dec"
 //   dueTag(d)              { label: "Tomorrow", colour: "red" }   (for <Tag>, see "Due soon" on Home)
 //   daysFromToday(d)       0 = today, 1 = tomorrow, -1 = yesterday
@@ -81,6 +82,18 @@ export function timeLeft(date: Date, now = new Date()): string {
   const days = Math.floor(ms / DAY);
   const hours = Math.floor((ms % DAY) / HOUR);
   return days < 7 && hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+}
+
+// A number of minutes, short: minutes under an hour, then hours and minutes, then days and hours.
+export function formatMinutes(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} min`;
+  if (m < 24 * 60) {
+    const rest = m % 60;
+    return `${Math.floor(m / 60)}h${rest ? ` ${rest}m` : ""}`;
+  }
+  const hours = Math.floor((m % (24 * 60)) / 60);
+  return `${Math.floor(m / (24 * 60))}d${hours ? ` ${hours}h` : ""}`;
 }
 
 export function dayLabel(date: Date, now = new Date()): string {

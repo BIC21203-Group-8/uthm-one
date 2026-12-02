@@ -1,55 +1,42 @@
 // Owner: Huey Lym · Design: screen 26 "Quiz · start"
 import {
+  IconCircleCheck,
   IconClock,
   IconDeviceFloppy,
   IconFlag,
   IconStopwatch,
 } from "@tabler/icons-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getQuiz, QUIZ_ATTEMPTS } from "~/shared/data";
+import { getMyAttemptStatus, getQuiz, QUIZ_ATTEMPTS } from "~/shared/data";
 import {
   daysFromToday,
   formatDateTime,
+  formatMinutes,
   formatTime,
-  timeLeft,
 } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
+import { Button, SubmitButton } from "~/shared/ui";
+
+import { LinkButton } from "./_components/LinkButton";
+import { startQuizAction } from "./actions";
 
 type Props = { params: Promise<{ id: string }> };
 
-// "38 minutes from now" as in the design; longer waits use the shared "9h" / "1d 9h" style
-function minutesText(m: number, closesAt: Date) {
-  if (m < 60) return `${m} minutes from now`;
-  return `${timeLeft(closesAt)} from now`;
+// "38 minutes from now" as in the design; longer waits as "3h 57m" / "1d 9h", same as Home
+function minutesText(m: number) {
+  if (m < 60) return `${m} ${m === 1 ? "minute" : "minutes"} from now`;
+  return `${formatMinutes(m)} from now`;
 }
 
 export default async function QuizStartPage({ params }: Props) {
   const { id } = await params;
   const quiz = await getQuiz(id);
   if (!quiz) notFound();
-
-  const closesToday = daysFromToday(quiz.closesAt) === 0;
-  const banner =
-    quiz.state === "open" ? (
-      <>
-        {closesToday ? "Closes today at " : "Closes "}
-        <b>
-          {closesToday
-            ? formatTime(quiz.closesAt)
-            : formatDateTime(quiz.closesAt)}
-        </b>
-        , {minutesText(quiz.minutesLeft ?? 0, quiz.closesAt)}
-      </>
-    ) : quiz.state === "upcoming" ? (
-      `Opens ${formatDateTime(quiz.opensAt)}`
-    ) : (
-      `Closed ${formatDateTime(quiz.closesAt)}`
-    );
+  const attempt = await getMyAttemptStatus(quiz.id);
 
   const stats = [
-    { label: "Marks", value: String(quiz.totalMarks) },
+    { label: "Questions", value: String(quiz.questionCount) },
     { label: "Time limit", value: `${quiz.durationMin} min` },
     { label: "Attempts", value: String(QUIZ_ATTEMPTS) },
   ];
@@ -61,25 +48,56 @@ export default async function QuizStartPage({ params }: Props) {
         backHref={`/courses/${quiz.courseCode}/quizzes`}
       />
 
-      <div className="space-y-4 px-4 pb-6">
+      <div className="space-y-4">
         <div className="space-y-1">
-          <p className="text-meta text-muted">
+          <p className="text-caption text-muted">
             {quiz.courseCode} {quiz.courseName}
             {quiz.weight != null && ` · ${quiz.weight}% of final mark`}
           </p>
           <h1 className="text-heading font-extrabold">{quiz.title}</h1>
         </div>
 
-        <div
-          className={
-            quiz.state === "open"
-              ? "rounded-card bg-amber/10 text-meta text-amber flex items-center gap-2 p-3"
-              : "rounded-card bg-soft text-meta text-muted flex items-center gap-2 p-3"
-          }
-        >
-          <IconClock className="size-5 shrink-0" />
-          <span>{banner}</span>
-        </div>
+        {attempt.status === "submitted" ? (
+          <div className="rounded-card bg-green-soft text-meta text-green flex items-center gap-2 p-3">
+            <IconCircleCheck className="size-5 shrink-0" />
+            <span>
+              Submitted <b>{formatDateTime(attempt.submittedAt)}</b>
+              {attempt.score != null && (
+                <>
+                  {" "}
+                  · Score{" "}
+                  <b>
+                    {attempt.score} / {quiz.totalMarks}
+                  </b>
+                </>
+              )}
+            </span>
+          </div>
+        ) : quiz.state === "open" ? (
+          <div className="rounded-card bg-amber-soft text-meta text-amber flex items-center gap-2 p-3">
+            <IconClock className="size-5 shrink-0" />
+            <span>
+              {daysFromToday(quiz.closesAt) === 0
+                ? "Closes today at "
+                : "Closes "}
+              <b>
+                {daysFromToday(quiz.closesAt) === 0
+                  ? formatTime(quiz.closesAt)
+                  : formatDateTime(quiz.closesAt)}
+              </b>
+              , {minutesText(quiz.minutesLeft ?? 0)}
+            </span>
+          </div>
+        ) : (
+          <div className="rounded-card bg-soft text-meta text-muted flex items-center gap-2 p-3">
+            <IconClock className="size-5 shrink-0" />
+            <span>
+              {quiz.state === "upcoming"
+                ? `Opens ${formatDateTime(quiz.opensAt)}`
+                : `Closed ${formatDateTime(quiz.closesAt)}`}
+            </span>
+          </div>
+        )}
 
         <div className="grid grid-cols-3 gap-2">
           {stats.map((s) => (
@@ -109,21 +127,35 @@ export default async function QuizStartPage({ params }: Props) {
             </li>
           </ul>
         </section>
-      </div>
 
-      <div className="border-rule sticky bottom-0 border-t bg-white px-4 py-3">
-        {quiz.state === "open" ? (
-          <Link
-            href={`/quizzes/${quiz.id}/attempt`}
-            className="rounded-button bg-blue text-body flex items-center justify-center py-3 font-bold text-white"
-          >
-            Start quiz
-          </Link>
-        ) : (
-          <div className="rounded-button bg-soft text-body text-muted flex items-center justify-center py-3 font-bold">
-            {quiz.state === "upcoming" ? "Not open yet" : "Quiz closed"}
-          </div>
-        )}
+        {/* In normal flow, not sticky: the bottom nav is always there. */}
+        <div className="border-rule border-t pt-4">
+          {attempt.status === "submitted" ? (
+            <LinkButton href={`/quizzes/${quiz.id}/attempt`}>
+              View submission
+            </LinkButton>
+          ) : attempt.status === "in_progress" ? (
+            <LinkButton href={`/quizzes/${quiz.id}/attempt`}>
+              Continue quiz
+            </LinkButton>
+          ) : quiz.state !== "open" ? (
+            <Button disabled>
+              {quiz.state === "upcoming" ? "Not open yet" : "Quiz closed"}
+            </Button>
+          ) : quiz.questionCount === 0 ? (
+            <div className="space-y-2">
+              <Button disabled>Start quiz</Button>
+              <p className="text-caption text-muted text-center">
+                This quiz has no questions yet.
+              </p>
+            </div>
+          ) : (
+            <form action={startQuizAction}>
+              <input type="hidden" name="quizId" value={quiz.id} />
+              <SubmitButton pendingText="Starting…">Start quiz</SubmitButton>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

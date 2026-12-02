@@ -24,7 +24,9 @@ function myNow() {
 
 // "Mon 2:00 PM, BK4" -> { day: 0, start: 840, venue: "BK4" }
 function parseSchedule(s: string) {
-  const m = /^([A-Za-z]{3})\w*\s+(\d{1,2}):(\d{2})\s*(AM|PM),?\s*(.*)$/i.exec(s);
+  const m = /^([A-Za-z]{3})\w*\s+(\d{1,2}):(\d{2})\s*(AM|PM),?\s*(.*)$/i.exec(
+    s,
+  );
   if (!m) return null;
   let hour = Number(m[2]) % 12;
   if (m[4]!.toUpperCase() === "PM") hour += 12;
@@ -51,15 +53,25 @@ export async function getHome() {
     },
   };
 
-  const [unread, enrollments, quiz, due] = await Promise.all([
+  const [unread, enrollments, quizzes, due] = await Promise.all([
     getUnreadNotificationCount(),
     db.enrollment.findMany({
       where: { studentId: student.id, grade: null },
       include: { section: { include: { course: true } } },
     }),
-    db.quiz.findFirst({
-      where: { ...mine, opensAt: { lte: now }, closesAt: { gte: now } },
-      include: { course: true },
+    db.quiz.findMany({
+      where: {
+        ...mine,
+        opensAt: { lte: now },
+        closesAt: { gte: now },
+        attempts: {
+          none: { studentId: student.id, submittedAt: { not: null } },
+        }, // already submitted: nothing to remind
+      },
+      include: {
+        course: true,
+        attempts: { where: { studentId: student.id }, select: { id: true } },
+      },
       orderBy: { closesAt: "asc" },
     }),
     db.activity.findMany({
@@ -113,13 +125,23 @@ export async function getHome() {
       })
     : [];
 
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: MY }).format(now),
-  ) % 24;
+  const hour =
+    Number(
+      new Intl.DateTimeFormat("en-GB", {
+        hour: "numeric",
+        hour12: false,
+        timeZone: MY,
+      }).format(now),
+    ) % 24;
 
   return {
     firstName: student.name.split(" ")[0] ?? student.name,
-    greeting: hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening",
+    greeting:
+      hour < 12
+        ? "Good morning"
+        : hour < 18
+          ? "Good afternoon"
+          : "Good evening",
     dateLabel: new Intl.DateTimeFormat("en-GB", {
       weekday: "long",
       day: "numeric",
@@ -127,13 +149,17 @@ export async function getHome() {
       timeZone: MY,
     }).format(now),
     unread,
-    quiz: quiz
-      ? {
-          id: quiz.id,
-          title: quiz.title,
-          minutesLeft: Math.max(0, Math.round((quiz.closesAt.getTime() - now.getTime()) / 60000)),
-        }
-      : null,
+    // Every open quiz still to do, soonest to close first
+    quizzes: quizzes.map((quiz) => ({
+      id: quiz.id,
+      title: quiz.title,
+      courseCode: quiz.course.code,
+      started: quiz.attempts.length > 0, // in progress: the button says Continue
+      minutesLeft: Math.max(
+        0,
+        Math.round((quiz.closesAt.getTime() - now.getTime()) / 60000),
+      ),
+    })),
     klass: best,
     materials,
     due,

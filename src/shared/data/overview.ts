@@ -16,8 +16,13 @@ export async function getCourseOverview(code: string) {
       courseId: course.id,
       opensAt: { lte: now },
       closesAt: { gt: now },
+      attempts: { none: { studentId: student.id, submittedAt: { not: null } } }, // already submitted
     },
     orderBy: { closesAt: "asc" },
+    include: {
+      attempts: { where: { studentId: student.id }, select: { id: true } },
+      _count: { select: { questions: true } },
+    },
   });
 
   const attendance = await db.attendance.findMany({
