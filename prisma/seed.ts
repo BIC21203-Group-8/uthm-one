@@ -2,6 +2,7 @@
 // Numbers match the design PDF where it shows them. Dates are relative to today.
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../generated/prisma";
+import { seedQuizQuestions } from "./quiz-questions";
 
 const db = new PrismaClient();
 
@@ -625,6 +626,11 @@ async function main() {
       status: "approved",
     },
   });
+
+  // Quiz questions (Huey Lym): the same 15 questions for every quiz
+  for (const quiz of await db.quiz.findMany()) {
+    await seedQuizQuestions(db, quiz.id);
+  }
 
   console.log(`Seeded ${ali.name} (${ali.matricNo} / password123).`);
 }

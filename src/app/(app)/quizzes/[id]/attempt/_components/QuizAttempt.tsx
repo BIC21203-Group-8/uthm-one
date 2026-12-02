@@ -1,0 +1,605 @@
+"use client"; // timer, answering, flagging, offline saving
+
+// Screens 27 (question), 27b (no connection) and 28 (check your answers).
+// The server sends secondsLeft; this counts down and submits at 0.
+// Each change is saved straight away. Changes that can't be sent yet are kept in localStorage
+// ("Saved on this phone") and sent when the connection is back.
+
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
+  IconFlag,
+  IconFlagFilled,
+  IconStopwatch,
+  IconWifiOff,
+  IconX,
+} from "@tabler/icons-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { AttemptQuestion, SavedAnswer } from "~/shared/data";
+import { formatTime } from "~/shared/dates";
+import { Button, Tag } from "~/shared/ui";
+
+import { saveAnswerAction, submitAttemptAction } from "../actions";
+
+type Entry = { optionId: string | null; flagged: boolean };
+type Unsent = Record<string, Entry>; // questionId → the change not on the server yet
+type FlushResult = "sent" | "offline" | "closed";
+
+type Props = {
+  quizId: string;
+  title: string;
+  courseName: string;
+  courseCode: string;
+  questions: AttemptQuestion[];
+  initialAnswers: Record<string, SavedAnswer>;
+  secondsLeft: number;
+};
+
+// localStorage can throw (private mode, storage full), so every use is wrapped.
+function readUnsent(key: string): Unsent {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as Unsent) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeUnsent(key: string, unsent: Unsent) {
+  try {
+    if (Object.keys(unsent).length === 0) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(unsent));
+  } catch {
+    // nothing else we can do: the answer is still in memory and will be retried
+  }
+}
+
+const sameEntry = (a?: Entry, b?: Entry) =>
+  !!a && !!b && a.optionId === b.optionId && a.flagged === b.flagged;
+
+function clock(seconds: number) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+// "Question 12 has no answer yet." / "Questions 3 and 12 have no answer yet."
+function missingText(numbers: number[]) {
+  if (numbers.length === 1) return `Question ${numbers[0]} has no answer yet.`;
+  if (numbers.length > 4)
+    return `${numbers.length} questions have no answer yet.`;
+  const list = `${numbers.slice(0, -1).join(", ")} and ${numbers.at(-1)}`;
+  return `Questions ${list} have no answer yet.`;
+}
+
+export function QuizAttempt({
+  quizId,
+  title,
+  courseName,
+  courseCode,
+  questions,
+  initialAnswers,
+  secondsLeft,
+}: Props) {
+  const router = useRouter();
+  const storageKey = `uthm-one:quiz:${quizId}:unsent`;
+  const total = questions.length;
+
+  const [answers, setAnswers] = useState<Record<string, Entry>>(() => {
+    const start: Record<string, Entry> = {};
+    for (const [id, a] of Object.entries(initialAnswers))
+      start[id] = { optionId: a.optionId, flagged: a.flagged };
+    return start;
+  });
+  const [savedAt, setSavedAt] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(initialAnswers).map(([id, a]) => [id, a.savedAt]),
+    ),
+  );
+  const [unsent, setUnsentState] = useState<Unsent>({});
+  const unsentRef = useRef<Unsent>({});
+
+  const [index, setIndex] = useState(() => {
+    // carry on from the first question without an answer
+    const first = questions.findIndex((q) => !initialAnswers[q.id]?.optionId);
+    return first === -1 ? 0 : first;
+  });
+  const [view, setView] = useState<"question" | "review">("question");
+  const [online, setOnline] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [left, setLeft] = useState(secondsLeft);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const flushing = useRef<Promise<FlushResult> | null>(null);
+  const submitReason = useRef<"manual" | "timeout" | null>(null);
+  const deadline = useRef(0);
+  const top = useRef<HTMLDivElement>(null);
+
+  const setUnsent = useCallback(
+    (next: Unsent) => {
+      unsentRef.current = next;
+      setUnsentState(next);
+      writeUnsent(storageKey, next);
+    },
+    [storageKey],
+  );
+
+  // Send every unsent change, one at a time. Only one flush runs at once; later calls wait for it.
+  const flush = useCallback((): Promise<FlushResult> => {
+    if (flushing.current) return flushing.current;
+
+    const run = (async (): Promise<FlushResult> => {
+      setSaving(true);
+      try {
+        for (;;) {
+          const next = Object.entries(unsentRef.current)[0];
+          if (!next) return "sent";
+          const [questionId, entry] = next;
+
+          let result: Awaited<ReturnType<typeof saveAnswerAction>>;
+          try {
+            result = await saveAnswerAction({ quizId, questionId, ...entry });
+          } catch {
+            return "offline"; // keep it in localStorage and try again later
+          }
+
+          if (!result.ok && result.error === "closed") {
+            // Time is up on the server: it has submitted the attempt. Show the result.
+            setUnsent({});
+            router.refresh();
+            return "closed";
+          }
+
+          // Drop it from the queue, unless it was changed again while this was sending.
+          if (sameEntry(unsentRef.current[questionId], entry)) {
+            const rest = { ...unsentRef.current };
+            delete rest[questionId];
+            setUnsent(rest);
+          }
+          if (result.ok) {
+            const time = result.savedAt;
+            setSavedAt((s) => ({ ...s, [questionId]: time }));
+          }
+        }
+      } finally {
+        flushing.current = null;
+        setSaving(false);
+      }
+    })();
+
+    flushing.current = run;
+    return run;
+  }, [quizId, router, setUnsent]);
+
+  const submit = useCallback(
+    async (reason: "manual" | "timeout") => {
+      submitReason.current = reason;
+      setSubmitting(true);
+      setSubmitError(null);
+
+      const flushed = await flush();
+      if (flushed === "closed") return;
+      if (flushed === "offline") {
+        setSubmitError(
+          "No connection. Your quiz will be sent when you're back online.",
+        );
+        return; // retried by the "online" listener
+      }
+
+      try {
+        await submitAttemptAction({ quizId, reason });
+        setUnsent({});
+        router.refresh(); // the page now shows "Quiz submitted" or "Time's up"
+      } catch {
+        setSubmitError(
+          "No connection. Your quiz will be sent when you're back online.",
+        );
+      }
+    },
+    [flush, quizId, router, setUnsent],
+  );
+
+  const retry = useCallback(() => {
+    if (submitReason.current) void submit(submitReason.current);
+    else void flush();
+  }, [flush, submit]);
+
+  // On load: pick up changes left on this phone last time, and watch the connection.
+  useEffect(() => {
+    const ids = new Set(questions.map((q) => q.id));
+    const stored = Object.fromEntries(
+      Object.entries(readUnsent(storageKey)).filter(([id]) => ids.has(id)),
+    );
+    if (Object.keys(stored).length > 0) {
+      setAnswers((a) => ({ ...a, ...stored }));
+      setUnsent(stored);
+      void flush();
+    }
+
+    setOnline(navigator.onLine);
+    const goOnline = () => {
+      setOnline(true);
+      retry();
+    };
+    const goOffline = () => setOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, [questions, storageKey, setUnsent, flush, retry]);
+
+  // navigator.onLine isn't always right, so keep retrying every few seconds while something is unsent.
+  const hasUnsent = Object.keys(unsent).length > 0;
+  useEffect(() => {
+    if (!hasUnsent && !submitError) return;
+    const timer = setInterval(retry, 5000);
+    return () => clearInterval(timer);
+  }, [hasUnsent, submitError, retry]);
+
+  // Timer. Re-anchored whenever the server sends a fresh secondsLeft (e.g. after a reload).
+  useEffect(() => {
+    deadline.current = Date.now() + secondsLeft * 1000;
+    setLeft(secondsLeft);
+    const timer = setInterval(() => {
+      setLeft(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
+    }, 500);
+    return () => clearInterval(timer);
+  }, [secondsLeft]);
+
+  useEffect(() => {
+    if (left === 0 && submitReason.current !== "timeout")
+      void submit("timeout");
+  }, [left, submit]);
+
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: "start" });
+  }, [index, view]);
+
+  const question = questions[index]!;
+  const current = answers[question.id] ?? { optionId: null, flagged: false };
+
+  function change(entry: Entry) {
+    setAnswers((a) => ({ ...a, [question.id]: entry }));
+    setUnsent({ ...unsentRef.current, [question.id]: entry });
+    void flush();
+  }
+
+  const goTo = (i: number) => {
+    setIndex(i);
+    setView("question");
+  };
+
+  const answeredCount = questions.filter((q) => answers[q.id]?.optionId).length;
+  const flaggedCount = questions.filter((q) => answers[q.id]?.flagged).length;
+  const missing = questions
+    .filter((q) => !answers[q.id]?.optionId)
+    .map((q) => q.order);
+  const timeUp = left === 0;
+
+  const timer = (
+    <span
+      className={`text-meta flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 font-bold tabular-nums ${
+        left < 60 ? "bg-red-soft text-red" : "bg-amber-soft text-amber"
+      }`}
+      role="timer"
+      aria-label={`${clock(left)} left`}
+    >
+      <IconStopwatch className="size-4.5" />
+      {clock(left)}
+    </span>
+  );
+
+  const offlineBanner = !online && (
+    <div className="rounded-card bg-amber-soft text-caption text-amber flex gap-2 p-3">
+      <IconWifiOff className="size-5 shrink-0" />
+      <p>
+        <b>No connection.</b> Keep going. Answers are saved on this phone and
+        send when you&apos;re back.
+      </p>
+    </div>
+  );
+
+  const errorBox = submitError && (
+    <div className="rounded-card bg-amber-soft text-meta text-amber flex gap-2 p-3">
+      <IconAlertTriangle className="size-5 shrink-0" />
+      <p>{submitError}</p>
+    </div>
+  );
+
+  // ── Time's up, waiting for the server ──
+  if (timeUp) {
+    return (
+      <div ref={top} className="space-y-4 pt-16 text-center">
+        <span className="bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
+          <IconStopwatch className="size-10" />
+        </span>
+        <h1 className="text-page-title font-extrabold">Time&apos;s up</h1>
+        <p className="text-meta text-muted">
+          {submitError ?? "Sending your answers…"}
+        </p>
+      </div>
+    );
+  }
+
+  // ── 28: Check your answers ──
+  if (view === "review") {
+    return (
+      <div ref={top} className="space-y-4">
+        <header className="sticky top-0 z-20 -mt-3 flex items-center gap-3 bg-white pt-3 pb-2">
+          <button
+            type="button"
+            onClick={() => setView("question")}
+            aria-label="Back to the questions"
+            className="bg-soft flex size-10 shrink-0 items-center justify-center rounded-full"
+          >
+            <IconChevronLeft className="size-5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-body truncate font-extrabold">
+              Check your answers
+            </h1>
+            <p className="text-caption text-muted truncate">{title}</p>
+          </div>
+          {timer}
+        </header>
+
+        {offlineBanner}
+
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { label: "Answered", value: answeredCount, colour: "text-ink" },
+            { label: "Flagged", value: flaggedCount, colour: "text-amber" },
+            {
+              label: "Not answered",
+              value: missing.length,
+              colour: "text-red",
+            },
+          ].map((s) => (
+            <div key={s.label} className="rounded-card border-rule border p-3">
+              <p className={`text-heading font-extrabold ${s.colour}`}>
+                {s.value}
+              </p>
+              <p className="text-caption text-muted">{s.label}</p>
+            </div>
+          ))}
+        </div>
+
+        <section className="space-y-3">
+          <h2 className="text-meta font-extrabold">
+            Questions{" "}
+            <span className="text-caption text-muted font-medium">
+              tap one to go back
+            </span>
+          </h2>
+          <div className="grid grid-cols-5 gap-2">
+            {questions.map((q, i) => {
+              const a = answers[q.id];
+              const style = a?.flagged
+                ? "bg-amber-soft text-amber"
+                : a?.optionId
+                  ? "bg-blue-soft text-blue"
+                  : "border-2 border-dashed border-red/50 bg-white text-red";
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-label={`Question ${q.order}${a?.flagged ? ", flagged" : ""}${a?.optionId ? "" : ", not answered"}`}
+                  className={`rounded-field text-meta relative flex h-12 items-center justify-center font-bold ${style}`}
+                >
+                  {q.order}
+                  {a?.flagged && (
+                    <IconFlag className="absolute top-1 right-1 size-3.5" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div className="text-caption text-muted flex flex-wrap gap-4">
+            <span className="flex items-center gap-1.5">
+              <span className="rounded-tag bg-blue-soft size-3" /> Answered
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="rounded-tag bg-amber-soft size-3" /> Flagged
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="rounded-tag border-red/50 size-3 border border-dashed" />{" "}
+              Not answered
+            </span>
+          </div>
+        </section>
+
+        {missing.length > 0 && (
+          <div className="rounded-card bg-amber-soft text-meta text-amber flex gap-2 p-3">
+            <IconAlertTriangle className="size-5 shrink-0" />
+            <p>{missingText(missing)}</p>
+          </div>
+        )}
+
+        {errorBox}
+
+        {/* In normal flow, not sticky: the bottom nav is always there. */}
+        <div className="border-rule flex gap-3 border-t pt-4">
+          {missing.length > 0 && (
+            <Button variant="secondary" onClick={() => goTo(missing[0]! - 1)}>
+              Go to question {missing[0]}
+            </Button>
+          )}
+          <Button
+            disabled={submitting && !submitError}
+            onClick={() => void submit("manual")}
+          >
+            {submitting && !submitError ? "Submitting…" : "Submit quiz"}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── 27 / 27b: one question ──
+  const isLast = index === total - 1;
+  const isUnsent = !!unsent[question.id];
+  const savedTime = savedAt[question.id];
+
+  return (
+    <div ref={top} className="space-y-4">
+      <header className="sticky top-0 z-20 -mt-3 space-y-3 bg-white pt-3 pb-2">
+        <div className="flex items-center gap-3">
+          <Link
+            href={`/courses/${courseCode}/quizzes`}
+            aria-label="Close quiz"
+            className="bg-soft flex size-10 shrink-0 items-center justify-center rounded-full"
+          >
+            <IconX className="size-5" />
+          </Link>
+          <div className="min-w-0 flex-1">
+            <p className="text-meta truncate font-extrabold">{title}</p>
+            <p className="text-caption text-muted truncate">{courseName}</p>
+          </div>
+          {timer}
+        </div>
+
+        <div className="flex gap-1" aria-hidden>
+          {questions.map((q, i) => {
+            const a = answers[q.id];
+            const colour =
+              i === index
+                ? "bg-blue/45"
+                : a?.flagged
+                  ? "bg-amber/60"
+                  : a?.optionId
+                    ? "bg-blue"
+                    : "bg-rule";
+            return (
+              <span
+                key={q.id}
+                className={`h-1 flex-1 rounded-full ${colour}`}
+              />
+            );
+          })}
+        </div>
+      </header>
+
+      {offlineBanner}
+
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-meta">
+          <span className="text-blue font-extrabold">
+            Question {question.order}
+          </span>{" "}
+          <span className="text-muted">of {total}</span>
+        </p>
+        <Tag colour="grey">Single answer</Tag>
+      </div>
+
+      <h1 className="text-card-title font-extrabold">{question.text}</h1>
+
+      {question.code && (
+        <pre className="rounded-card bg-ink text-caption overflow-x-auto p-4 font-mono text-white">
+          <code>{question.code}</code>
+        </pre>
+      )}
+
+      <div role="radiogroup" aria-label="Answers" className="space-y-2.5">
+        {question.options.map((option) => {
+          const selected = current.optionId === option.id;
+          const mono = question.code !== null || !/\s/.test(option.text);
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => change({ ...current, optionId: option.id })}
+              className={`rounded-card flex w-full items-center gap-3 border p-3 text-left ${
+                selected
+                  ? "border-blue bg-blue-tint ring-blue ring-1"
+                  : "border-rule bg-white"
+              }`}
+            >
+              <span
+                className={`rounded-field text-meta flex size-8 shrink-0 items-center justify-center font-bold ${
+                  selected ? "bg-blue text-white" : "bg-soft text-muted"
+                }`}
+              >
+                {option.label}
+              </span>
+              <span className={`text-meta ${mono ? "font-mono" : ""}`}>
+                {option.text}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="text-caption min-h-5 font-semibold" aria-live="polite">
+        {isUnsent ? (
+          online && saving ? (
+            <span className="text-muted">Saving…</span>
+          ) : (
+            <span className="text-amber flex items-center gap-1.5">
+              <IconCheck className="size-4" /> Saved on this phone
+            </span>
+          )
+        ) : current.optionId && savedTime ? (
+          <span className="text-green flex items-center gap-1.5">
+            <IconCheck className="size-4" /> Answer saved ·{" "}
+            {formatTime(new Date(savedTime))}
+          </span>
+        ) : null}
+      </p>
+
+      {/* In normal flow, not sticky: the bottom nav is always there. */}
+      <div className="border-rule flex items-center gap-2 border-t pt-4">
+        <button
+          type="button"
+          onClick={() => change({ ...current, flagged: !current.flagged })}
+          aria-pressed={current.flagged}
+          className={`text-meta flex items-center gap-1.5 py-2 pr-1 font-semibold ${
+            current.flagged ? "text-amber" : "text-muted"
+          }`}
+        >
+          {current.flagged ? (
+            <IconFlagFilled className="size-5" />
+          ) : (
+            <IconFlag className="size-5" />
+          )}
+          {current.flagged ? "Flagged" : "Flag"}
+        </button>
+        <span className="bg-soft rounded-field text-meta px-3 py-1.5 font-bold tabular-nums">
+          {question.order} / {total}
+        </span>
+        <div className="flex-1" />
+        <div className="w-14 shrink-0">
+          <Button
+            variant="secondary"
+            disabled={index === 0}
+            onClick={() => goTo(index - 1)}
+          >
+            <IconChevronLeft className="size-5" />
+            <span className="sr-only">Back</span>
+          </Button>
+        </div>
+        <div className="w-28 shrink-0">
+          <Button
+            onClick={() => (isLast ? setView("review") : goTo(index + 1))}
+          >
+            {isLast ? "Review" : "Next"}
+            <IconChevronRight className="size-5" />
+          </Button>
+        </div>
+      </div>
+
+      {errorBox}
+    </div>
+  );
+}
