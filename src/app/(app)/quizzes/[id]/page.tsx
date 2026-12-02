@@ -8,26 +8,21 @@ import {
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getQuiz } from "~/shared/data";
-import { formatDateTime } from "~/shared/dates";
+import { getQuiz, QUIZ_ATTEMPTS } from "~/shared/data";
+import {
+  daysFromToday,
+  formatDateTime,
+  formatTime,
+  timeLeft,
+} from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
 
 type Props = { params: Promise<{ id: string }> };
 
-const MY = "Asia/Kuala_Lumpur";
-const dayKey = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", { dateStyle: "short", timeZone: MY }).format(d);
-const clock = (d: Date) =>
-  new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: MY,
-  }).format(d);
-
-function minutesText(m: number) {
+// "38 minutes from now" as in the design; longer waits use the shared "9h" / "1d 9h" style
+function minutesText(m: number, closesAt: Date) {
   if (m < 60) return `${m} minutes from now`;
-  return `${Math.floor(m / 60)} h ${m % 60} min from now`;
+  return `${timeLeft(closesAt)} from now`;
 }
 
 export default async function QuizStartPage({ params }: Props) {
@@ -35,23 +30,36 @@ export default async function QuizStartPage({ params }: Props) {
   const quiz = await getQuiz(id);
   if (!quiz) notFound();
 
-  const closesToday = dayKey(quiz.closesAt) === dayKey(new Date());
+  const closesToday = daysFromToday(quiz.closesAt) === 0;
   const banner =
-    quiz.state === "open"
-      ? `${closesToday ? `Closes today at ${clock(quiz.closesAt)}` : `Closes ${formatDateTime(quiz.closesAt)}`}, ${minutesText(quiz.minutesLeft ?? 0)}`
-      : quiz.state === "upcoming"
-        ? `Opens ${formatDateTime(quiz.opensAt)}`
-        : `Closed ${formatDateTime(quiz.closesAt)}`;
+    quiz.state === "open" ? (
+      <>
+        {closesToday ? "Closes today at " : "Closes "}
+        <b>
+          {closesToday
+            ? formatTime(quiz.closesAt)
+            : formatDateTime(quiz.closesAt)}
+        </b>
+        , {minutesText(quiz.minutesLeft ?? 0, quiz.closesAt)}
+      </>
+    ) : quiz.state === "upcoming" ? (
+      `Opens ${formatDateTime(quiz.opensAt)}`
+    ) : (
+      `Closed ${formatDateTime(quiz.closesAt)}`
+    );
 
   const stats = [
     { label: "Marks", value: String(quiz.totalMarks) },
     { label: "Time limit", value: `${quiz.durationMin} min` },
-    ...(quiz.weight != null ? [{ label: "Final mark", value: `${quiz.weight}%` }] : []),
+    { label: "Attempts", value: String(QUIZ_ATTEMPTS) },
   ];
 
   return (
     <div>
-      <PageHeader title="Quiz" backHref={`/courses/${quiz.courseCode}/quizzes`} />
+      <PageHeader
+        title="Quiz"
+        backHref={`/courses/${quiz.courseCode}/quizzes`}
+      />
 
       <div className="space-y-4 px-4 pb-6">
         <div className="space-y-1">
@@ -65,8 +73,8 @@ export default async function QuizStartPage({ params }: Props) {
         <div
           className={
             quiz.state === "open"
-              ? "flex items-center gap-2 rounded-card bg-amber/10 p-3 text-meta text-amber"
-              : "flex items-center gap-2 rounded-card bg-soft p-3 text-meta text-muted"
+              ? "rounded-card bg-amber/10 text-meta text-amber flex items-center gap-2 p-3"
+              : "rounded-card bg-soft text-meta text-muted flex items-center gap-2 p-3"
           }
         >
           <IconClock className="size-5 shrink-0" />
@@ -84,33 +92,35 @@ export default async function QuizStartPage({ params }: Props) {
 
         <section className="space-y-3">
           <h2 className="text-body font-bold">Before you start</h2>
-          <ul className="space-y-3 text-meta">
+          <ul className="text-meta space-y-3">
             <li className="flex gap-3">
-              <IconStopwatch className="size-5 shrink-0 text-blue" />
-              The timer starts when you press Start and keeps running if you leave the app.
+              <IconStopwatch className="text-blue size-5 shrink-0" />
+              The timer starts when you press Start and keeps running if you
+              leave the app.
             </li>
             <li className="flex gap-3">
-              <IconDeviceFloppy className="size-5 shrink-0 text-blue" />
-              Each answer saves as you go. If you lose signal, reopen the quiz to continue.
+              <IconDeviceFloppy className="text-blue size-5 shrink-0" />
+              Each answer saves as you go. If you lose signal, reopen the quiz
+              to continue.
             </li>
             <li className="flex gap-3">
-              <IconFlag className="size-5 shrink-0 text-blue" />
+              <IconFlag className="text-blue size-5 shrink-0" />
               Flag questions to come back to them before you submit.
             </li>
           </ul>
         </section>
       </div>
 
-      <div className="sticky bottom-0 border-t border-rule bg-white px-4 py-3">
+      <div className="border-rule sticky bottom-0 border-t bg-white px-4 py-3">
         {quiz.state === "open" ? (
           <Link
             href={`/quizzes/${quiz.id}/attempt`}
-            className="flex items-center justify-center rounded-button bg-blue py-3 text-body font-bold text-white"
+            className="rounded-button bg-blue text-body flex items-center justify-center py-3 font-bold text-white"
           >
             Start quiz
           </Link>
         ) : (
-          <div className="flex items-center justify-center rounded-button bg-soft py-3 text-body font-bold text-muted">
+          <div className="rounded-button bg-soft text-body text-muted flex items-center justify-center py-3 font-bold">
             {quiz.state === "upcoming" ? "Not open yet" : "Quiz closed"}
           </div>
         )}

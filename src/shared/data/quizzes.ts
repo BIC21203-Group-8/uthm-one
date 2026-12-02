@@ -2,6 +2,9 @@ import { db } from "~/server/db";
 import { getCourse } from "./courses";
 import { getCurrentStudent } from "./student";
 
+// Every quiz allows one attempt (screens 25 and 26). There is no per-quiz setting yet.
+export const QUIZ_ATTEMPTS = 1;
+
 export type QuizRow = {
   id: string;
   title: string;
@@ -102,7 +105,10 @@ export async function getQuiz(id: string) {
     state,
     minutesLeft:
       state === "open"
-        ? Math.max(0, Math.round((quiz.closesAt.getTime() - now.getTime()) / 60000))
+        ? Math.max(
+            0,
+            Math.round((quiz.closesAt.getTime() - now.getTime()) / 60000),
+          )
         : null,
   };
 }
