@@ -1,15 +1,11 @@
-// Owner: Chen Yan · Design: screen 32 "My booking"
-import { PageHeader } from "~/shared/layout/PageHeader";
-import { Placeholder } from "~/shared/ui";
+// Owner: Chen Yan · Design: screen 32 "Booking Details"
+import { BookingDetailClient } from "./BookingDetailClient";
 
-type Props = { params: Promise<{ id: string }> };
-
-export default async function MyBookingPage({ params }: Props) {
+export default async function CampusBookingDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  return (
-    <>
-      <PageHeader title="My booking" backHref="/campus" />
-      <Placeholder owner={`Chen Yan, id ${id}`} />
-    </>
-  );
+  return <BookingDetailClient bookingId={id} />;
 }
