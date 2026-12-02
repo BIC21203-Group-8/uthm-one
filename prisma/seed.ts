@@ -464,8 +464,20 @@ async function main() {
         },
         materials: {
           create: [
-            { title: "Course outline", kind: "pdf", url: "#", week: 1 },
-            { title: "Lecture 8 slides", kind: "slides", url: "#", week: 8 },
+            {
+              title: "Course outline",
+              kind: "pdf",
+              url: "#",
+              week: 1,
+              sizeBytes: 412_000,
+            },
+            {
+              title: "Lecture 8 slides",
+              kind: "slides",
+              url: "#",
+              week: 8,
+              sizeBytes: 2_400_000,
+            },
           ],
         },
         activities: {

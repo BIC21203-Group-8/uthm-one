@@ -14,6 +14,24 @@ const TYPES: Record<string, { label: string; colour: string }> = {
   png: { label: "PNG", colour: "#5C667A" },
 };
 
+function typeOf(type: string) {
+  const ext = type.split(".").pop()!.toLowerCase();
+  return (
+    TYPES[ext] ?? { label: ext.slice(0, 4).toUpperCase(), colour: "#5C667A" }
+  );
+}
+
+// The same label the icon shows, for text next to it: fileLabel("slides") -> "PPTX"
+export function fileLabel(type: string): string {
+  return typeOf(type).label;
+}
+
+// 412000 -> "412 KB", 2400000 -> "2.4 MB"
+export function fileSize(bytes: number): string {
+  if (bytes < 1_000_000) return `${Math.max(1, Math.round(bytes / 1000))} KB`;
+  return `${(bytes / 1_000_000).toFixed(1).replace(/\.0$/, "")} MB`;
+}
+
 export function FileIcon({
   type,
   className = "h-10 w-8",
@@ -21,11 +39,7 @@ export function FileIcon({
   type: string;
   className?: string;
 }) {
-  const ext = type.split(".").pop()!.toLowerCase();
-  const { label, colour } = TYPES[ext] ?? {
-    label: ext.slice(0, 4).toUpperCase(),
-    colour: "#5C667A",
-  };
+  const { label, colour } = typeOf(type);
 
   return (
     <svg viewBox="0 0 32 40" aria-hidden className={`shrink-0 ${className}`}>

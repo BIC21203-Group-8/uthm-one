@@ -14,6 +14,7 @@
 //   dayLabel(d)            "Today", "Tomorrow", "Fri", "21 Dec"
 //   dueTag(d)              { label: "Tomorrow", colour: "red" }   (for <Tag>, see "Due soon" on Home)
 //   daysFromToday(d)       0 = today, 1 = tomorrow, -1 = yesterday
+//   semesterWeek()         { week: 9, of: 14 }, or null outside the teaching weeks
 
 export const TIME_ZONE = "Asia/Kuala_Lumpur";
 
@@ -94,6 +95,23 @@ export function formatMinutes(minutes: number): string {
   }
   const hours = Math.floor((m % (24 * 60)) / 60);
   return `${Math.floor(m / (24 * 60))}d${hours ? ` ${hours}h` : ""}`;
+}
+
+// This semester's teaching weeks. Change START when a new semester begins (it must be a Monday).
+const SEMESTER = { start: "2026-10-05", weeks: 14 };
+
+// Which teaching week today is, for "Week 9 of 14" on Home. null before the first week or after the last.
+export function semesterWeek(
+  now = new Date(),
+): { week: number; of: number } | null {
+  const days = -daysFromToday(
+    new Date(`${SEMESTER.start}T00:00:00+08:00`),
+    now,
+  );
+  const week = Math.floor(days / 7) + 1;
+  return days >= 0 && week <= SEMESTER.weeks
+    ? { week, of: SEMESTER.weeks }
+    : null;
 }
 
 export function dayLabel(date: Date, now = new Date()): string {

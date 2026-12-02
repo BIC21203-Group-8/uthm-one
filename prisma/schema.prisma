@@ -106,6 +106,7 @@ model Material {
   kind      String // "pdf" | "slides" | "link" | "video"
   url       String
   week      Int
+  sizeBytes Int? // file size, shown as "2.4 MB"; null for links
   createdAt DateTime @default(now())
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
