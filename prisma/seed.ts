@@ -2,6 +2,7 @@
 // Numbers match the design PDF where it shows them. Dates are relative to today.
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../generated/prisma";
+import { seedRegistrationCatalog } from "./registration-catalog";
 
 const db = new PrismaClient();
 
@@ -576,6 +577,8 @@ async function main() {
       },
     });
   }
+
+  await seedRegistrationCatalog(db);
 
   for (const c of PAST_COURSES) {
     const course = await db.course.create({

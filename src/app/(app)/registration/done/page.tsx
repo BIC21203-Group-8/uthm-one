@@ -1,12 +1,94 @@
 // Owner: Jia Hong · Design: screen 19 "Registration · done"
-import { PageHeader } from "~/shared/layout/PageHeader";
-import { Placeholder } from "~/shared/ui";
+import { IconCheck, IconX } from "@tabler/icons-react";
+import Link from "next/link";
 
-export default function RegistrationDonePage() {
+import { getRegistrationOptions } from "~/shared/data";
+
+const STRIPES = [
+  "bg-blue-soft",
+  "bg-green-soft",
+  "bg-amber-soft",
+  "bg-purple-soft",
+  "bg-red-soft",
+];
+
+export default async function RegistrationDonePage() {
+  const data = await getRegistrationOptions();
+  const credits = data.registered.reduce(
+    (sum, course) => sum + course.credits,
+    0,
+  );
+  const timetableHref = data.registered.length
+    ? `/registration/timetable?courses=${encodeURIComponent(data.registered.map((course) => course.courseId).join(","))}`
+    : "/registration";
+
   return (
-    <>
-      <PageHeader title="Course registration" backHref="/registration" />
-      <Placeholder owner="Jia Hong" />
-    </>
+    <div className="fixed inset-0 z-40 mx-auto flex max-w-[430px] flex-col overflow-y-auto bg-white px-4 pt-3">
+      <header className="mb-5 flex items-center gap-3">
+        <Link
+          href="/home"
+          aria-label="Close"
+          className="bg-soft flex size-9 items-center justify-center rounded-full"
+        >
+          <IconX className="size-5" />
+        </Link>
+        <h1 className="text-card-title flex-1 font-extrabold">
+          Course registration
+        </h1>
+        <span className="text-caption text-muted">Step 3 of 3</span>
+      </header>
+      <div className="mb-7 flex flex-col items-center text-center">
+        <span className="bg-green-soft text-green mb-3 flex size-20 items-center justify-center rounded-full">
+          <IconCheck className="size-10" stroke={2.5} />
+        </span>
+        <h2 className="text-heading font-extrabold">You’re registered</h2>
+        <p className="text-caption text-muted mt-1">
+          {data.session} · {data.registered.length} courses · {credits} credits
+        </p>
+      </div>
+      {data.registered.length ? (
+        <ul className="divide-rule flex-1 divide-y">
+          {data.registered.map((course, index) => (
+            <li
+              key={course.sectionId}
+              className="flex min-h-[58px] items-center gap-3 py-2"
+            >
+              <span
+                className={`h-9 w-2 shrink-0 rounded-full ${STRIPES[index % STRIPES.length]}`}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="text-caption block truncate font-bold">
+                  {course.name}
+                </span>
+                <span className="text-caption text-muted block">
+                  {course.code} · Sec {course.sectionNumber}
+                </span>
+              </span>
+              <span className="text-caption text-muted shrink-0">
+                {course.credits} cr
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-caption text-muted flex-1 text-center">
+          No registrations are saved for this semester yet.
+        </p>
+      )}
+      <div className="flex gap-2 pb-2">
+        <Link
+          href={timetableHref}
+          className="bg-soft text-caption rounded-button text-ink flex h-11 flex-1 items-center justify-center font-bold"
+        >
+          View timetable
+        </Link>
+        <Link
+          href="/home"
+          className="bg-blue text-caption rounded-button flex h-11 flex-1 items-center justify-center font-bold text-white"
+        >
+          Done
+        </Link>
+      </div>
+    </div>
   );
 }
