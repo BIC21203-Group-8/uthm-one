@@ -33,6 +33,7 @@ export async function submitAttemptAction(input: unknown): Promise<void> {
   if (!parsed.success) return;
 
   await submitAttempt(parsed.data.quizId, parsed.data.reason);
-  revalidatePath(`/quizzes/${parsed.data.quizId}`); // start page shows "View result"
-  revalidatePath(`/quizzes/${parsed.data.quizId}/attempt`);
+  // Home, the course pages and the start page all show whether the quiz is still to do,
+  // so drop every cached page, including ones the browser kept for the back button.
+  revalidatePath("/", "layout");
 }

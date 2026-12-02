@@ -87,15 +87,21 @@ async function loadMyAttempt(
 
 // ── Start page (screen 26) ─────────────────────────────────────────────────────────────
 
+export type MyAttemptStatus =
+  | { status: "none" | "in_progress" }
+  | { status: "submitted"; submittedAt: Date };
+
 export async function getMyAttemptStatus(
   quizId: string,
-): Promise<"none" | "in_progress" | "submitted"> {
+): Promise<MyAttemptStatus> {
   const student = await getCurrentStudent();
   const quiz = await findMyQuiz(quizId, student.id);
-  if (!quiz) return "none";
+  if (!quiz) return { status: "none" };
   const attempt = await loadMyAttempt(quiz, student.id);
-  if (!attempt) return "none";
-  return attempt.submittedAt ? "submitted" : "in_progress";
+  if (!attempt) return { status: "none" };
+  return attempt.submittedAt
+    ? { status: "submitted", submittedAt: attempt.submittedAt }
+    : { status: "in_progress" };
 }
 
 // Creates the attempt, or finds the one already started. Never makes a second one.

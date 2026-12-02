@@ -39,6 +39,9 @@ export async function getMyCourseList() {
             courseId: course.id,
             opensAt: { lte: now },
             closesAt: { gt: now },
+            attempts: {
+              none: { studentId: student.id, submittedAt: { not: null } },
+            }, // already submitted
           },
         }),
         db.post.count({ where: { courseId: course.id, createdAt: recent } }),

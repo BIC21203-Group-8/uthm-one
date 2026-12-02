@@ -1,5 +1,6 @@
 // Owner: Huey Lym · Design: screen 26 "Quiz · start"
 import {
+  IconCircleCheck,
   IconClock,
   IconDeviceFloppy,
   IconFlag,
@@ -8,7 +9,12 @@ import {
 import { notFound } from "next/navigation";
 
 import { getMyAttemptStatus, getQuiz } from "~/shared/data";
-import { daysFromToday, formatDateTime, formatTime } from "~/shared/dates";
+import {
+  daysFromToday,
+  formatDateTime,
+  formatMinutes,
+  formatTime,
+} from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { Button, SubmitButton } from "~/shared/ui";
 
@@ -17,10 +23,10 @@ import { startQuizAction } from "./actions";
 
 type Props = { params: Promise<{ id: string }> };
 
+// "38 minutes from now" as in the design; longer waits as "3h 57m" / "1d 9h", same as Home
 function minutesText(m: number) {
   if (m < 60) return `${m} ${m === 1 ? "minute" : "minutes"} from now`;
-  const rest = m % 60;
-  return `${Math.floor(m / 60)} h${rest ? ` ${rest} min` : ""} from now`;
+  return `${formatMinutes(m)} from now`;
 }
 
 export default async function QuizStartPage({ params }: Props) {
@@ -51,7 +57,15 @@ export default async function QuizStartPage({ params }: Props) {
           <h1 className="text-heading font-extrabold">{quiz.title}</h1>
         </div>
 
-        {quiz.state === "open" ? (
+        {attempt.status === "submitted" ? (
+          <div className="rounded-card bg-green-soft text-meta text-green flex items-center gap-2 p-3">
+            <IconCircleCheck className="size-5 shrink-0" />
+            <span>
+              You submitted this quiz on{" "}
+              <b>{formatDateTime(attempt.submittedAt)}</b>
+            </span>
+          </div>
+        ) : quiz.state === "open" ? (
           <div className="rounded-card bg-amber-soft text-meta text-amber flex items-center gap-2 p-3">
             <IconClock className="size-5 shrink-0" />
             <span>
@@ -108,11 +122,11 @@ export default async function QuizStartPage({ params }: Props) {
 
         {/* In normal flow, not sticky: the bottom nav is always there. */}
         <div className="border-rule border-t pt-4">
-          {attempt === "submitted" ? (
+          {attempt.status === "submitted" ? (
             <LinkButton href={`/quizzes/${quiz.id}/attempt`}>
-              View result
+              View submission
             </LinkButton>
-          ) : attempt === "in_progress" ? (
+          ) : attempt.status === "in_progress" ? (
             <LinkButton href={`/quizzes/${quiz.id}/attempt`}>
               Continue quiz
             </LinkButton>

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -15,5 +16,6 @@ export async function startQuizAction(formData: FormData) {
 
   const { quizId } = parsed.data;
   const result = await startAttempt(quizId);
+  if (result.ok) revalidatePath("/", "layout"); // the quiz list now says "Continue"
   redirect(result.ok ? `/quizzes/${quizId}/attempt` : `/quizzes/${quizId}`);
 }

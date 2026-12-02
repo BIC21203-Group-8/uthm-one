@@ -318,7 +318,7 @@ export function QuizAttempt({
   // ── Time's up, waiting for the server ──
   if (timeUp) {
     return (
-      <div ref={top} className="space-y-4 pt-16 text-center">
+      <div ref={top} data-hide-nav className="space-y-4 pt-16 text-center">
         <span className="bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
           <IconStopwatch className="size-10" />
         </span>
@@ -333,7 +333,11 @@ export function QuizAttempt({
   // ── 28: Check your answers ──
   if (view === "review") {
     return (
-      <div ref={top} className="space-y-4">
+      <div
+        ref={top}
+        data-hide-nav
+        className="flex min-h-[calc(100dvh-0.75rem)] flex-col gap-4"
+      >
         <header className="sticky top-0 z-20 -mt-3 flex items-center gap-3 bg-white pt-3 pb-2">
           <button
             type="button"
@@ -427,8 +431,8 @@ export function QuizAttempt({
 
         {errorBox}
 
-        {/* In normal flow, not sticky: the bottom nav is always there. */}
-        <div className="border-rule flex gap-3 border-t pt-4">
+        {/* Pinned to the bottom: the bottom nav is hidden during a quiz (screen 28). */}
+        <div className="border-rule sticky bottom-0 mt-auto flex gap-3 border-t bg-white pt-4 pb-4">
           {missing.length > 0 && (
             <Button variant="secondary" onClick={() => goTo(missing[0]! - 1)}>
               Go to question {missing[0]}
@@ -451,7 +455,11 @@ export function QuizAttempt({
   const savedTime = savedAt[question.id];
 
   return (
-    <div ref={top} className="space-y-4">
+    <div
+      ref={top}
+      data-hide-nav
+      className="flex min-h-[calc(100dvh-0.75rem)] flex-col gap-4"
+    >
       <header className="sticky top-0 z-20 -mt-3 space-y-3 bg-white pt-3 pb-2">
         <div className="flex items-center gap-3">
           <Link
@@ -558,8 +566,8 @@ export function QuizAttempt({
         ) : null}
       </p>
 
-      {/* In normal flow, not sticky: the bottom nav is always there. */}
-      <div className="border-rule flex items-center gap-2 border-t pt-4">
+      {/* Pinned to the bottom: the bottom nav is hidden during a quiz (screen 27). */}
+      <div className="border-rule sticky bottom-0 mt-auto flex items-center gap-2 border-t bg-white pt-4 pb-4">
         <button
           type="button"
           onClick={() => change({ ...current, flagged: !current.flagged })}

@@ -56,7 +56,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
             href={`/quizzes/${quiz.id}`}
             className="rounded-button bg-blue text-meta flex h-12 items-center px-5 font-bold text-white"
           >
-            Start
+            {quiz.attempts.length > 0 ? "Continue" : "Start"}
           </Link>
         </TintCard>
       )}

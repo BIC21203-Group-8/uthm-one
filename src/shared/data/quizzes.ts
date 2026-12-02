@@ -12,6 +12,8 @@ export type QuizRow = {
   weight: number | null; // % of the final mark, from Mark.outOf
   score: number | null; // raw score out of totalMarks
   classAverage: number | null; // raw, out of totalMarks
+  attempt: "none" | "in_progress" | "submitted"; // the student's own attempt
+  takenAt: Date | null; // when the student submitted it
 };
 
 // "Quiz 2: JavaScript" and "Quiz 2 · JavaScript" count as the same title.
@@ -29,6 +31,7 @@ export async function getCourseQuizzes(code: string) {
     db.quiz.findMany({
       where: { courseId: course.id },
       orderBy: { opensAt: "asc" },
+      include: { attempts: { where: { studentId: student.id } } },
     }),
     db.mark.findMany({
       where: {
@@ -40,6 +43,7 @@ export async function getCourseQuizzes(code: string) {
 
   const rows: QuizRow[] = quizzes.map((q) => {
     const mark = marks.find((m) => key(m.title) === key(q.title));
+    const mine = q.attempts[0];
     // Mark scores are in final-mark points; the quiz page shows raw marks.
     const toRaw = (v: number | null | undefined) =>
       mark && v != null && mark.outOf > 0
@@ -55,15 +59,19 @@ export async function getCourseQuizzes(code: string) {
       weight: mark ? mark.outOf : null,
       score: toRaw(mark?.score),
       classAverage: toRaw(mark?.classAverage),
+      attempt: !mine ? "none" : mine.submittedAt ? "submitted" : "in_progress",
+      takenAt: mine?.submittedAt ?? null,
     };
   });
 
+  // A quiz the student has submitted is completed for them, even while it's still open for others.
+  const done = (r: QuizRow) => r.closesAt <= now || r.attempt === "submitted";
+  const doneAt = (r: QuizRow) => (r.takenAt ?? r.closesAt).getTime();
+
   return {
-    open: rows.filter((r) => r.opensAt <= now && r.closesAt > now),
+    open: rows.filter((r) => r.opensAt <= now && !done(r)),
     upcoming: rows.filter((r) => r.opensAt > now),
-    completed: rows
-      .filter((r) => r.closesAt <= now)
-      .sort((a, b) => b.closesAt.getTime() - a.closesAt.getTime()),
+    completed: rows.filter(done).sort((a, b) => doneAt(b) - doneAt(a)),
   };
 }
 // One quiz for quizzes/[id] (screen 26). Null if it isn't in one of the student's own courses.
