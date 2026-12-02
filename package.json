@@ -7,6 +7,7 @@
     "build": "next build",
     "check": "next lint && tsc --noEmit",
     "db:reset": "prisma db push --force-reset && prisma db seed",
+    "db:seed-registration": "tsx prisma/seed-registration.ts",
     "db:studio": "prisma studio",
     "dev": "next dev --turbopack",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",

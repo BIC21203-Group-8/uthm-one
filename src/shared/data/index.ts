@@ -5,4 +5,5 @@ export * from "./notifications";
 export * from "./home";
 export * from "./overview";
 export * from "./attendance";
+export * from "./registration";
 export * from "./quizzes";

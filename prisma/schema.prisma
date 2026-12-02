@@ -11,15 +11,15 @@ datasource db {
 }
 
 model Student {
-  id           String  @id @default(cuid())
-  matricNo     String  @unique
-  name         String
-  email        String  @unique
-  passwordHash String
-  programme    String
-  faculty      String
-  year         Int
-  semester     Int
+  id            String  @id @default(cuid())
+  matricNo      String  @unique
+  name          String
+  email         String  @unique
+  passwordHash  String
+  programme     String
+  faculty       String
+  year          Int
+  semester      Int
   phone         String?
   personalEmail String?
 
@@ -37,8 +37,8 @@ model Student {
 }
 
 model Course {
-  id        String @id @default(cuid())
-  code      String @unique // e.g. "BIC21203"
+  id        String  @id @default(cuid())
+  code      String  @unique // e.g. "BIC21203"
   scanCode  String? @unique // optional numeric-only scan code, e.g. "21203", for manual QR entry
   shortName String // e.g. "WEB", shown in the coloured badge
   name      String
@@ -62,9 +62,10 @@ model Section {
   finalExamAt    DateTime?
   finalExamVenue String?
 
-  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  enrollments Enrollment[]
-  attendance  Attendance[]
+  course              Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollments         Enrollment[]
+  attendance          Attendance[]
+  registrationOptions RegistrationOption[]
 
   @@unique([courseId, number])
 }
@@ -81,6 +82,29 @@ model Enrollment {
   marks   Mark[]
 
   @@unique([studentId, sectionId])
+}
+
+model RegistrationPeriod {
+  id         String               @id @default(cuid())
+  session    String               @unique
+  closesAt   DateTime
+  maxCredits Int                  @default(20)
+  options    RegistrationOption[]
+}
+
+// A section offered for a specific registration semester, with its available seats.
+model RegistrationOption {
+  id         String @id @default(cuid())
+  sectionId  String
+  session    String // e.g. "Sem 2 · 2026/2027"
+  category   String // "core" | "elective" | "co-curricular"
+  capacity   Int
+  seatsTaken Int    @default(0)
+
+  section Section            @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  period  RegistrationPeriod @relation(fields: [session], references: [session], onDelete: Cascade)
+
+  @@unique([sectionId, session])
 }
 
 // One coursework item, e.g. "Quiz 1". Scores are in final-mark points:
