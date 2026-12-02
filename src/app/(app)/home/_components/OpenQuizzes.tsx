@@ -51,19 +51,22 @@ export function OpenQuizzes({ quizzes }: { quizzes: OpenQuiz[] }) {
             aria-hidden={many && i !== active}
             className="w-full shrink-0 snap-center snap-always"
           >
-            <div className="rounded-card border-blue/20 flex items-center gap-3 border p-3.5">
-              <IconClipboardText className="text-blue size-6 shrink-0" />
+            <div className="rounded-card border-blue-rule bg-blue-tint flex items-center gap-2.5 border p-3">
+              <span className="border-blue-rule text-blue flex size-9 shrink-0 items-center justify-center rounded-lg border bg-white">
+                <IconClipboardText className="size-5" />
+              </span>
               <div className="min-w-0 flex-1">
-                <p className="text-caption text-blue font-bold">
-                  Quiz open · {formatMinutes(quiz.minutesLeft)} left
-                  {many && ` · ${quiz.courseCode}`}
+                {/* With several quizzes, the course code replaces "Quiz open" so the line stays one line */}
+                <p className="text-caption text-blue truncate font-bold">
+                  {many ? quiz.courseCode : "Quiz open"} ·{" "}
+                  {formatMinutes(quiz.minutesLeft)} left
                 </p>
                 <p className="text-meta truncate font-bold">{quiz.title}</p>
               </div>
               <Link
                 href={`/quizzes/${quiz.id}`}
                 tabIndex={many && i !== active ? -1 : undefined}
-                className="bg-blue text-caption rounded-full px-5 py-2 font-bold text-white"
+                className="bg-blue text-caption shrink-0 rounded-full px-4 py-2 font-bold text-white"
               >
                 {quiz.started ? "Continue" : "Start"}
               </Link>
