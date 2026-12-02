@@ -1,6 +1,19 @@
-// Owner: Chen Yan · Design: screen 34 & 34b "New sticker application"
-import { NewStickerClient } from "./NewStickerClient";
+// Owner: Chen Yan · Design: screen 34 "Sticker application" (34b: errors)
+//
+//   page.tsx                   server: the frame
+//   _components/StickerForm    browser: the form, counts what to fix as you type
+//   rules.ts                   the checks, shared by the form and the action
+//   actions.ts                 server: checks again and saves
+import { PageHeader } from "~/shared/layout/PageHeader";
+
+import { StickerForm } from "./_components/StickerForm";
 
 export default function CampusNewStickerPage() {
-  return <NewStickerClient />;
+  return (
+    // The Submit bar takes the place of the bottom nav on this screen (34).
+    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
+      <PageHeader title="New sticker application" backHref="/campus" />
+      <StickerForm />
+    </div>
+  );
 }

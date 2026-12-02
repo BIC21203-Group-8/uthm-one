@@ -654,23 +654,55 @@ async function main() {
     });
   }
 
-  // Campus sample data (Chen Yan)
+  // Campus sample data (Chen Yan): screen 30. A badminton game going on right now, volleyball soon after.
+  // Courts open Monday to Thursday (src/shared/data/campus.ts), so the volleyball day skips Fri to Sun.
+  const thisHour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kuala_Lumpur",
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(new Date()),
+  );
+  await db.booking.create({
+    data: {
+      studentId: ali.id,
+      facility: "Badminton · Court 3",
+      startsAt: fromNow(0, thisHour, 0),
+      endsAt: fromNow(0, thisHour + 1, 0),
+      status: "approved",
+      createdAt: fromNow(-2, 20, 15),
+    },
+  });
+  let volleyballDay = 2;
+  while ([0, 5, 6].includes(fromNow(volleyballDay, 12, 0).getUTCDay()))
+    volleyballDay++;
   await db.booking.create({
     data: {
       studentId: ali.id,
       facility: "Volleyball · Court B",
-      startsAt: fromNow(2, 17, 0),
-      endsAt: fromNow(2, 18, 0),
+      startsAt: fromNow(volleyballDay, 17, 0),
+      endsAt: fromNow(volleyballDay, 18, 0),
       status: "approved",
+      createdAt: fromNow(-1, 9, 41),
     },
   });
+  // Screen 33: a sticker that has been checked and is ready to collect.
   await db.vehicleApplication.create({
     data: {
       studentId: ali.id,
       plateNo: "JTX 4821",
       model: "Honda City 1.5 V",
+      colour: "Platinum white",
+      owner: "Self",
+      roadTaxExpiry: fromNow(100, 0, 0),
       kind: "car",
       status: "approved",
+      licenceFile: "licence_ali.jpg · 820 KB",
+      roadTaxFile: "roadtax.pdf · 210 KB",
+      grantFile: "grant.pdf · 540 KB",
+      createdAt: fromNow(-5, 10, 12),
+      verifiedAt: fromNow(-3, 11, 30),
+      readyAt: fromNow(-2, 9, 0),
     },
   });
 

@@ -7,3 +7,4 @@ export * from "./overview";
 export * from "./attendance";
 export * from "./quizzes";
 export * from "./attempts";
+export * from "./campus";
