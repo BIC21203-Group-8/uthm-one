@@ -17,11 +17,12 @@ export default async function AnnouncementPage({ params }: Props) {
   if (!item) notFound();
 
   return (
-    <div className="relative">
-      <PageHeader title="Announcement" backHref="/notifications" />
-      <div className="absolute right-4 top-0 flex h-12 items-center">
-        <ShareButton title={item.title} text={item.summary} />
-      </div>
+    <div>
+      <PageHeader
+        title="Announcement"
+        backHref="/notifications"
+        right={<ShareButton title={item.title} text={item.summary} />}
+      />
 
       <div className="space-y-3 px-4 pb-6">
         <h1 className="text-heading font-extrabold">{item.title}</h1>
