@@ -253,10 +253,11 @@ model Attendance {
 model Booking {
   id        String   @id @default(cuid())
   studentId String
-  facility  String // e.g. "Discussion Room 2, Library"
+  facility  String // "<sport> · <court>", e.g. "Volleyball · Court B" (see src/shared/data/campus.ts)
   startsAt  DateTime
   endsAt    DateTime
   status    String // "pending" | "approved" | "rejected" | "cancelled"
+  createdAt DateTime @default(now())
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }
@@ -264,11 +265,20 @@ model Booking {
 model VehicleApplication {
   id        String   @id @default(cuid())
   studentId String
-  plateNo   String
-  model     String
-  kind      String // "car" | "motorcycle"
-  status    String // "pending" | "approved" | "rejected"
-  createdAt DateTime @default(now())
+  plateNo       String // "JTX 4821"
+  model         String
+  colour        String
+  owner         String // "Self", "Parent"...
+  roadTaxExpiry DateTime
+  kind          String // "car" | "motorcycle"
+  status        String // "pending" | "approved" | "rejected"
+  // The uploaded documents, as "file name · size" (the files themselves aren't stored yet)
+  licenceFile   String
+  roadTaxFile   String
+  grantFile     String
+  createdAt     DateTime  @default(now())
+  verifiedAt    DateTime? // documents checked by the Security office
+  readyAt       DateTime? // sticker printed, ready to collect
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }
