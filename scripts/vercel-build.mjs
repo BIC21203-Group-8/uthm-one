@@ -4,6 +4,7 @@
 // - Preview (every other branch): the preview Turso database, if one is set up in Vercel.
 // Locally just use `npm run build`; this script refuses to run outside Vercel.
 import { execSync } from "node:child_process";
+import { createClient } from "@libsql/client";
 
 const target = process.env.VERCEL_ENV; // "production" | "preview" | "development"
 if (!process.env.VERCEL) {
@@ -23,6 +24,31 @@ if (!process.env.TURSO_DATABASE_URL) {
 const run = (cmd) => execSync(cmd, { stdio: "inherit" });
 
 console.log(`Resetting and seeding the ${target} Turso database...`);
-run("npx prisma db push --force-reset --skip-generate");
+await dropAllTables();
+run("npx prisma db push --skip-generate");
 run("npx prisma db seed");
 run("npx next build");
+
+// `prisma db push --force-reset` can't reset a Turso database, so drop every table ourselves.
+async function dropAllTables() {
+  const client = createClient({
+    url: process.env.TURSO_DATABASE_URL,
+    authToken: process.env.TURSO_AUTH_TOKEN,
+  });
+  const { rows } = await client.execute(
+    "SELECT name FROM sqlite_master WHERE type = 'table' " +
+      "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'libsql_%' AND name NOT LIKE '_litestream%'",
+  );
+  const names = rows.map((row) => String(row.name));
+  if (names.length > 0) {
+    // One request, so foreign_keys=OFF applies to the drops that follow.
+    await client.executeMultiple(
+      [
+        "PRAGMA foreign_keys = OFF",
+        ...names.map((n) => `DROP TABLE "${n.replaceAll('"', '""')}"`),
+      ].join(";\n") + ";",
+    );
+  }
+  client.close();
+  console.log(`Dropped ${names.length} tables.`);
+}
