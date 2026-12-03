@@ -1,10 +1,10 @@
 // Fills the database with one demo student and their courses. Run with: npx prisma db seed
 // Numbers match the design PDF where it shows them. Dates are relative to today.
 import bcrypt from "bcryptjs";
-import { PrismaClient } from "../generated/prisma";
+import { createPrismaClient } from "../src/server/prisma-client";
 import { seedQuizQuestions } from "./quiz-questions";
 
-const db = new PrismaClient();
+const db = createPrismaClient();
 
 const DAY = 24 * 60 * 60 * 1000;
 const MALAYSIA = 8 * 60 * 60 * 1000; // UTC+8, no daylight saving
