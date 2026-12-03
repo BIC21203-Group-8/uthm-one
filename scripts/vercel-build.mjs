@@ -36,8 +36,9 @@ async function dropAllTables() {
     authToken: process.env.TURSO_AUTH_TOKEN,
   });
   const { rows } = await client.execute(
-    "SELECT name FROM sqlite_master WHERE type = 'table' " +
-      "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'libsql_%' AND name NOT LIKE '_litestream%'",
+    // Skip internal tables: sqlite_*, libsql_*, Turso's __turso_internal_* and anything else starting "__".
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND substr(name, 1, 7) NOT IN ('sqlite_', 'libsql_') " +
+      "AND substr(name, 1, 2) != '__' AND substr(name, 1, 11) != '_litestream'",
   );
   const names = rows.map((row) => String(row.name));
   if (names.length > 0) {
