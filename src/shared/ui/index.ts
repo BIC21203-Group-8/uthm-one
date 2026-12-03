@@ -12,7 +12,6 @@ export { BellButton } from "./BellButton";
 export { Placeholder } from "./Placeholder";
 export { SegmentedControl } from "./SegmentedControl";
 export { EmptyState } from "./EmptyState";
-export { PageSkeleton } from "./PageSkeleton";
 export { FileIcon, fileLabel, fileSize } from "./FileIcon";
 export { Avatar, initials } from "./Avatar";
 export * from "./icons";
