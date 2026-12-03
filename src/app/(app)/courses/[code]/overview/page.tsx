@@ -10,8 +10,10 @@ import { Avatar, EmptyState, Tag, TintCard } from "~/shared/ui";
 
 export default async function OverviewTab({ params }: CourseTabPageProps) {
   const { code } = await params;
-  const overview = await getCourseOverview(code);
-  const enrollment = await getMyEnrollment(code);
+  const [overview, enrollment] = await Promise.all([
+    getCourseOverview(code),
+    getMyEnrollment(code),
+  ]);
   if (!overview || !enrollment) notFound();
 
   const { course, quiz, attendancePercent, post, activities } = overview;

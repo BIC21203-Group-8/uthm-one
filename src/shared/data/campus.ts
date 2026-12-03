@@ -300,8 +300,13 @@ export async function getNextFreeSlots(
   const end = addDays(today, 7 * (WEEKS_AHEAD + 1));
   const result: Record<string, string> = {};
 
-  for (const sport of sports) {
-    const booked = await bookedSlots(sport, new Date(), slotStart(end, 0));
+  // Look up every sport's bookings at once rather than one sport after another.
+  const bookedPerSport = await Promise.all(
+    sports.map((sport) => bookedSlots(sport, new Date(), slotStart(end, 0))),
+  );
+
+  for (const [i, sport] of sports.entries()) {
+    const booked = bookedPerSport[i]!;
     result[sport.slug] = "Fully booked";
     search: for (let iso = today; iso < end; iso = addDays(iso, 1)) {
       if (!bookableDay(iso, today)) continue;
