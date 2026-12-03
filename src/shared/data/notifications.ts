@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { db } from "~/server/db";
 import { formatDateTime } from "~/shared/dates";
 import { getCurrentStudent } from "./student";
@@ -81,7 +83,7 @@ export async function getMyExams() {
 }
 
 // Number on the bell: course posts from the last 3 days, minus anything already marked read.
-export async function getUnreadNotificationCount(): Promise<number> {
+export const getUnreadNotificationCount = cache(async (): Promise<number> => {
   const student = await getCurrentStudent();
   const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
   const since =
@@ -99,7 +101,7 @@ export async function getUnreadNotificationCount(): Promise<number> {
       },
     },
   });
-}
+});
 
 // "Mark all read": remember this moment, so older posts stop counting as new.
 export async function markAllNotificationsRead(): Promise<void> {

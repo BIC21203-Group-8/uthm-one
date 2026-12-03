@@ -11,10 +11,16 @@ type HomeHeroProps = {
 // The campus photo at the top of Home. The white sheet below overlaps its bottom edge.
 export function HomeHero({ greeting, dateLabel, unread = 0 }: HomeHeroProps) {
   return (
-    <section
-      className="bg-blue relative -mx-4 -mt-3 flex min-h-70 flex-col bg-cover bg-center text-white"
-      style={{ backgroundImage: "url('/images/home-banner.jpg')" }}
-    >
+    <section className="bg-blue relative -mx-4 -mt-3 flex min-h-70 flex-col text-white">
+      {/* next/image: resized and compressed for the phone instead of the full 700 KB photo */}
+      <Image
+        src="/images/home-banner.jpg"
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 640px) 430px, 100vw"
+        className="object-cover object-center"
+      />
       <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/20 to-black/50" />
       <div className="relative flex flex-1 flex-col px-5 pt-6 pb-14">
         <div className="flex items-center justify-between">
