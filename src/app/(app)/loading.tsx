@@ -1,7 +1,6 @@
-import { PageSkeleton } from "~/shared/ui";
+import { RouteSkeleton } from "~/shared/layout/RouteSkeleton";
 
-// Shown straight away when you tap a link inside the app, so the tap always does something,
-// then swapped for the real page once the server has it ready. Home has its own (home/loading.tsx).
+// Shown the moment a link is tapped, until the page arrives. See RouteSkeleton.
 export default function Loading() {
-  return <PageSkeleton />;
+  return <RouteSkeleton />;
 }
