@@ -20,3 +20,6 @@ next-env.d.ts
 npm-debug.log*
 .vercel
 .idea
+
+# Files students upload (src/server/uploads.ts)
+/uploads

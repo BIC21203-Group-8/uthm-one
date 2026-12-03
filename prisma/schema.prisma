@@ -134,6 +134,15 @@ model Activity {
   outOf       Float? // what it's worth in final-mark points, like Mark.outOf: a 3% lab has outOf = 3
   dueAt       DateTime
 
+  // The lecturer's brief, e.g. "Lab 7 brief" (screen 22). All null when there is none.
+  briefName      String?
+  briefUrl       String?
+  briefSizeBytes Int?
+
+  // Group work only (screen 23)
+  groupSize Int       @default(4)
+  joinBy    DateTime? // last day to join a group; null = until dueAt
+
   course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
   groups      Group[]
   submissions Submission[]
@@ -143,6 +152,7 @@ model Group {
   id         String @id @default(cuid())
   activityId String
   name       String
+  leaderId   String? // the student shown as "Leader" (screen 24): whoever joined an empty group first
 
   activity    Activity     @relation(fields: [activityId], references: [id], onDelete: Cascade)
   members     Student[]
@@ -154,7 +164,10 @@ model Submission {
   activityId  String
   studentId   String
   groupId     String?
-  fileUrl     String?
+  fileUrl     String? // where the file is stored: "uploads/<random>.pdf" (see src/server/uploads.ts)
+  fileName    String? // the name the student uploaded it as, e.g. "lab7_report_ali.pdf"
+  sizeBytes   Int?
+  note        String? // "Note to lecturer" (screen 22)
   score       Float?
   submittedAt DateTime @default(now())
 
