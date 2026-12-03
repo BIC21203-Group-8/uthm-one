@@ -5,7 +5,6 @@ import {
   IconUser,
   IconUsers,
 } from "@tabler/icons-react";
-import Link from "next/link";
 
 import {
   getMyActivities,
@@ -16,6 +15,7 @@ import { daysFromToday } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { EmptyState, SegmentedControl } from "~/shared/ui";
 import { ActivityCard } from "./_components/ActivityCard";
+import { FilterChips } from "./_components/FilterChips";
 
 const TABS: { value: ActivityTab; label: string }[] = [
   { value: "todo", label: "To do" },
@@ -77,28 +77,15 @@ export default async function ActivitiesPage({
           }))}
         />
 
-        <nav
-          aria-label="Filter"
-          className="-mx-4 flex gap-1.5 overflow-x-auto px-4"
-        >
-          {FILTERS.map((f) => (
-            <Link
-              key={f.value}
-              href={href(tab, f.value)}
-              replace
-              scroll={false}
-              aria-current={filter === f.value ? "page" : undefined}
-              className={`text-caption flex h-9 shrink-0 items-center gap-1 rounded-full border px-3 font-bold ${
-                filter === f.value
-                  ? "border-blue-rule bg-blue-soft text-blue"
-                  : "border-rule text-ink bg-white"
-              }`}
-            >
-              {f.icon && <f.icon className="size-4" />}
-              {f.label}
-            </Link>
-          ))}
-        </nav>
+        <FilterChips
+          value={filter}
+          chips={FILTERS.map((f) => ({
+            value: f.value,
+            label: f.label,
+            icon: f.icon && <f.icon className="size-4" />,
+            href: href(tab, f.value),
+          }))}
+        />
 
         {shown.length === 0 ? (
           <EmptyState
