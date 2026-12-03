@@ -295,14 +295,57 @@ const STANDARD_ITEMS = [
   { category: "Project", title: "Final report", outOf: 6 },
 ];
 
+// What each course's sample quiz, assignment and group project are about, so the Activities list
+// (screen 20) doesn't show the same title once per course. Web Development uses the designs' own.
+const TOPICS: Record<
+  string,
+  { quiz: string; assignment: string; project: string }
+> = {
+  BIC21203: {
+    quiz: "Forms and validation",
+    assignment: "Lab 7 report",
+    project: "Project 2026",
+  },
+  BIC21303: {
+    quiz: "SQL joins",
+    assignment: "ER diagram",
+    project: "Library database",
+  },
+  BIC21404: {
+    quiz: "Unit testing",
+    assignment: "Test plan",
+    project: "Test automation suite",
+  },
+  BIE20203: {
+    quiz: "Linked lists",
+    assignment: "Sorting algorithms",
+    project: "Route planner",
+  },
+  UHB20102: {
+    quiz: "Citing sources",
+    assignment: "Essay draft",
+    project: "Group presentation",
+  },
+  BIC21102: {
+    quiz: "Usability heuristics",
+    assignment: "Heuristic evaluation",
+    project: "App prototype",
+  },
+  UQB20102: {
+    quiz: "Malaysian society",
+    assignment: "Reflection essay",
+    project: "Community study",
+  },
+};
+
 // Quizzes (screens 25 and 26). Quiz 3 is open today 2:00 to 3:30 PM, as in the designs.
-const QUIZ_3 = {
-  title: "Quiz 3: Forms and validation",
+const quiz3 = (code: string) => ({
+  title: `Quiz 3: ${TOPICS[code]?.quiz ?? "Review"}`,
   opensAt: fromNow(0, 14, 0),
   closesAt: fromNow(0, 15, 30),
   durationMin: 20,
   totalMarks: 15,
-};
+});
 
 function quizzesFor(code: string) {
   switch (code) {
@@ -323,7 +366,7 @@ function quizzesFor(code: string) {
           durationMin: 20,
           totalMarks: 15,
         },
-        QUIZ_3,
+        quiz3(code),
         {
           title: "Quiz 4: Fetch and APIs",
           opensAt: fromNow(7, 14, 0),
@@ -335,7 +378,7 @@ function quizzesFor(code: string) {
     // Open for a week from seeding, so the open state can be checked at any time of day
     case "BIC21102":
       return [
-        QUIZ_3,
+        quiz3(code),
         {
           title: "Practice quiz",
           opensAt: fromNow(-1, 8, 0),
@@ -348,7 +391,7 @@ function quizzesFor(code: string) {
     case "UQB20102":
       return [];
     default:
-      return [QUIZ_3];
+      return [quiz3(code)];
   }
 }
 
@@ -510,14 +553,14 @@ async function main() {
                 ]
               : [
                   {
-                    title: "Assignment 2",
+                    title: TOPICS[c.code]?.assignment ?? "Assignment 2",
                     description: `Answer the questions in the ${c.name} assignment brief. Submit one PDF.`,
                     kind: "assignment",
                     outOf: 5,
                     dueAt: fromNow(i + 1),
                   },
                   {
-                    title: "Group project",
+                    title: TOPICS[c.code]?.project ?? "Group project",
                     description:
                       "Work in groups of four. One submission per group.",
                     kind: "project",
