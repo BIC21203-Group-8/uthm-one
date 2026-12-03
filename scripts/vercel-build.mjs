@@ -24,13 +24,14 @@ if (!process.env.TURSO_DATABASE_URL) {
 const run = (cmd) => execSync(cmd, { stdio: "inherit" });
 
 console.log(`Resetting and seeding the ${target} Turso database...`);
-await dropAllTables();
-run("npx prisma db push --skip-generate");
+await resetDatabase();
 run("npx prisma db seed");
 run("npx next build");
 
-// `prisma db push --force-reset` can't reset a Turso database, so drop every table ourselves.
-async function dropAllTables() {
+// Wipes the database and creates empty tables from prisma/schema.prisma.
+// Done by hand because `prisma db push` can't reset a Turso database, and it tries to drop
+// Turso's own __turso_internal_* tables. The CREATE TABLE statements come from Prisma itself.
+async function resetDatabase() {
   const client = createClient({
     url: process.env.TURSO_DATABASE_URL,
     authToken: process.env.TURSO_AUTH_TOKEN,
@@ -50,6 +51,13 @@ async function dropAllTables() {
       ].join(";\n") + ";",
     );
   }
-  client.close();
   console.log(`Dropped ${names.length} tables.`);
+
+  const createTables = execSync(
+    "npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script",
+    { encoding: "utf8" },
+  );
+  await client.executeMultiple(createTables);
+  client.close();
+  console.log("Created the tables from prisma/schema.prisma.");
 }
