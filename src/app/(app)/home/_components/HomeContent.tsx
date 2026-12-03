@@ -105,35 +105,42 @@ export async function HomeContent() {
         </section>
       )}
 
-      {h.due.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-body font-bold">Due soon</h2>
-            <Link href="/courses" className="text-meta text-blue font-bold">
-              Assignments
-            </Link>
-          </div>
+      {/* Always shown: "Assignments" is the way into the Activities list (screen 20). */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-body font-bold">Due soon</h2>
+          <Link href="/activities" className="text-meta text-blue font-bold">
+            Assignments
+          </Link>
+        </div>
+        {h.due.length === 0 ? (
+          <p className="text-meta text-muted">
+            Nothing due. You&apos;re all caught up.
+          </p>
+        ) : (
           <ul className="divide-rule divide-y">
             {h.due.map((a) => {
               const tag = dueTag(a.dueAt);
               return (
-                <li
-                  key={a.id}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0"
-                >
-                  <div className="min-w-0">
-                    <p className="text-meta font-bold">{a.title}</p>
-                    <p className="text-caption text-muted">
-                      {a.course.code} · {formatDateTime(a.dueAt)}
-                    </p>
-                  </div>
-                  <Tag colour={tag.colour}>{tag.label}</Tag>
+                <li key={a.id} className="py-3 first:pt-0">
+                  <Link
+                    href={`/activities/${a.id}`}
+                    className="flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-meta font-bold">{a.title}</p>
+                      <p className="text-caption text-muted">
+                        {a.course.code} · {formatDateTime(a.dueAt)}
+                      </p>
+                    </div>
+                    <Tag colour={tag.colour}>{tag.label}</Tag>
+                  </Link>
                 </li>
               );
             })}
           </ul>
-        </section>
-      )}
+        )}
+      </section>
     </>
   );
 }
