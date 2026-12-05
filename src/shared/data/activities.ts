@@ -428,3 +428,40 @@ export async function joinGroup(
     return { ok: true };
   });
 }
+
+// Leave your group (only before joining closes). If you were the leader, the next member takes over.
+export async function leaveGroup(activityId: string): Promise<Result> {
+  const student = await getCurrentStudent();
+
+  return db.$transaction(async (tx) => {
+    const activity = await tx.activity.findFirst({
+      where: { id: activityId, isGroup: true, ...inMyCourses(student.id) },
+      select: { joinBy: true, dueAt: true },
+    });
+    if (!activity) return { ok: false, error: "Activity not found." };
+    if (new Date() > (activity.joinBy ?? activity.dueAt)) {
+      return { ok: false, error: "Joining has closed, so you can't leave now." };
+    }
+
+    const group = await tx.group.findFirst({
+      where: { activityId, members: { some: { id: student.id } } },
+      include: { members: { select: { id: true, name: true } } },
+    });
+    if (!group) return { ok: false, error: "You're not in a group." };
+
+    const remaining = group.members
+      .filter((m) => m.id !== student.id)
+      .sort(byName);
+    const nextLeader =
+      group.leaderId === student.id ? (remaining[0]?.id ?? null) : group.leaderId;
+
+    await tx.group.update({
+      where: { id: group.id },
+      data: {
+        members: { disconnect: { id: student.id } },
+        leaderId: nextLeader,
+      },
+    });
+    return { ok: true };
+  });
+}

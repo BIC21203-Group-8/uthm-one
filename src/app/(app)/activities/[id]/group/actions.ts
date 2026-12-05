@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { joinGroup } from "~/shared/data";
+import { joinGroup, leaveGroup } from "~/shared/data";
 
 export type JoinState = { error?: string };
 
@@ -16,6 +16,16 @@ export async function joinGroupAction(
   if (!groupId) return { error: "Pick a group first." };
 
   const result = await joinGroup(activityId, groupId);
+  if (!result.ok) return { error: result.error };
+  revalidatePath("/activities", "layout");
+  return {};
+}
+
+// "Leave group" (screen 24). Only before joining closes.
+export async function leaveGroupAction(
+  activityId: string,
+): Promise<{ error?: string }> {
+  const result = await leaveGroup(activityId);
   if (!result.ok) return { error: result.error };
   revalidatePath("/activities", "layout");
   return {};

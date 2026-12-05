@@ -11,7 +11,7 @@ import { DownloadButton, FileRow } from "../../_components/FileRow";
 import { FileUploader } from "../../_components/FileUploader";
 import { RemoveFileButton } from "../../_components/RemoveFileButton";
 import { GroupPicker } from "./_components/GroupPicker";
-
+import { LeaveGroupButton } from "./_components/LeaveGroupButton";
 type Activity = NonNullable<Awaited<ReturnType<typeof getActivity>>>;
 
 export default async function GroupPage({
@@ -82,6 +82,7 @@ function GroupAssignment({
   group: NonNullable<Activity["group"]>;
 }) {
   const { submission } = activity;
+  const canLeave = (activity.joinBy ?? activity.dueAt) > new Date();
 
   return (
     <>
@@ -187,6 +188,9 @@ function GroupAssignment({
             </p>
           )}
         </section>
+        {canLeave && (
+          <LeaveGroupButton activityId={activity.id} groupName={group.name} />
+        )}
       </div>
     </>
   );
