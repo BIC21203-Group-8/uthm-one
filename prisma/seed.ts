@@ -9,6 +9,9 @@ const db = createPrismaClient();
 const DAY = 24 * 60 * 60 * 1000;
 const MALAYSIA = 8 * 60 * 60 * 1000; // UTC+8, no daylight saving
 
+// `minutes` ago, for replies that should say "1h" or "40m".
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+
 // `days` from today at hour:minute Malaysia time, whatever timezone this computer is in.
 function fromNow(days: number, hour = 23, minute = 59) {
   const my = new Date(Date.now() + MALAYSIA + days * DAY); // read the UTC fields as Malaysian ones
@@ -500,8 +503,31 @@ async function main() {
             {
               author: c.lecturer,
               title: "Room change",
-              body: "Labs move to Makmal 3 from Week 9.",
+              body: "Labs move to Makmal 3 from Week 9. Bring your laptop charger, the room has limited sockets.",
               createdAt: i < 3 ? fromNow(-1, 13, 40) : fromNow(-10, 9, 0),
+              attachmentName: "Makmal 3 floor plan.pdf",
+              attachmentUrl: "#",
+              attachmentSizeBytes: 180_000,
+              replies: {
+                create: [
+                  {
+                    author: "Nurul Aqilah",
+                    body: "Is the Wednesday lab also moving?",
+                    createdAt: minutesAgo(60),
+                  },
+                  {
+                    author: c.lecturer,
+                    byLecturer: true,
+                    body: "Yes, both sections. Same time.",
+                    createdAt: minutesAgo(58),
+                  },
+                  {
+                    author: "Jun Teck",
+                    body: "Noted, thank you Dr.",
+                    createdAt: minutesAgo(40),
+                  },
+                ],
+              },
             },
           ],
         },
