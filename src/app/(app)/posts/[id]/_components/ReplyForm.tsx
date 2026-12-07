@@ -1,7 +1,7 @@
 "use client"; // useActionState shows the error the server sends back without reloading the page
 
 import { IconSend } from "@tabler/icons-react";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { emptyFormState } from "~/shared/forms";
 import { postReplyAction } from "../actions";
@@ -11,11 +11,21 @@ export function ReplyForm({ postId }: { postId: string }) {
     postReplyAction,
     emptyFormState,
   );
+  const form = useRef<HTMLFormElement>(null);
+
+  // After a reply is saved, bring the new reply (just above the box) into view.
+  useEffect(() => {
+    if (state.ok && !pending) {
+      form.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+  }, [state, pending]);
+
   const error = state.errors?.body ?? (state.ok ? undefined : state.message);
 
   return (
     // Pinned to the bottom of the screen, like the other pages that hide the bottom nav
     <form
+      ref={form}
       action={formAction}
       className="border-rule sticky bottom-0 -mx-4 mt-auto border-t bg-white px-4 pt-3 pb-4"
     >
