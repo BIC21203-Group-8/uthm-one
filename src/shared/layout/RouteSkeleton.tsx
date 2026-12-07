@@ -19,6 +19,18 @@ import { PageHeaderBar } from "./PageHeaderBar";
 //
 // inCourse: rendered under a course's photo header and tabs (switching tabs), so draw only the tab's content.
 export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
+  const [section, id] = usePathname().split("/").filter(Boolean);
+  // The pages that use the wider desktop column (data-wide) get it while loading too,
+  // so the layout doesn't jump when the real page arrives.
+  const wide =
+    section === "home" ||
+    section === "results" ||
+    (!id && ["courses", "campus", "activities"].includes(section ?? ""));
+  const body = <SkeletonBody inCourse={inCourse} />;
+  return wide ? <div data-wide>{body}</div> : body;
+}
+
+function SkeletonBody({ inCourse }: { inCourse: boolean }) {
   const path = usePathname();
   const query = useSearchParams();
   const [section, id, sub] = path.split("/").filter(Boolean);
@@ -228,7 +240,7 @@ function CourseScreen({
 }) {
   return (
     <div data-skeleton aria-busy>
-      <header className="relative -mx-4 -mt-3 h-44 text-white">
+      <header className="relative -mx-4 -mt-3 h-44 text-white lg:mx-0 lg:mt-0 lg:overflow-hidden lg:rounded-3xl">
         <Image
           src="/images/campus.jpg"
           alt=""
@@ -254,7 +266,7 @@ function CourseScreen({
           </p>
         </div>
       </header>
-      <nav className="border-rule -mx-4 flex [scrollbar-width:none] gap-5 overflow-x-auto border-b px-4">
+      <nav className="border-rule -mx-4 flex [scrollbar-width:none] gap-5 overflow-x-auto border-b px-4 lg:mx-0 lg:px-0">
         {COURSE_TABS.map((t) => (
           <span
             key={t.segment}

@@ -18,7 +18,7 @@ export function CourseTabBar({
   const current = tapped ?? segment;
 
   return (
-    <nav className="border-rule -mx-4 flex [scrollbar-width:none] gap-5 overflow-x-auto border-b px-4">
+    <nav className="border-rule -mx-4 flex [scrollbar-width:none] gap-5 overflow-x-auto border-b px-4 lg:mx-0 lg:px-0">
       {COURSE_TABS.map((tab) => {
         const active = current === tab.segment;
         return (

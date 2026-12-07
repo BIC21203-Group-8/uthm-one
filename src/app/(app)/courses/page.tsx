@@ -1,5 +1,9 @@
 // Owner: Rui Long · Design: screen 06 "Courses"
-import { IconAward, IconChevronRight, IconClipboardList } from "@tabler/icons-react";
+import {
+  IconAward,
+  IconChevronRight,
+  IconClipboardList,
+} from "@tabler/icons-react";
 import Link from "next/link";
 
 import {
@@ -34,7 +38,7 @@ export default async function CoursesPage() {
   const cgpa = gpa(enrollments.filter((e) => e.grade !== null));
 
   return (
-    <div className="space-y-4">
+    <div data-wide className="space-y-4">
       <PageHeader title="Courses" />
 
       {registration && (
@@ -64,12 +68,13 @@ export default async function CoursesPage() {
       </div>
 
       {courses.length > 0 ? (
-        <Card>
+        // Desktop: each course is its own card, two to a row
+        <div className="divide-rule rounded-card border-rule divide-y overflow-hidden border bg-white lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:border-0">
           {courses.map((course) => (
             <Link
               key={course.id}
               href={`/courses/${course.code}/overview`}
-              className="flex items-center gap-3 px-4 py-3"
+              className="lg:rounded-card lg:border-rule flex items-center gap-3 px-4 py-3 lg:border"
             >
               <CourseBadge code={course.code} shortName={course.shortName} />
 
@@ -122,7 +127,7 @@ export default async function CoursesPage() {
               </div>
             </Link>
           ))}
-        </Card>
+        </div>
       ) : (
         <EmptyState title="No courses this semester" boxed />
       )}

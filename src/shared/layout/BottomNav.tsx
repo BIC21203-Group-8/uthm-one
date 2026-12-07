@@ -6,6 +6,7 @@ import {
   IconHome,
   IconUser,
 } from "@tabler/icons-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -34,8 +35,12 @@ export function BottomNav() {
   const [tapped, setTapped] = usePendingHref();
 
   return (
-    <nav className="border-rule fixed inset-x-0 bottom-0 z-30 border-t bg-white pb-3">
-      <div className="mx-auto flex w-full items-end sm:max-w-107.5">
+    <nav className="border-rule fixed inset-x-0 bottom-0 z-30 border-t bg-white pb-3 lg:static lg:order-first lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-r lg:px-4 lg:py-6">
+      <div className="mb-6 hidden items-center gap-3 px-3 lg:flex">
+        <Image src="/icons/icon.svg" alt="" width={36} height={36} />
+        <span className="text-card-title font-extrabold">UTHM One</span>
+      </div>
+      <div className="mx-auto flex w-full max-w-2xl items-end lg:max-w-none lg:flex-col lg:items-stretch lg:gap-1">
         {TABS.map(({ paths, label, icon }) => {
           const href = paths[0]!;
           const active = tapped
@@ -49,10 +54,10 @@ export function BottomNav() {
               // Load the main tabs fully in the background, so switching between them is instant.
               prefetch={scan ? undefined : true}
               onClick={() => setTapped(href)}
-              className={`text-caption flex flex-1 flex-col items-center gap-0.5 ${scan ? "" : "pt-2"} ${active ? "text-blue font-bold" : "text-muted"}`}
+              className={`text-caption lg:rounded-button lg:text-body flex flex-1 flex-col items-center gap-0.5 lg:flex-none lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 ${scan ? "" : "pt-2 lg:pt-2.5"} ${active ? "text-blue lg:bg-blue-soft font-bold" : "text-muted"}`}
             >
               {scan ? (
-                <span className="bg-blue -mt-5 flex size-13 items-center justify-center rounded-full text-white shadow-md ring-4 ring-white">
+                <span className="bg-blue -mt-5 flex size-13 items-center justify-center rounded-full text-white shadow-md ring-4 ring-white lg:mt-0 lg:size-6 lg:shadow-none lg:ring-0 lg:[&_svg]:size-4">
                   {icon}
                 </span>
               ) : (
