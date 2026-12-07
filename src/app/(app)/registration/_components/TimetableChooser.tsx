@@ -7,6 +7,7 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useFormStatus } from "react-dom";
 
 import { registerCoursesAction } from "../actions";
 
@@ -89,6 +90,21 @@ function stats(choice: TimetableCourse[]) {
   ).length;
   const fridayFree = !loads.has("Fri");
   return { gaps, early, fridayFree };
+}
+
+// Disabled with "Registering…" from the tap until the server has answered and the page changes
+function RegisterButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={disabled || pending}
+      aria-busy={pending}
+      className="rounded-button bg-blue text-caption disabled:bg-rule h-11 px-5 font-bold text-white"
+    >
+      {pending ? "Registering…" : "Register"}
+    </button>
+  );
 }
 
 export function TimetableChooser({
@@ -351,13 +367,7 @@ export function TimetableChooser({
                 value={item.sectionId}
               />
             ))}
-            <button
-              type="submit"
-              disabled={full}
-              className="rounded-button bg-blue text-caption disabled:bg-rule h-11 px-5 font-bold text-white"
-            >
-              Register
-            </button>
+            <RegisterButton disabled={full} />
           </form>
         )}
       </footer>

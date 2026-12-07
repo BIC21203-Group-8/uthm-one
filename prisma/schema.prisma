@@ -82,7 +82,8 @@ model Enrollment {
   section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   marks   Mark[]
 
-  @@unique([studentId, sectionId])
+  // One row per semester: the same section can be taken again in a later session
+  @@unique([studentId, sectionId, session])
 }
 
 model RegistrationPeriod {

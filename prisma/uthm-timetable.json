@@ -1,6 +1,6 @@
 {
   "source": "https://timetable.uthm.edu.my/index.php/site/course",
-  "fetchedAt": "2026-12-07T03:27:09.134Z",
+  "fetchedAt": "2026-12-07T05:31:23.742Z",
   "courses": [
     {
       "code": "BIC20803",
@@ -1086,6 +1086,274 @@
               "day": "Wed",
               "start": 11,
               "hours": 3,
+              "venue": "Q-G3-DKC-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIC10103",
+      "name": "STRUKTUR DISKRIT",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "SOFIA NAJWA BINTI RAMLI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-BT4"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "SOFIA NAJWA BINTI RAMLI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-BT4"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "SOFIA NAJWA BINTI RAMLI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-BT4"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "RADIAH BINTI MOHAMAD",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-C12-101-GS"
+            },
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "RADIAH BINTI MOHAMAD",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            },
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-BT4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UHB23102",
+      "name": "ENGLISH FOR TECHNICAL COMMUNICATION",
+      "sections": [
+        {
+          "number": 42,
+          "lecturer": "NORYANI NENI BINTI AHMAD JAMAIN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 3,
+              "venue": "PG-SF-BA 6-GS"
+            }
+          ]
+        },
+        {
+          "number": 44,
+          "lecturer": "HAZILA BINTI KADIR @ SHAHAR",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 14,
+              "hours": 3,
+              "venue": "PG-SF-BA 2-GS"
+            }
+          ]
+        },
+        {
+          "number": 45,
+          "lecturer": "NAJAH BINTI RAMLAN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 3,
+              "venue": "PG-SF-BA 6-GS"
+            }
+          ]
+        },
+        {
+          "number": 46,
+          "lecturer": "NURZARINA BINTI ABDUL SAMAD",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 11,
+              "hours": 3,
+              "venue": "PG-SF-BA 4-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UQU10702",
+      "name": "PENGHAYATAN ETIKA DAN PERADABAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "SHAHIDAH BINTI HAMZAH",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 2,
+              "venue": "PG-DUMMY-DK1 PAGOH"
+            },
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 2,
+              "venue": "PG-DK1-GS"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "NOR HAFIZAH MOHD FIZER",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 14,
+              "hours": 2,
+              "venue": "Q-G3-DKC-GS"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "NUR AZAH BINTI RAZALI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "Q-B2-DK2-GS"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "KU HASNAN BIN KU HALIM",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 14,
+              "hours": 2,
+              "venue": "Q-B2-DK1-GS"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "KU HASNAN BIN KU HALIM",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "Q-G3-DKC-GS"
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "lecturer": "NAZREENA BINTI MOHAMED YASIN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 2,
+              "venue": "Q-B2-DK1-GS"
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "lecturer": "KHAIROL ANUAR BIN KAMRI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 2,
               "venue": "Q-G3-DKC-GS"
             }
           ]

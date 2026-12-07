@@ -1,7 +1,22 @@
 import { db } from "~/server/db";
 import { getCurrentStudent } from "./student";
 
-export const REGISTRATION_SESSION = "Sem 2 · 2026/2027";
+export const REGISTRATION_SESSION = "Sem 1 · 2026/2027";
+
+// For the banner on the Courses page: is registration open for this student, and have they done it yet?
+export async function getRegistrationBanner() {
+  const student = await getCurrentStudent();
+  const [period, registered] = await Promise.all([
+    db.registrationPeriod.findUnique({
+      where: { session: REGISTRATION_SESSION },
+    }),
+    db.enrollment.count({
+      where: { studentId: student.id, session: REGISTRATION_SESSION },
+    }),
+  ]);
+  if (!period || period.closesAt < new Date() || registered > 0) return null;
+  return { session: period.session, closesAt: period.closesAt.toISOString() };
+}
 
 export async function getRegistrationOptions() {
   const student = await getCurrentStudent();
@@ -128,37 +143,17 @@ export async function getTimetableChoices(courseIds: string[]) {
     courseIds.includes(course.courseId),
   );
   if (selected.length !== courseIds.length) return [];
-  const registeredSections = new Set(
-    data.registered.map((item) => item.sectionId),
+  return buildTimetables(
+    selected,
+    new Set(data.registered.map((item) => item.sectionId)),
   );
-  let combinations: TimetableCourse[][] = [[]];
-  for (const course of selected) {
-    const sections = course.sections.filter(
-      (section) =>
-        section.capacity > section.seatsTaken ||
-        registeredSections.has(section.id),
-    );
-    if (!sections.length) return [];
-    const next: TimetableCourse[][] = [];
-    for (const current of combinations) {
-      for (const section of sections) {
-        const candidate = [
-          ...current,
-          {
-            courseId: course.courseId,
-            code: course.code,
-            name: course.name,
-            credits: course.credits,
-            sectionId: section.id,
-            sectionNumber: section.number,
-            schedule: section.schedule,
-          },
-        ];
-        if (!hasClash(candidate)) next.push(candidate);
-      }
-    }
-    combinations = next.slice(0, 800);
-  }
+}
+
+// The clash-free timetables for these courses. Split out from the database read so it can be tested.
+export function buildTimetables(
+  selected: Awaited<ReturnType<typeof getRegistrationOptions>>["courses"],
+  registeredSections: Set<string>,
+) {
   const score = (items: TimetableCourse[]) => {
     const meets = items
       .map((item) => scheduleParts(item.schedule))
@@ -183,12 +178,65 @@ export async function getTimetableChoices(courseIds: string[]) {
     }, 0);
     return { friday: days.has("Fri") ? 1 : 0, early, gaps };
   };
-  combinations.sort((a, b) => {
-    const x = score(a),
-      y = score(b);
-    return x.friday - y.friday || x.early - y.early || x.gaps - y.gaps;
-  });
-  return combinations.slice(0, 4);
+  // One ordering per preference on the timetable screen (same order as its three chips)
+  const orderings = [
+    (x: ReturnType<typeof score>, y: ReturnType<typeof score>) =>
+      x.friday - y.friday || x.early - y.early || x.gaps - y.gaps,
+    (x: ReturnType<typeof score>, y: ReturnType<typeof score>) =>
+      x.early - y.early || x.friday - y.friday || x.gaps - y.gaps,
+    (x: ReturnType<typeof score>, y: ReturnType<typeof score>) =>
+      x.gaps - y.gaps || x.early - y.early || x.friday - y.friday,
+  ];
+
+  // Beam search per preference: after each course keep only the best partial timetables for that
+  // preference. A plain "first 800" would only ever vary the last course, so every option looked alike.
+  const BEAM = 300;
+  const found = new Map<string, TimetableCourse[]>();
+  for (const order of orderings) {
+    let combinations: TimetableCourse[][] = [[]];
+    for (const course of selected) {
+      const sections = course.sections.filter(
+        (section) =>
+          section.capacity > section.seatsTaken ||
+          registeredSections.has(section.id),
+      );
+      if (!sections.length) return [];
+      const next: TimetableCourse[][] = [];
+      for (const current of combinations) {
+        for (const section of sections) {
+          const candidate = [
+            ...current,
+            {
+              courseId: course.courseId,
+              code: course.code,
+              name: course.name,
+              credits: course.credits,
+              sectionId: section.id,
+              sectionNumber: section.number,
+              schedule: section.schedule,
+            },
+          ];
+          if (!hasClash(candidate)) next.push(candidate);
+        }
+      }
+      next.sort((a, b) => order(score(a), score(b)));
+      combinations = next.slice(0, BEAM);
+    }
+    // Best few for this preference, skipping ones that look identical on the grid
+    const seen = new Set<string>();
+    let kept = 0;
+    for (const items of combinations) {
+      const look = items
+        .map((item) => `${item.code}@${item.schedule}`)
+        .sort()
+        .join("|");
+      if (seen.has(look)) continue;
+      seen.add(look);
+      found.set(items.map((item) => item.sectionId).join(","), items);
+      if (++kept === 4) break;
+    }
+  }
+  return Array.from(found.values());
 }
 
 class SeatTaken extends Error {}

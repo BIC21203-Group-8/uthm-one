@@ -29,16 +29,18 @@ type Props = {
   maxCredits: number;
 };
 
+// Recommended for BIW Year 2 Sem 1. Co-curricular is left for the student to pick.
 const DEFAULT_SELECTED = [
+  "BIC10103",
   "BIC20803",
+  "BIC20903",
+  "BIC21203",
   "BIC22003",
-  "BIC32203",
-  "BIE20303",
-  "BIE33103",
-  "UQS10101",
+  "UHB23102",
+  "UQU10702",
 ];
 const GROUPS = [
-  { key: "core", label: "Core · Year 2 Sem 2" },
+  { key: "core", label: "Core · Year 2 Sem 1" },
   { key: "elective", label: "Electives" },
   { key: "co-curricular", label: "Kokurikulum · pick 1" },
 ];

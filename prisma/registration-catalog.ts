@@ -1,7 +1,7 @@
 import type { PrismaClient } from "../generated/prisma";
 import timetable from "./uthm-timetable.json";
 
-export const REGISTRATION_SESSION = "Sem 2 · 2026/2027";
+export const REGISTRATION_SESSION = "Sem 1 · 2026/2027";
 
 // Real FSKTM class times and lecturers from timetable.uthm.edu.my (saved in uthm-timetable.json,
 // refresh it with `node scripts/fetch-uthm-timetable.mjs`). The timetable site doesn't publish
@@ -15,11 +15,32 @@ type Offering = {
 };
 const REAL: Offering[] = [
   {
+    code: "BIC10103",
+    shortName: "DM",
+    category: "core",
+    seatsPerSection: 40,
+    taken: 18,
+  },
+  {
     code: "BIC20803",
     shortName: "OS",
     category: "core",
     seatsPerSection: 40,
     taken: 31,
+  },
+  {
+    code: "BIC20903",
+    shortName: "OOP",
+    category: "core",
+    seatsPerSection: 40,
+    taken: 26,
+  },
+  {
+    code: "BIC21203",
+    shortName: "WEB",
+    category: "core",
+    seatsPerSection: 40,
+    taken: 29,
   },
   {
     code: "BIC22003",
@@ -29,18 +50,18 @@ const REAL: Offering[] = [
     taken: 22,
   },
   {
-    code: "BIC32203",
-    shortName: "MAD",
+    code: "UHB23102",
+    shortName: "ETC",
     category: "core",
-    seatsPerSection: 60,
-    taken: 41,
+    seatsPerSection: 40,
+    taken: 19,
   },
   {
-    code: "BIE20303",
-    shortName: "AK",
+    code: "UQU10702",
+    shortName: "EP",
     category: "core",
     seatsPerSection: 60,
-    taken: 37,
+    taken: 33,
   },
   {
     code: "BIE30803",
@@ -65,6 +86,14 @@ const REAL: Offering[] = [
   }, // full
 ];
 const COCURRICULAR = [
+  {
+    code: "UQS11001",
+    shortName: "GLF",
+    name: "Golf",
+    seatsPerSection: 20,
+    taken: 12,
+    schedules: ["Thu 4:00 PM, Padang Golf"],
+  },
   {
     code: "UQS10101",
     shortName: "BAD",
@@ -185,7 +214,31 @@ export async function seedRegistrationCatalog(db: PrismaClient) {
       where: { code: offering.code },
       include: { sections: true },
     });
-    if (!course) {
+    if (course) {
+      // The demo seed may have created this course with just one section; add the rest offered for registration
+      const have = new Set(course.sections.map((section) => section.number));
+      const missing = offering.sections.filter((s) => !have.has(s.number));
+      if (missing.length) {
+        await db.course.update({
+          where: { id: course.id },
+          data: {
+            sections: {
+              create: missing.map((s) => ({
+                number: s.number,
+                lecturerName: s.lecturer,
+                lecturerEmail: `${offering.code.toLowerCase()}@uthm.edu.my`,
+                lecturerRoom: s.room,
+                schedule: s.schedule,
+              })),
+            },
+          },
+        });
+        course = await db.course.findUniqueOrThrow({
+          where: { id: course.id },
+          include: { sections: true },
+        });
+      }
+    } else {
       course = await db.course.create({
         data: {
           code: offering.code,

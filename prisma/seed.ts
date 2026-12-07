@@ -24,7 +24,9 @@ function fromNow(days: number, hour = 23, minute = 59) {
   );
 }
 
-const CURRENT = "Sem 1 · 2026/2027";
+// Ali is in Year 2 Sem 1 (2026/2027), registering now, so the courses he is still taking and has
+// not been graded for belong to his last semester. Registration for Sem 1 2026/2027 starts empty.
+const CURRENT = "Sem 2 · 2025/2026";
 
 // This semester. The first five match the designs.
 const CURRENT_COURSES = [
@@ -115,20 +117,6 @@ const CURRENT_COURSES = [
     markedItems: 4,
     percent: 0.81,
   },
-  {
-    code: "UQI11202",
-    shortName: "FIS",
-    name: "Falsafah dan Isu Semasa",
-    credits: 2,
-    section: 1,
-    lecturer: "Norhafizah binti Ahmad",
-    room: "FSKTM",
-    schedule: "Mon 8:00 AM, PG-DK3-GS",
-    exam: fromNow(56, 9, 0),
-    venue: "DSI",
-    markedItems: 6,
-    percent: 0.79,
-  },
 ];
 
 // Past semesters, already graded.
@@ -185,49 +173,57 @@ const PAST_COURSES = [
     session: "Sem 2 · 2025/2026",
     code: "BIC10403",
     shortName: "SD",
-    name: "Struktur Data",
+    name: "Data Structure",
     credits: 3,
     grade: "A",
   },
   {
     session: "Sem 2 · 2025/2026",
-    code: "BIC10103",
-    shortName: "DM",
-    name: "Struktur Diskrit",
+    code: "BIC21003",
+    shortName: "SAD",
+    name: "System Analysis and Design",
+    credits: 3,
+    grade: "A-",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIC31502",
+    shortName: "CI",
+    name: "Creativity and Innovation",
+    credits: 2,
+    grade: "A+",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIW20303",
+    shortName: "WD",
+    name: "Web Design",
+    credits: 3,
+    grade: "A+",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIW20503",
+    shortName: "DNP",
+    name: ".NET Programming",
     credits: 3,
     grade: "B+",
   },
   {
     session: "Sem 2 · 2025/2026",
-    code: "BIC10303",
-    shortName: "ALG",
-    name: "Algebra",
-    credits: 3,
-    grade: "A-",
-  },
-  {
-    session: "Sem 2 · 2025/2026",
-    code: "BIC10603",
-    shortName: "STA",
-    name: "Statistik",
-    credits: 3,
-    grade: "A-",
-  },
-  {
-    session: "Sem 2 · 2025/2026",
-    code: "UQU10702",
-    shortName: "EP",
-    name: "Penghayatan Etika dan Peradaban",
+    code: "UHB10802",
+    shortName: "JC1",
+    name: "Japanese Communication 1",
     credits: 2,
-    grade: "A",
+    grade: "A+",
   },
   {
     session: "Sem 2 · 2025/2026",
-    code: "UQU10903",
-    shortName: "IAR",
-    name: "Integriti dan Anti Rasuah",
-    credits: 3,
-    grade: "A",
+    code: "UQI11202",
+    shortName: "PCI",
+    name: "Philosophy and Current Issues",
+    credits: 2,
+    grade: "A+",
   },
 ];
 
@@ -332,11 +328,6 @@ const TOPICS: Record<
     assignment: "Case study",
     project: "Safety awareness poster",
   },
-  UQI11202: {
-    quiz: "Contemporary issues",
-    assignment: "Reflection essay",
-    project: "Discussion forum",
-  },
 };
 
 // Quizzes (screens 25 and 26). Quiz 3 is open today 2:00 to 3:30 PM, as in the designs.
@@ -389,7 +380,7 @@ function quizzesFor(code: string) {
         },
       ];
     // No quizzes, for the empty state
-    case "UQI11202":
+    case "UQU10103":
       return [];
     default:
       return [quiz3(code)];
@@ -438,7 +429,7 @@ async function main() {
       name: "Ali bin Abu",
       email: "ai230145@student.uthm.edu.my",
       passwordHash: bcrypt.hashSync("password123", 10),
-      programme: "Bachelor of Computer Science (Software Engineering)",
+      programme: "Bachelor of Computer Science (Web Technology)",
       faculty: "Faculty of Computer Science and Information Technology",
       year: 2,
       semester: 1,

@@ -21,6 +21,9 @@ const CODES = [
   "BIM33103",
   "UQU10103",
   "UQU10903",
+  "BIC10103", // Discrete Structure
+  "UHB23102", // English for Technical Communication
+  "UQU10702", // Appreciation, Ethics and Civilization
 ];
 const DAYS = [
   "Monday",
