@@ -55,6 +55,21 @@ body {
   @apply text-body text-ink bg-white font-sans font-medium antialiased;
 }
 
+/* Tailwind resets buttons to the arrow cursor. Anything you can press should show the hand. */
+button:not(:disabled),
+summary,
+select,
+label:has(input),
+input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"]):not(
+    :disabled
+  ),
+[role="button"] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* Icons come from Tabler (https://tabler.io/icons). The style guide wants a 1.8 stroke, not Tabler's 2. */
 .tabler-icon {
   stroke-width: 1.8;
