@@ -103,11 +103,16 @@ model Material {
   id        String   @id @default(cuid())
   courseId  String
   title     String
-  kind      String // "pdf" | "slides" | "link" | "video"
+  kind      String // "pdf" | "slides" | "zip" | "link" | "video"
   url       String
-  week      Int
+  week      Int // 1 to 14. 0 = not part of a week, like past papers
   sizeBytes Int? // file size, shown as "2.4 MB"; null for links
   createdAt DateTime @default(now())
+
+  topic       String? // what the week is about, e.g. "Forms and validation". Week 0 uses it as its name
+  durationMin Int? // recordings: length in minutes
+  captions    String? // recordings: the caption language, e.g. "English"
+  captionsUrl String? // recordings: a .vtt captions file
 
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 }

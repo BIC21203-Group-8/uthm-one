@@ -23,6 +23,123 @@ function fromNow(days: number, hour = 23, minute = 59) {
   );
 }
 
+// Web Development files, by week, as on screen 10. Week 8 is this week; "week 0" is the past papers.
+// Only the Lecture 8 recording has a real video (public/videos), the other files link to "#".
+const WEB_MATERIALS = [
+  {
+    title: "Lecture 8 slides",
+    kind: "pdf",
+    url: "#",
+    week: 8,
+    topic: "Forms and validation",
+    sizeBytes: 2_400_000,
+    createdAt: fromNow(-1, 13, 40),
+  },
+  {
+    title: "Lab 8 starter files",
+    kind: "zip",
+    url: "#",
+    week: 8,
+    topic: "Forms and validation",
+    sizeBytes: 380_000,
+    createdAt: fromNow(-4, 16, 0),
+  },
+  {
+    title: "Lecture 8 recording",
+    kind: "video",
+    url: "/videos/lecture-8.mp4",
+    week: 8,
+    topic: "Forms and validation",
+    sizeBytes: 210_000_000,
+    durationMin: 48,
+    captions: "English",
+    captionsUrl: "/videos/lecture-8.vtt",
+    createdAt: fromNow(-4, 15, 0),
+  },
+  ...[
+    [7, "DOM events", -8],
+    [6, "JavaScript basics", -15],
+    [5, "Responsive layout", -22],
+  ].flatMap(([week, topic, days]) => {
+    const w = week as number;
+    const t = topic as string;
+    const d = days as number;
+    return [
+      {
+        title: `Lecture ${w} slides`,
+        kind: "pdf",
+        sizeBytes: 2_100_000,
+        min: 0,
+      },
+      {
+        title: `Lab ${w} starter files`,
+        kind: "zip",
+        sizeBytes: 350_000,
+        min: 1,
+      },
+      {
+        title: `Lecture ${w} recording`,
+        kind: "video",
+        sizeBytes: 190_000_000,
+        min: 2,
+      },
+    ].map((f) => ({
+      title: f.title,
+      kind: f.kind,
+      url: "#",
+      week: w,
+      topic: t,
+      sizeBytes: f.sizeBytes,
+      ...(f.kind === "video" ? { durationMin: 45, captions: "English" } : {}),
+      createdAt: fromNow(d, 14, f.min),
+    }));
+  }),
+  {
+    title: "DOM events cheat sheet",
+    kind: "pdf",
+    url: "#",
+    week: 7,
+    topic: "DOM events",
+    sizeBytes: 160_000,
+    createdAt: fromNow(-8, 14, 5),
+  },
+  {
+    title: "Flexbox cheat sheet",
+    kind: "pdf",
+    url: "#",
+    week: 5,
+    topic: "Responsive layout",
+    sizeBytes: 140_000,
+    createdAt: fromNow(-22, 14, 5),
+  },
+  {
+    title: "CSS grid reading",
+    kind: "link",
+    url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Grids",
+    week: 5,
+    topic: "Responsive layout",
+    createdAt: fromNow(-22, 14, 6),
+  },
+  {
+    title: "Course outline",
+    kind: "pdf",
+    url: "#",
+    week: 1,
+    topic: "Introduction",
+    sizeBytes: 412_000,
+    createdAt: fromNow(-50),
+  },
+  ...[2023, 2024, 2025].map((year) => ({
+    title: `Final exam ${year}`,
+    kind: "pdf",
+    url: "#",
+    week: 0,
+    topic: "Past papers",
+    sizeBytes: 520_000,
+    createdAt: fromNow(-120),
+  })),
+];
+
 const CURRENT = "Sem 1 · 2026/2027";
 
 // This semester. The first five match the designs.
@@ -506,22 +623,25 @@ async function main() {
           ],
         },
         materials: {
-          create: [
-            {
-              title: "Course outline",
-              kind: "pdf",
-              url: "#",
-              week: 1,
-              sizeBytes: 412_000,
-            },
-            {
-              title: "Lecture 8 slides",
-              kind: "slides",
-              url: "#",
-              week: 8,
-              sizeBytes: 2_400_000,
-            },
-          ],
+          create:
+            c.code === "BIC21203"
+              ? WEB_MATERIALS
+              : [
+                  {
+                    title: "Course outline",
+                    kind: "pdf",
+                    url: "#",
+                    week: 1,
+                    sizeBytes: 412_000,
+                  },
+                  {
+                    title: "Lecture 8 slides",
+                    kind: "slides",
+                    url: "#",
+                    week: 8,
+                    sizeBytes: 2_400_000,
+                  },
+                ],
         },
         // Web Development has the activities from the designs (screens 20 to 24); the other
         // courses get a plain assignment and group project, so the lists don't repeat one title.

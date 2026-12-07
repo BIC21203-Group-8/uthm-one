@@ -1,0 +1,13 @@
+WEBVTT
+
+00:00.500 --> 00:07.500
+so the browser won't send the form
+while this field is empty
+
+00:08.500 --> 00:15.500
+the pattern attribute checks what
+was typed against a rule
+
+00:16.500 --> 00:23.500
+and in JavaScript you can ask the
+form if everything is valid

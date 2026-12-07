@@ -9,3 +9,4 @@ export * from "./quizzes";
 export * from "./attempts";
 export * from "./campus";
 export * from "./activities";
+export * from "./materials";
