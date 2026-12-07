@@ -240,46 +240,24 @@ export function buildTimetables(
 }
 
 class SeatTaken extends Error {
-  constructor(readonly sectionId: string) {
+  constructor(readonly sectionIds: string[]) {
     super("A registration section filled before it could be selected.");
   }
 }
 
-async function seatTakenResult(sectionId: string) {
-  const option = await db.registrationOption.findUnique({
-    where: {
-      sectionId_session: { sectionId, session: REGISTRATION_SESSION },
-    },
-    include: { section: { include: { course: true } } },
-  });
-  if (!option) return { ok: false as const, reason: "seat-taken" as const };
-
-  const alternatives = await db.registrationOption.findMany({
-    where: {
-      session: REGISTRATION_SESSION,
-      section: {
-        courseId: option.section.courseId,
-        id: { not: option.sectionId },
-      },
-    },
+// Which selected sections are now full, so the picker can name them.
+async function seatTakenResult(sectionIds: string[]) {
+  const options = await db.registrationOption.findMany({
+    where: { sectionId: { in: sectionIds }, session: REGISTRATION_SESSION },
     include: { section: true },
-    orderBy: { section: { number: "asc" } },
   });
-
   return {
     ok: false as const,
     reason: "seat-taken" as const,
-    conflict: {
+    conflicts: options.map((option) => ({
       courseId: option.section.courseId,
-      courseName: option.section.course.name,
       sectionNumber: option.section.number,
-      alternatives: alternatives
-        .filter((alternative) => alternative.seatsTaken < alternative.capacity)
-        .map((alternative) => ({
-          sectionNumber: alternative.section.number,
-          seatsLeft: alternative.capacity - alternative.seatsTaken,
-        })),
-    },
+    })),
   };
 }
 
@@ -287,7 +265,7 @@ export async function registerForSession(sectionIds: string[]) {
   const student = await getCurrentStudent();
   const ids = Array.from(new Set(sectionIds));
   if (!ids.length || ids.length !== sectionIds.length)
-    return { ok: false as const, reason: "invalid" };
+    return { ok: false as const, reason: "invalid" as const };
 
   try {
     return await db.$transaction(async (tx) => {
@@ -295,20 +273,20 @@ export async function registerForSession(sectionIds: string[]) {
         where: { session: REGISTRATION_SESSION },
       });
       if (period.closesAt < new Date())
-        return { ok: false as const, reason: "closed" };
+        return { ok: false as const, reason: "closed" as const };
       const options = await tx.registrationOption.findMany({
         where: { sectionId: { in: ids }, session: REGISTRATION_SESSION },
         include: { section: { include: { course: true } } },
       });
       if (options.length !== ids.length)
-        return { ok: false as const, reason: "invalid" };
-      const fullOption = options.find(
+        return { ok: false as const, reason: "invalid" as const };
+      const full = options.filter(
         (option) => option.seatsTaken >= option.capacity,
       );
-      if (fullOption) throw new SeatTaken(fullOption.sectionId);
+      if (full.length) throw new SeatTaken(full.map((o) => o.sectionId));
       const courseIds = options.map((option) => option.section.courseId);
       if (new Set(courseIds).size !== courseIds.length)
-        return { ok: false as const, reason: "invalid" };
+        return { ok: false as const, reason: "invalid" as const };
       const requiredCore = await tx.registrationOption.findMany({
         where: { session: REGISTRATION_SESSION, category: "core" },
         select: { section: { select: { courseId: true } } },
@@ -321,25 +299,26 @@ export async function registerForSession(sectionIds: string[]) {
           (courseId) => !courseIds.includes(courseId),
         )
       ) {
-        return { ok: false as const, reason: "invalid" };
+        return { ok: false as const, reason: "invalid" as const };
       }
       const coCurricularCount = options.filter(
         (option) => option.category === "co-curricular",
       ).length;
       if (coCurricularCount !== 1)
-        return { ok: false as const, reason: "co-curricular" };
+        return { ok: false as const, reason: "co-curricular" as const };
       if (
         options.reduce(
           (sum, option) => sum + option.section.course.credits,
           0,
         ) > period.maxCredits
       ) {
-        return { ok: false as const, reason: "credit-limit" };
+        return { ok: false as const, reason: "credit-limit" as const };
       }
       const existing = await tx.enrollment.count({
         where: { studentId: student.id, session: REGISTRATION_SESSION },
       });
-      if (existing) return { ok: false as const, reason: "already-registered" };
+      if (existing)
+        return { ok: false as const, reason: "already-registered" as const };
 
       for (const option of options) {
         // Only takes the seat if one is still free, so two students can't both get the last one
@@ -347,7 +326,7 @@ export async function registerForSession(sectionIds: string[]) {
           where: { id: option.id, seatsTaken: { lt: option.capacity } },
           data: { seatsTaken: { increment: 1 } },
         });
-        if (taken.count === 0) throw new SeatTaken(option.sectionId);
+        if (taken.count === 0) throw new SeatTaken([option.sectionId]);
         await tx.enrollment.create({
           data: {
             studentId: student.id,
@@ -359,7 +338,7 @@ export async function registerForSession(sectionIds: string[]) {
       return { ok: true as const };
     });
   } catch (error) {
-    if (error instanceof SeatTaken) return seatTakenResult(error.sectionId);
+    if (error instanceof SeatTaken) return seatTakenResult(error.sectionIds);
     throw error;
   }
 }

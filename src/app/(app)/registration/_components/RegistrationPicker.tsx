@@ -1,6 +1,6 @@
 "use client";
 
-import { IconCheck } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -27,9 +27,15 @@ type Props = {
   session: string;
   closesAt: string;
   maxCredits: number;
-  seatError?: string;
-  seatErrorCourseId?: string;
+  seatErrors?: SeatError[];
 };
+
+function scrollToError(node: HTMLElement | null) {
+  node?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+// A section the student picked filled up before they submitted (screen 17b).
+export type SeatError = { courseId: string; lead: string; detail: string };
 
 // Recommended for BIW Year 2 Sem 1. Co-curricular is left for the student to pick.
 const DEFAULT_SELECTED = [
@@ -53,8 +59,7 @@ export function RegistrationPicker({
   session,
   closesAt,
   maxCredits,
-  seatError,
-  seatErrorCourseId,
+  seatErrors = [],
 }: Props) {
   const router = useRouter();
   const initial = selectedCourseIds.length
@@ -64,6 +69,8 @@ export function RegistrationPicker({
         .map((course) => course.courseId);
   const [selected, setSelected] = useState<string[]>(initial);
   const [error, setError] = useState("");
+  // Seat errors go away once the student changes their selection.
+  const [seatDismissed, setSeatDismissed] = useState(false);
   const credits = useMemo(
     () =>
       courses
@@ -72,6 +79,7 @@ export function RegistrationPicker({
     [courses, selected],
   );
 
+  const firstSeatCourse = seatErrors[0]?.courseId;
   function toggle(course: Course) {
     const isSelected = selected.includes(course.courseId);
     if (isSelected && course.category === "core") return;
@@ -88,6 +96,7 @@ export function RegistrationPicker({
       ]);
     } else setSelected([...selected, course.courseId]);
     setError("");
+    setSeatDismissed(true);
   }
 
   return (
@@ -171,14 +180,30 @@ export function RegistrationPicker({
                           {course.credits} cr
                         </span>
                       </button>
-                      {seatError && seatErrorCourseId === course.courseId && (
-                        <p
-                          role="alert"
-                          className="text-caption text-red rounded-card bg-red-soft mb-3 p-3"
-                        >
-                          {seatError}
-                        </p>
-                      )}
+                      {!seatDismissed &&
+                        seatErrors
+                          .filter((item) => item.courseId === course.courseId)
+                          .map((item, index) => (
+                            <p
+                              key={item.lead}
+                              ref={
+                                index === 0 &&
+                                course.courseId === firstSeatCourse
+                                  ? scrollToError
+                                  : undefined
+                              }
+                              role="alert"
+                              className="rounded-card bg-red-soft text-caption text-red mb-3 flex gap-2 p-3"
+                            >
+                              <IconAlertTriangle className="size-5 shrink-0" />
+                              <span>
+                                <strong className="font-bold">
+                                  {item.lead}
+                                </strong>{" "}
+                                {item.detail}
+                              </span>
+                            </p>
+                          ))}
                     </div>
                   );
                 })}
