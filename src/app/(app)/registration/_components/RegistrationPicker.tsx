@@ -79,6 +79,16 @@ export function RegistrationPicker({
     [courses, selected],
   );
 
+  // Which group the current error is about (outlined in red above)
+  const problemGroup = error.includes("co-curricular") ? "co-curricular" : "";
+  function fail(message: string, group?: string) {
+    setError(message);
+    if (group)
+      document
+        .getElementById(`group-${group}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
   const firstSeatCourse = seatErrors[0]?.courseId;
   function toggle(course: Course) {
     const isSelected = selected.includes(course.courseId);
@@ -128,8 +138,15 @@ export function RegistrationPicker({
           );
           if (!list.length) return null;
           return (
-            <section key={group.key}>
-              <h2 className="text-caption text-muted mb-1 font-bold">
+            <section
+              key={group.key}
+              id={`group-${group.key}`}
+              // The group the error is about gets a red outline, so it's clear what to fix
+              className={`scroll-mt-4 ${group.key === problemGroup ? "rounded-card outline-red bg-red-soft/40 px-3 py-2 outline-2" : ""}`}
+            >
+              <h2
+                className={`text-caption mb-1 font-bold ${group.key === problemGroup ? "text-red" : "text-muted"}`}
+              >
                 {group.label}
               </h2>
               <div className="divide-rule divide-y">
@@ -213,42 +230,54 @@ export function RegistrationPicker({
         })}
       </div>
 
-      {error && (
-        <p role="alert" className="text-caption text-red pb-1">
-          {error}
-        </p>
-      )}
-      <footer className="border-rule sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-white px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-meta truncate font-extrabold">
-            {selected.length} courses · {credits} credits
+      <footer className="border-rule sticky bottom-0 -mx-4 border-t bg-white px-4 py-3">
+        {error && (
+          <p
+            role="alert"
+            className="rounded-card bg-red-soft text-meta text-red mb-3 flex items-start gap-2 p-3 font-bold"
+          >
+            <IconAlertTriangle className="size-5 shrink-0" />
+            {error}
           </p>
-          <p className="text-caption text-muted">
-            Sections are fitted on the next step
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={credits > maxCredits || !selected.length}
-          onClick={() => {
-            if (credits > maxCredits)
-              return setError("Your selection is over the credit limit.");
-            if (
-              !selected.some(
-                (id) =>
-                  courses.find((course) => course.courseId === id)?.category ===
-                  "co-curricular",
+        )}
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-meta truncate font-extrabold">
+              {selected.length} courses · {credits} credits
+            </p>
+            <p className="text-caption text-muted">
+              Sections are fitted on the next step
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!selected.length)
+                return fail("Pick at least one course to continue.");
+              if (credits > maxCredits)
+                return fail(
+                  `You picked ${credits} credits. The limit is ${maxCredits}, so remove a course.`,
+                );
+              if (
+                !selected.some(
+                  (id) =>
+                    courses.find((course) => course.courseId === id)
+                      ?.category === "co-curricular",
+                )
               )
-            )
-              return setError("Choose one co-curricular course to continue.");
-            router.push(
-              `/registration/timetable?courses=${encodeURIComponent(selected.join(","))}`,
-            );
-          }}
-          className="rounded-button bg-blue text-caption disabled:bg-rule h-11 shrink-0 px-5 font-bold text-white"
-        >
-          Fit timetable
-        </button>
+                return fail(
+                  "Choose one co-curricular course to continue.",
+                  "co-curricular",
+                );
+              router.push(
+                `/registration/timetable?courses=${encodeURIComponent(selected.join(","))}`,
+              );
+            }}
+            className="rounded-button bg-blue text-caption hover:bg-blue/90 h-11 shrink-0 px-5 font-bold text-white active:scale-95"
+          >
+            Fit timetable
+          </button>
+        </div>
       </footer>
     </div>
   );
