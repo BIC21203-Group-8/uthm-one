@@ -58,7 +58,35 @@ export default async function CoursesPage() {
         </Link>
       )}
 
-      <div className="flex items-center justify-between gap-3">
+      {/* Desktop and tablet: three summary tiles instead of the small row below */}
+      <div className="hidden gap-3 md:grid md:grid-cols-3">
+        <div className="bg-soft rounded-card p-4">
+          <p className="text-caption text-muted">Semester</p>
+          <p className="text-card-title font-extrabold">{session}</p>
+        </div>
+        <div className="bg-soft rounded-card p-4">
+          <p className="text-caption text-muted">Registered</p>
+          <p className="text-card-title font-extrabold">
+            {courses.length} courses · {credits} credits
+          </p>
+        </div>
+        <Link
+          href="/results"
+          className="bg-blue rounded-card hover:bg-blue/90 flex items-center justify-between gap-3 p-4 text-white"
+        >
+          <span>
+            <span className="text-caption block text-white/80">
+              CGPA · see results
+            </span>
+            <span className="text-card-title block font-extrabold">
+              {cgpa.toFixed(2)}
+            </span>
+          </span>
+          <IconAward className="size-8 text-white/80" />
+        </Link>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 md:hidden">
         <p className="bg-soft text-caption rounded-full px-3 py-1.5 font-bold">
           {session}
         </p>
@@ -68,18 +96,20 @@ export default async function CoursesPage() {
       </div>
 
       {courses.length > 0 ? (
-        // Desktop: each course is its own card, two to a row
-        <div className="divide-rule rounded-card border-rule divide-y overflow-hidden border bg-white md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:overflow-visible md:border-0">
+        // Tablet and desktop: each course is its own card, with the attendance in the top corner
+        <div className="divide-rule rounded-card border-rule divide-y overflow-hidden border bg-white md:grid md:grid-cols-2 md:gap-4 md:divide-y-0 md:overflow-visible md:border-0 xl:grid-cols-3">
           {courses.map((course) => (
             <Link
               key={course.id}
               href={`/courses/${course.code}/overview`}
-              className="md:rounded-card md:border-rule flex items-center gap-3 px-4 py-3 md:border"
+              className="md:rounded-card md:border-rule md:hover:border-blue-rule md:hover:bg-blue-tint relative flex items-center gap-3 px-4 py-3 md:h-full md:flex-col md:items-stretch md:gap-4 md:border md:p-5"
             >
               <CourseBadge code={course.code} shortName={course.shortName} />
 
-              <div className="min-w-0 flex-1">
-                <p className="text-meta truncate font-bold">{course.name}</p>
+              <div className="min-w-0 flex-1 md:flex md:w-full md:flex-col">
+                <p className="text-meta md:text-body truncate font-bold md:line-clamp-2 md:whitespace-normal">
+                  {course.name}
+                </p>
                 <p className="text-caption text-muted truncate">
                   {course.code} · {course.section.lecturerName}
                 </p>
@@ -94,7 +124,7 @@ export default async function CoursesPage() {
                 {(course.quizOpen ||
                   course.newPosts > 0 ||
                   course.newFiles > 0) && (
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  <div className="mt-1.5 flex flex-wrap gap-1.5 md:mt-4">
                     {course.quizOpen && <Tag>Quiz open</Tag>}
                     {course.newPosts > 0 && (
                       <Tag>
@@ -112,9 +142,9 @@ export default async function CoursesPage() {
                 )}
               </div>
 
-              <div className="text-right">
+              <div className="text-right md:absolute md:top-5 md:right-5">
                 <p
-                  className={`text-meta font-extrabold ${
+                  className={`text-meta md:text-heading font-extrabold ${
                     course.attendancePercent !== null &&
                     course.attendancePercent < LOW_ATTENDANCE
                       ? "text-red"
@@ -133,7 +163,7 @@ export default async function CoursesPage() {
       )}
 
       {/* Keep this link to Edmund's Results page (bottom of screen 06) */}
-      <Card>
+      <Card className="md:hidden">
         <ListRow
           title="Results"
           subtitle={`CGPA ${cgpa.toFixed(2)} · coursework so far`}
