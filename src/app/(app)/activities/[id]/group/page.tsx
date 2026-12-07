@@ -38,7 +38,10 @@ async function ChooseGroup({ activity }: { activity: Activity }) {
   const closed = joinBy <= new Date();
 
   return (
-    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
+    <div
+      data-hide-nav
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
+    >
       <PageHeader title="Choose a group" backHref="/activities" />
 
       <p className="text-caption text-muted -mt-3 mb-3">

@@ -58,7 +58,10 @@ export default async function RegistrationPage({
   }
 
   return (
-    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
+    <div
+      data-hide-nav
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
+    >
       <PageHeader title="Course registration" backHref="/home" />
       <RegistrationPicker
         {...data}

@@ -27,7 +27,10 @@ export default async function TimetablePage({
     courseIds.includes(course.courseId),
   );
   return (
-    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
+    <div
+      data-hide-nav
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
+    >
       <PageHeader title="Your timetable" backHref="/registration" />
       <TimetableChooser
         choices={choices}

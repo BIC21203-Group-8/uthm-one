@@ -51,7 +51,10 @@ export default async function CampusBookingPage({ searchParams }: Props) {
 
   return (
     // The Book bar takes the place of the bottom nav on this screen (31).
-    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
+    <div
+      data-hide-nav
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
+    >
       <PageHeader title="Book a court" backHref="/campus" />
 
       <div className="space-y-3">

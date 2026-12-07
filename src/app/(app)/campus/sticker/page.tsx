@@ -49,7 +49,7 @@ export default async function CampusStickerPage({ searchParams }: Props) {
 
   return (
     // Fills the screen so "New application" sits at the bottom, just above the nav (screen 33)
-    <div className="flex min-h-[calc(100dvh-6.75rem)] flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--page-chrome))] flex-col">
       <PageHeader title="Vehicle sticker" backHref="/campus" />
 
       {!sticker ? (

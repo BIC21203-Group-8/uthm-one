@@ -46,7 +46,7 @@ export default async function QuizAttemptPage({ params }: Props) {
 
   return (
     // Fills the screen above the bottom nav (main's pt-3 + pb-24) so the buttons sit at the bottom
-    <div className="flex min-h-[calc(100dvh-6.75rem)] flex-col gap-6 pt-10">
+    <div className="flex min-h-[calc(100dvh-var(--page-chrome))] flex-col gap-6 pt-10">
       <div className="space-y-3 text-center">
         {view.autoSubmitted ? (
           <span className="bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">

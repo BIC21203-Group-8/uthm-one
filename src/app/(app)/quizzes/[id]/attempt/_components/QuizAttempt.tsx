@@ -339,7 +339,7 @@ export function QuizAttempt({
       <div
         ref={top}
         data-hide-nav
-        className="flex min-h-[calc(100dvh-0.75rem)] flex-col gap-4"
+        className="flex min-h-[calc(100dvh-var(--page-top))] flex-col gap-4"
       >
         <header className="sticky top-0 z-20 -mt-3 flex items-center gap-3 bg-white pt-3 pb-2">
           <button
@@ -461,7 +461,7 @@ export function QuizAttempt({
     <div
       ref={top}
       data-hide-nav
-      className="flex min-h-[calc(100dvh-0.75rem)] flex-col gap-4"
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col gap-4"
     >
       <header className="sticky top-0 z-20 -mt-3 space-y-3 bg-white pt-3 pb-2">
         <div className="flex items-center gap-3">

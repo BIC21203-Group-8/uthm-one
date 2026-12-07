@@ -21,7 +21,10 @@ export default async function PostPage({ params }: Props) {
 
   return (
     // data-hide-nav: the reply box takes the place of the bottom nav (screen 09)
-    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
+    <div
+      data-hide-nav
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
+    >
       <PageHeader
         title="Post"
         backHref={`/courses/${post.course.code}/posts`}

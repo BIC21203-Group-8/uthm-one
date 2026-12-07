@@ -11,7 +11,10 @@ import { StickerForm } from "./_components/StickerForm";
 export default function CampusNewStickerPage() {
   return (
     // The Submit bar takes the place of the bottom nav on this screen (34).
-    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
+    <div
+      data-hide-nav
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
+    >
       <PageHeader title="New sticker application" backHref="/campus" />
       <StickerForm />
     </div>
