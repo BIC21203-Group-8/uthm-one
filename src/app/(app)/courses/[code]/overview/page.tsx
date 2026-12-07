@@ -70,7 +70,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
             <p className="text-caption text-muted">{stat.label}</p>
             <p className="text-card-title font-extrabold">
               {stat.value}
-              <span className="text-caption ml-0.5 font-extrabold">
+              <span className="text-caption ml-0.5 font-extrabold whitespace-nowrap">
                 {stat.unit}
               </span>
             </p>

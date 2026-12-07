@@ -21,12 +21,13 @@ export default async function CourseLayout({ children, params }: Props) {
 
   return (
     <>
-      {/* -mx-4 -mt-3 lets the photo reach the screen edges */}
-      <header className="relative -mx-4 -mt-3 h-44 text-white">
+      {/* -mx-4 -mt-3 lets the photo reach the screen edges; on desktop it is a rounded banner instead */}
+      <header className="relative -mx-4 -mt-3 h-44 text-white lg:mx-0 lg:mt-0 lg:overflow-hidden lg:rounded-3xl">
         <Image
           src="/images/campus.jpg"
           alt=""
           fill
+          sizes="(min-width: 1024px) 768px, 100vw"
           quality={90}
           className="object-cover"
         />

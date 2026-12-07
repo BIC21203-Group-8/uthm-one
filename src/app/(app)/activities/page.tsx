@@ -66,7 +66,7 @@ export default async function ActivitiesPage({
     <>
       <PageHeader title="Activities" backHref="/home" />
 
-      <div className="space-y-4">
+      <div data-wide className="space-y-4">
         <SegmentedControl
           value={tab}
           options={TABS.map((t) => ({
@@ -96,13 +96,15 @@ export default async function ActivitiesPage({
           sections(shown).map(([title, items]) => (
             <section key={title} className="space-y-2.5">
               <h2 className="text-meta font-bold">{title}</h2>
-              {items.map((a) => (
-                <ActivityCard key={a.id} item={a} />
-              ))}
+              <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+                {items.map((a) => (
+                  <ActivityCard key={a.id} item={a} />
+                ))}
+              </div>
             </section>
           ))
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
             {shown.map((a) => (
               <ActivityCard key={a.id} item={a} />
             ))}
