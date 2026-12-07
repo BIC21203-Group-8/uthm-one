@@ -123,7 +123,7 @@ export function TimetableChooser({ choices, courses, session, error }: Props) {
   const full = !ranked.length;
   const errorText =
     error === "seat-taken"
-      ? "A selected section just filled. Pick another section or remove the course."
+      ? ""
       : error === "already-registered"
         ? "You have already registered for this semester."
         : error === "credit-limit"

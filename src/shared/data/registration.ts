@@ -207,8 +207,40 @@ export async function registerForSession(sectionIds: string[]) {
     });
     if (options.length !== ids.length)
       return { ok: false as const, reason: "invalid" };
-    if (options.some((option) => option.seatsTaken >= option.capacity))
-      return { ok: false as const, reason: "seat-taken" };
+    const fullOption = options.find(
+      (option) => option.seatsTaken >= option.capacity,
+    );
+    if (fullOption) {
+      const otherSections = await tx.registrationOption.findMany({
+        where: {
+          session: REGISTRATION_SESSION,
+          section: { courseId: fullOption.section.courseId },
+        },
+        include: { section: true },
+        orderBy: { section: { number: "asc" } },
+      });
+      return {
+        ok: false as const,
+        reason: "seat-taken",
+        conflict: {
+          courseId: fullOption.section.courseId,
+          courseName: fullOption.section.course.name,
+          sectionId: fullOption.sectionId,
+          sectionNumber: fullOption.section.number,
+          alternatives: otherSections
+            .filter(
+              (option) =>
+                option.sectionId !== fullOption.sectionId &&
+                option.seatsTaken < option.capacity,
+            )
+            .map((option) => ({
+              sectionId: option.sectionId,
+              sectionNumber: option.section.number,
+              seatsLeft: option.capacity - option.seatsTaken,
+            })),
+        },
+      };
+    }
     const courseIds = options.map((option) => option.section.courseId);
     if (new Set(courseIds).size !== courseIds.length)
       return { ok: false as const, reason: "invalid" };

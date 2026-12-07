@@ -27,6 +27,12 @@ type Props = {
   session: string;
   closesAt: string;
   maxCredits: number;
+  seatError?: {
+    courseId: string;
+    courseName: string;
+    sectionNumber: number;
+    alternatives: { sectionNumber: number; seatsLeft: number }[];
+  };
 };
 
 const DEFAULT_SELECTED = [
@@ -49,6 +55,7 @@ export function RegistrationPicker({
   session,
   closesAt,
   maxCredits,
+  seatError,
 }: Props) {
   const router = useRouter();
   const initial = selectedCourseIds.length
@@ -131,40 +138,68 @@ export function RegistrationPicker({
                   );
                   const full = available === 0;
                   return (
-                    <button
-                      key={course.courseId}
-                      type="button"
-                      disabled={full && !chosen}
-                      onClick={() => toggle(course)}
-                      className="flex min-h-[66px] w-full items-center gap-3 py-1.5 text-left disabled:opacity-50"
-                    >
-                      <span
-                        className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] ${chosen ? "bg-blue text-white" : "border-rule border bg-white text-transparent"}`}
+                    <div key={course.courseId}>
+                      <button
+                        type="button"
+                        disabled={full && !chosen}
+                        onClick={() => toggle(course)}
+                        className="flex min-h-[66px] w-full items-center gap-3 py-1.5 text-left disabled:opacity-50"
                       >
-                        <IconCheck className="size-3.5" stroke={3} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="text-caption block truncate font-bold">
-                          {course.name}
-                        </span>
-                        <span className="text-caption text-muted block">
-                          {course.code} · {course.sections.length}{" "}
-                          {course.sections.length === 1
-                            ? "section"
-                            : "sections"}
-                        </span>
                         <span
-                          className={`block text-[11px] font-bold ${full ? "text-red" : available < 10 ? "text-amber" : "text-green"}`}
+                          className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] ${chosen ? "bg-blue text-white" : "border-rule border bg-white text-transparent"}`}
                         >
-                          {full
-                            ? `Full · ${capacity} of ${capacity}`
-                            : `${available} of ${capacity} seats left`}
+                          <IconCheck className="size-3.5" stroke={3} />
                         </span>
-                      </span>
-                      <span className="text-caption shrink-0 font-bold">
-                        {course.credits} cr
-                      </span>
-                    </button>
+                        <span className="min-w-0 flex-1">
+                          <span className="text-caption block truncate font-bold">
+                            {course.name}
+                          </span>
+                          <span className="text-caption text-muted block">
+                            {course.code} · {course.sections.length}{" "}
+                            {course.sections.length === 1
+                              ? "section"
+                              : "sections"}
+                          </span>
+                          <span
+                            className={`block text-[11px] font-bold ${full ? "text-red" : available < 10 ? "text-amber" : "text-green"}`}
+                          >
+                            {full
+                              ? `Full · ${capacity} of ${capacity}`
+                              : `${available} of ${capacity} seats left`}
+                          </span>
+                        </span>
+                        <span className="text-caption shrink-0 font-bold">
+                          {course.credits} cr
+                        </span>
+                      </button>
+                      {seatError?.courseId === course.courseId && (
+                        <div
+                          role="alert"
+                          className="text-caption text-red rounded-card bg-red-soft mb-2 px-3 py-2.5"
+                        >
+                          <span className="font-bold">
+                            {seatError.courseName} Sec {seatError.sectionNumber}{" "}
+                            just filled.
+                          </span>{" "}
+                          {seatError.alternatives.length ? (
+                            <>
+                              Pick{" "}
+                              {seatError.alternatives.map((section, index) => (
+                                <span key={section.sectionNumber}>
+                                  {index > 0 && ", "}Sec {section.sectionNumber}{" "}
+                                  ({section.seatsLeft}{" "}
+                                  {section.seatsLeft === 1 ? "seat" : "seats"}{" "}
+                                  left)
+                                </span>
+                              ))}{" "}
+                              or remove it.
+                            </>
+                          ) : (
+                            "No other section has seats left; remove it."
+                          )}
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
