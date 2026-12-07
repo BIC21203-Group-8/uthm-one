@@ -1,8 +1,8 @@
 import { env } from "~/env";
-import { PrismaClient } from "../../generated/prisma";
+import { createPrismaClient as create } from "./prisma-client";
 
 const createPrismaClient = () =>
-  new PrismaClient({
+  create({
     log: env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 

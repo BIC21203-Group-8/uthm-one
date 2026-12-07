@@ -9,18 +9,19 @@ export async function registerCoursesAction(formData: FormData) {
   const courses = String(formData.get("courses") ?? "");
   const sectionIds = formData.getAll("sectionIds").map(String);
   const result = await registerForSession(sectionIds);
-  if (
-    !result.ok &&
-    result.reason === "seat-taken" &&
-    "conflict" in result
-  ) {
-    const params = new URLSearchParams({
+  const conflict =
+    !result.ok && "conflict" in result
+      ? (result.conflict as
+          { courseId: string; sectionNumber: number } | undefined)
+      : undefined;
+  if (!result.ok && result.reason === "seat-taken" && conflict) {
+    const query = new URLSearchParams({
       error: "seat-taken",
       selected: courses,
-      courseId: result.conflict.courseId,
-      sectionId: result.conflict.sectionId,
+      courseId: conflict.courseId,
+      sectionNumber: String(conflict.sectionNumber),
     });
-    redirect(`/registration?${params.toString()}`);
+    redirect(`/registration?${query.toString()}`);
   }
   if (!result.ok)
     redirect(

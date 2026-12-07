@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { getCourse } from "~/shared/data";
+import { countNewPosts, getCourse } from "~/shared/data";
 import { BellButton } from "~/shared/ui";
 import { CourseTabBar } from "./_components/CourseTabBar";
 
@@ -17,6 +17,7 @@ export default async function CourseLayout({ children, params }: Props) {
   const { code } = await params;
   const course = await getCourse(code);
   if (!course) notFound();
+  const newPosts = await countNewPosts(course.id);
 
   return (
     <>
@@ -49,7 +50,7 @@ export default async function CourseLayout({ children, params }: Props) {
         </div>
       </header>
 
-      <CourseTabBar code={course.code} />
+      <CourseTabBar code={course.code} newPosts={newPosts} />
       <div className="pt-4">{children}</div>
     </>
   );

@@ -12,14 +12,28 @@ export type QuizRow = {
   closesAt: Date;
   durationMin: number;
   totalMarks: number;
+  questionCount: number;
   weight: number | null; // % of the final mark, from Mark.outOf
   score: number | null; // raw score out of totalMarks
   classAverage: number | null; // raw, out of totalMarks
+  attempt: "none" | "in_progress" | "submitted"; // the student's own attempt
+  takenAt: Date | null; // when the student submitted it
 };
 
 // "Quiz 2: JavaScript" and "Quiz 2 · JavaScript" count as the same title.
-const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-const round1 = (n: number) => Math.round(n * 10) / 10;
+export const quizTitleKey = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const key = quizTitleKey;
+export const round1 = (n: number) => Math.round(n * 10) / 10;
+
+// An attempt's score (correct answers) in the quiz's own marks: 12 of 15 questions on a 20-mark quiz = 16.
+export function rawQuizScore(
+  correct: number,
+  questionCount: number,
+  totalMarks: number,
+) {
+  return questionCount > 0 ? round1((correct / questionCount) * totalMarks) : 0;
+}
 
 // Quizzes of one of the student's own courses, split for screen 25. Null if not enrolled.
 export async function getCourseQuizzes(code: string) {
@@ -32,6 +46,10 @@ export async function getCourseQuizzes(code: string) {
     db.quiz.findMany({
       where: { courseId: course.id },
       orderBy: { opensAt: "asc" },
+      include: {
+        attempts: { where: { studentId: student.id } },
+        _count: { select: { questions: true } },
+      },
     }),
     db.mark.findMany({
       where: {
@@ -43,6 +61,7 @@ export async function getCourseQuizzes(code: string) {
 
   const rows: QuizRow[] = quizzes.map((q) => {
     const mark = marks.find((m) => key(m.title) === key(q.title));
+    const mine = q.attempts[0];
     // Mark scores are in final-mark points; the quiz page shows raw marks.
     const toRaw = (v: number | null | undefined) =>
       mark && v != null && mark.outOf > 0
@@ -55,25 +74,36 @@ export async function getCourseQuizzes(code: string) {
       closesAt: q.closesAt,
       durationMin: q.durationMin,
       totalMarks: q.totalMarks,
+      questionCount: q._count.questions,
       weight: mark ? mark.outOf : null,
-      score: toRaw(mark?.score),
+      // Released as soon as it's submitted. The Mark gets it too (closeAttempt), but a quiz
+      // with no Mark row in the coursework still shows its score from the attempt.
+      score:
+        toRaw(mark?.score) ??
+        (mine?.submittedAt && mine.score != null
+          ? rawQuizScore(mine.score, q._count.questions, q.totalMarks)
+          : null),
       classAverage: toRaw(mark?.classAverage),
+      attempt: !mine ? "none" : mine.submittedAt ? "submitted" : "in_progress",
+      takenAt: mine?.submittedAt ?? null,
     };
   });
 
+  // A quiz the student has submitted is completed for them, even while it's still open for others.
+  const done = (r: QuizRow) => r.closesAt <= now || r.attempt === "submitted";
+  const doneAt = (r: QuizRow) => (r.takenAt ?? r.closesAt).getTime();
+
   return {
-    open: rows.filter((r) => r.opensAt <= now && r.closesAt > now),
+    open: rows.filter((r) => r.opensAt <= now && !done(r)),
     upcoming: rows.filter((r) => r.opensAt > now),
-    completed: rows
-      .filter((r) => r.closesAt <= now)
-      .sort((a, b) => b.closesAt.getTime() - a.closesAt.getTime()),
+    completed: rows.filter(done).sort((a, b) => doneAt(b) - doneAt(a)),
   };
 }
 // One quiz for quizzes/[id] (screen 26). Null if it isn't in one of the student's own courses.
 export async function getQuiz(id: string) {
   const quiz = await db.quiz.findUnique({
     where: { id },
-    include: { course: true },
+    include: { course: true, _count: { select: { questions: true } } },
   });
   if (!quiz) return null;
   const course = await getCourse(quiz.course.code);
@@ -101,6 +131,7 @@ export async function getQuiz(id: string) {
     closesAt: quiz.closesAt,
     durationMin: quiz.durationMin,
     totalMarks: quiz.totalMarks,
+    questionCount: quiz._count.questions,
     weight: mark ? mark.outOf : null,
     state,
     minutesLeft:

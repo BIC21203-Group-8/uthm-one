@@ -10,48 +10,47 @@ export default async function RegistrationPage({
     error?: string;
     selected?: string;
     courseId?: string;
-    sectionId?: string;
+    sectionNumber?: string;
   }>;
 }) {
   const params = await searchParams;
   const data = await getRegistrationOptions();
-  const requestedIds = params.selected?.split(",").filter(Boolean);
-  const selectedCourseIds = requestedIds
-    ? data.courses
-        .filter((course) => requestedIds.includes(course.courseId))
-        .map((course) => course.courseId)
+  const validCourseIds = new Set(data.courses.map((course) => course.courseId));
+  const selectedCourseIds = params.selected
+    ? params.selected.split(",").filter((id) => validCourseIds.has(id))
     : data.selectedCourseIds;
-  const failedCourse = data.courses.find(
+  const conflictCourse = data.courses.find(
     (course) => course.courseId === params.courseId,
   );
-  const failedSection = failedCourse?.sections.find(
-    (section) => section.id === params.sectionId,
+  const failedSection = Number(params.sectionNumber);
+  const alternatives = conflictCourse?.sections.filter(
+    (section) =>
+      section.number !== failedSection &&
+      section.capacity - section.seatsTaken > 0,
   );
   const seatError =
-    params.error === "seat-taken" && failedCourse && failedSection
-      ? {
-          courseId: failedCourse.courseId,
-          courseName: failedCourse.name,
-          sectionNumber: failedSection.number,
-          alternatives: failedCourse.sections
-            .filter(
-              (section) =>
-                section.id !== failedSection.id &&
-                section.seatsTaken < section.capacity,
-            )
-            .map((section) => ({
-              sectionNumber: section.number,
-              seatsLeft: section.capacity - section.seatsTaken,
-            })),
-        }
+    params.error === "seat-taken" &&
+    conflictCourse &&
+    Number.isFinite(failedSection)
+      ? `${conflictCourse.name} Sec ${failedSection} just filled. ${
+          alternatives?.length
+            ? `Pick ${alternatives
+                .map(
+                  (section) =>
+                    `Sec ${section.number} (${section.capacity - section.seatsTaken} seats left)`,
+                )
+                .join(" or ")} or remove it.`
+            : "No other section has seats left; remove it."
+        }`
       : undefined;
   return (
-    <div className="fixed inset-0 z-40 mx-auto max-w-[430px] overflow-y-auto bg-white px-4 pt-3">
+    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
       <PageHeader title="Course registration" backHref="/home" />
       <RegistrationPicker
         {...data}
         selectedCourseIds={selectedCourseIds}
         seatError={seatError}
+        seatErrorCourseId={conflictCourse?.courseId}
       />
     </div>
   );

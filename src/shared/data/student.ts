@@ -1,12 +1,14 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import type { Student } from "~/shared/types";
 
 // The signed-in student. Sends you to /sign-in if nobody is signed in.
-export async function getCurrentStudent(): Promise<Student> {
+// cache(): looked up once per page load, however many parts of the page ask for it.
+export const getCurrentStudent = cache(async (): Promise<Student> => {
   const session = await auth();
   const student = session
     ? await db.student.findUnique({
@@ -17,7 +19,7 @@ export async function getCurrentStudent(): Promise<Student> {
 
   if (!student) redirect("/sign-in");
   return student;
-}
+});
 
 // ── Me page: saving the student's own details ──────────────────────────────────────────
 // Each function looks up who is signed in itself, so a student can only ever change their own row.

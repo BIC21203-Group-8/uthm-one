@@ -27,24 +27,22 @@ type Props = {
   session: string;
   closesAt: string;
   maxCredits: number;
-  seatError?: {
-    courseId: string;
-    courseName: string;
-    sectionNumber: number;
-    alternatives: { sectionNumber: number; seatsLeft: number }[];
-  };
+  seatError?: string;
+  seatErrorCourseId?: string;
 };
 
+// Recommended for BIW Year 2 Sem 1. Co-curricular is left for the student to pick.
 const DEFAULT_SELECTED = [
-  "BIC21504",
-  "BIC21603",
-  "BIC21703",
-  "BIE21303",
-  "BIC22103",
-  "UQS10101",
+  "BIC10103",
+  "BIC20803",
+  "BIC20903",
+  "BIC21203",
+  "BIC22003",
+  "UHB23102",
+  "UQU10702",
 ];
 const GROUPS = [
-  { key: "core", label: "Core · Year 2 Sem 2" },
+  { key: "core", label: "Core · Year 2 Sem 1" },
   { key: "elective", label: "Electives" },
   { key: "co-curricular", label: "Kokurikulum · pick 1" },
 ];
@@ -56,6 +54,7 @@ export function RegistrationPicker({
   closesAt,
   maxCredits,
   seatError,
+  seatErrorCourseId,
 }: Props) {
   const router = useRouter();
   const initial = selectedCourseIds.length
@@ -172,32 +171,13 @@ export function RegistrationPicker({
                           {course.credits} cr
                         </span>
                       </button>
-                      {seatError?.courseId === course.courseId && (
-                        <div
+                      {seatError && seatErrorCourseId === course.courseId && (
+                        <p
                           role="alert"
-                          className="text-caption text-red rounded-card bg-red-soft mb-2 px-3 py-2.5"
+                          className="text-caption text-red rounded-card bg-red-soft mb-3 p-3"
                         >
-                          <span className="font-bold">
-                            {seatError.courseName} Sec {seatError.sectionNumber}{" "}
-                            just filled.
-                          </span>{" "}
-                          {seatError.alternatives.length ? (
-                            <>
-                              Pick{" "}
-                              {seatError.alternatives.map((section, index) => (
-                                <span key={section.sectionNumber}>
-                                  {index > 0 && ", "}Sec {section.sectionNumber}{" "}
-                                  ({section.seatsLeft}{" "}
-                                  {section.seatsLeft === 1 ? "seat" : "seats"}{" "}
-                                  left)
-                                </span>
-                              ))}{" "}
-                              or remove it.
-                            </>
-                          ) : (
-                            "No other section has seats left; remove it."
-                          )}
-                        </div>
+                          {seatError}
+                        </p>
                       )}
                     </div>
                   );

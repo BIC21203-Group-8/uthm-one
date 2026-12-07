@@ -4,9 +4,18 @@ import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 
 import { COURSE_TABS } from "~/shared/course-tabs";
+import { usePendingHref } from "~/shared/layout/usePendingHref";
 
-export function CourseTabBar({ code }: { code: string }) {
-  const current = useSelectedLayoutSegment(); // e.g. "materials"
+export function CourseTabBar({
+  code,
+  newPosts = 0,
+}: {
+  code: string;
+  newPosts?: number;
+}) {
+  const segment = useSelectedLayoutSegment(); // e.g. "materials"
+  const [tapped, setTapped] = usePendingHref(); // lights up the tapped tab before its page loads
+  const current = tapped ?? segment;
 
   return (
     <nav className="border-rule -mx-4 flex [scrollbar-width:none] gap-5 overflow-x-auto border-b px-4">
@@ -16,6 +25,7 @@ export function CourseTabBar({ code }: { code: string }) {
           <Link
             key={tab.segment}
             href={`/courses/${code}/${tab.segment}`}
+            onClick={() => setTapped(tab.segment)}
             // scroll the active tab into view, e.g. "Marks" on a narrow phone
             ref={
               active
@@ -30,6 +40,11 @@ export function CourseTabBar({ code }: { code: string }) {
             }`}
           >
             {tab.label}
+            {tab.segment === "posts" && newPosts > 0 && (
+              <span className="bg-blue text-caption ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 font-bold text-white">
+                {newPosts}
+              </span>
+            )}
           </Link>
         );
       })}

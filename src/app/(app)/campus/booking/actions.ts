@@ -1,0 +1,34 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+
+import { bookCourt } from "~/shared/data";
+
+const schema = z.object({
+  sport: z.string().min(1).max(40),
+  court: z.string().max(40),
+  startsAt: z.string().datetime(),
+});
+
+export type BookState = { message?: string };
+
+// The Book button (screen 31). bookCourt checks the slot again: someone may have taken it (31b).
+export async function bookCourtAction(
+  _previous: BookState,
+  formData: FormData,
+): Promise<BookState> {
+  const parsed = schema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { message: "Pick a time from the grid." };
+
+  const result = await bookCourt({
+    sport: parsed.data.sport,
+    court: parsed.data.court || null,
+    startsAt: new Date(parsed.data.startsAt),
+  });
+
+  revalidatePath("/campus", "layout"); // the grid and the Campus page both change
+  if (!result.ok) return { message: result.message };
+  redirect(`/campus/bookings/${result.id}`);
+}

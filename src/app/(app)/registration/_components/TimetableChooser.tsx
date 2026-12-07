@@ -5,7 +5,9 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from "@tabler/icons-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useFormStatus } from "react-dom";
 
 import { registerCoursesAction } from "../actions";
 
@@ -37,6 +39,7 @@ type Props = {
   courses: CourseOption[];
   session: string;
   error?: string;
+  registered?: boolean; // already registered: show the saved timetable, no Register button
 };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 const COLOURS = [
@@ -89,7 +92,28 @@ function stats(choice: TimetableCourse[]) {
   return { gaps, early, fridayFree };
 }
 
-export function TimetableChooser({ choices, courses, session, error }: Props) {
+// Disabled with "Registering…" from the tap until the server has answered and the page changes
+function RegisterButton({ disabled }: { disabled: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={disabled || pending}
+      aria-busy={pending}
+      className="rounded-button bg-blue text-caption disabled:bg-rule h-11 px-5 font-bold text-white"
+    >
+      {pending ? "Registering…" : "Register"}
+    </button>
+  );
+}
+
+export function TimetableChooser({
+  choices,
+  courses,
+  session,
+  error,
+  registered = false,
+}: Props) {
   const [preference, setPreference] = useState<Preference>("friday");
   const [index, setIndex] = useState(0);
   const ranked = useMemo(
@@ -122,8 +146,8 @@ export function TimetableChooser({ choices, courses, session, error }: Props) {
   const summary = stats(current);
   const full = !ranked.length;
   const errorText =
-    error === "seat-taken"
-      ? ""
+    error === "closed"
+      ? "Registration for this semester has closed."
       : error === "already-registered"
         ? "You have already registered for this semester."
         : error === "credit-limit"
@@ -256,6 +280,13 @@ export function TimetableChooser({ choices, courses, session, error }: Props) {
                     style={{ top: `${row * 32}px` }}
                   />
                 ))}
+                {!current.some((item) => parts(item.schedule)?.day === day) && (
+                  <div className="bg-soft absolute inset-0 flex items-center justify-center">
+                    <span className="text-caption text-muted -rotate-90 font-bold whitespace-nowrap">
+                      Free day
+                    </span>
+                  </div>
+                )}
                 {current
                   .filter((item) => parts(item.schedule)?.day === day)
                   .map((item) => {
@@ -312,28 +343,31 @@ export function TimetableChooser({ choices, courses, session, error }: Props) {
             Seats are confirmed when you register
           </p>
         </div>
-        <form action={registerCoursesAction}>
-          <input
-            type="hidden"
-            name="courses"
-            value={courses.map((course) => course.courseId).join(",")}
-          />
-          {current.map((item) => (
-            <input
-              key={item.sectionId}
-              type="hidden"
-              name="sectionIds"
-              value={item.sectionId}
-            />
-          ))}
-          <button
-            type="submit"
-            disabled={full}
-            className="rounded-button bg-blue text-caption disabled:bg-rule h-11 px-5 font-bold text-white"
+        {registered ? (
+          <Link
+            href="/home"
+            className="rounded-button bg-blue text-caption flex h-11 items-center px-5 font-bold text-white"
           >
-            Register
-          </button>
-        </form>
+            Done
+          </Link>
+        ) : (
+          <form action={registerCoursesAction}>
+            <input
+              type="hidden"
+              name="courses"
+              value={courses.map((course) => course.courseId).join(",")}
+            />
+            {current.map((item) => (
+              <input
+                key={item.sectionId}
+                type="hidden"
+                name="sectionIds"
+                value={item.sectionId}
+              />
+            ))}
+            <RegisterButton disabled={full} />
+          </form>
+        )}
       </footer>
     </div>
   );

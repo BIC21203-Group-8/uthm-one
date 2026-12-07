@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SegmentedLinks } from "./SegmentedLinks";
 
 // Grey bar of options where one is picked: "All · Courses · University" (screen 04),
 // "To do · Submitted · Graded" (20), "Car · Motorcycle" (34).
@@ -37,43 +37,40 @@ export function SegmentedControl({
   value,
   name,
 }: SegmentedControlProps) {
+  const label = (o: Option) =>
+    o.count === undefined ? o.label : `${o.label} · ${o.count}`;
+
   return (
     <div className="rounded-field bg-soft flex gap-1 p-1">
-      {options.map((o) => {
-        const label =
-          o.count === undefined ? o.label : `${o.label} · ${o.count}`;
-
-        if (name) {
-          return (
-            <label
-              key={o.value}
-              className={`${base} cursor-pointer ${notPicked} has-checked:text-ink has-checked:bg-white has-checked:shadow-sm`}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={o.value}
-                defaultChecked={o.value === value}
-                className="sr-only"
-              />
-              {label}
-            </label>
-          );
-        }
-
-        return (
-          <Link
+      {name ? (
+        options.map((o) => (
+          <label
             key={o.value}
-            href={o.href ?? "?"}
-            replace
-            scroll={false}
-            aria-current={o.value === value ? "page" : undefined}
-            className={`${base} ${o.value === value ? picked : notPicked}`}
+            className={`${base} cursor-pointer ${notPicked} has-checked:text-ink has-checked:bg-white has-checked:shadow-sm`}
           >
-            {label}
-          </Link>
-        );
-      })}
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              defaultChecked={o.value === value}
+              className="sr-only"
+            />
+            {label(o)}
+          </label>
+        ))
+      ) : (
+        <SegmentedLinks
+          options={options.map((o) => ({
+            value: o.value,
+            label: label(o),
+            href: o.href ?? "?",
+          }))}
+          value={value}
+          className={base}
+          picked={picked}
+          notPicked={notPicked}
+        />
+      )}
     </div>
   );
 }

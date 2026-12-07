@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import type { CourseTabPageProps } from "~/shared/course-tabs";
 import { getCourseQuizzes, QUIZ_ATTEMPTS, type QuizRow } from "~/shared/data";
-import { formatDateTime } from "~/shared/dates";
+import { formatDate, formatDateTime } from "~/shared/dates";
 import { Tag, TintCard } from "~/shared/ui";
 
 export default async function QuizzesTab({ params }: CourseTabPageProps) {
@@ -31,8 +31,8 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
             </p>
             <p className="text-body font-bold">{q.title}</p>
             <p className="text-caption text-muted">
-              {q.totalMarks} marks · {q.durationMin} minutes · {QUIZ_ATTEMPTS}{" "}
-              attempt
+              {q.questionCount} questions · {q.durationMin} minutes ·{" "}
+              {QUIZ_ATTEMPTS} attempt
               {q.weight != null && ` · ${q.weight}%`}
             </p>
           </div>
@@ -40,7 +40,7 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
             href={`/quizzes/${q.id}`}
             className="rounded-button bg-blue text-caption shrink-0 px-5 py-2 font-bold text-white"
           >
-            Start
+            {q.attempt === "in_progress" ? "Continue" : "Start"}
           </Link>
         </TintCard>
       ))}
@@ -74,28 +74,32 @@ function Group({
             {kind === "upcoming" && q.weight != null && (
               <Tag colour="grey">{q.weight}%</Tag>
             )}
-            {kind === "completed" && q.score != null && (
+            {kind === "completed" && q.score != null ? (
               <Tag colour="green">
                 {q.score} / {q.totalMarks}
               </Tag>
-            )}
+            ) : kind === "completed" && q.attempt === "submitted" ? (
+              <Tag colour="green">Submitted</Tag>
+            ) : null}
           </div>
           <p className="text-caption text-muted flex items-center gap-1">
             <IconClipboardText className="size-4" />
             {kind === "upcoming"
               ? `Opens ${formatDateTime(q.opensAt)}`
-              : `Closed ${formatDateTime(q.closesAt)}`}
+              : q.takenAt
+                ? `Taken ${formatDate(q.takenAt)}`
+                : `Closed ${formatDateTime(q.closesAt)}`}
           </p>
           {kind === "upcoming" ? (
             <p className="text-caption text-muted flex items-center gap-1">
               <IconStopwatch className="size-4" />
-              {q.durationMin} min · {q.totalMarks} marks
+              {q.durationMin} min · {q.questionCount} questions
             </p>
           ) : (
             <p className="text-caption text-muted">
               {q.classAverage != null
                 ? `Class average ${q.classAverage}`
-                : `${q.totalMarks} marks`}
+                : `${q.questionCount} questions`}
             </p>
           )}
         </div>

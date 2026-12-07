@@ -23,7 +23,7 @@ export default async function RegistrationDonePage() {
     : "/registration";
 
   return (
-    <div className="fixed inset-0 z-40 mx-auto flex max-w-[430px] flex-col overflow-y-auto bg-white px-4 pt-3">
+    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
       <header className="mb-5 flex items-center gap-3">
         <Link
           href="/home"
