@@ -45,6 +45,19 @@
   --radius-tag: 5px;
 }
 
+/* Space the app shell puts around a page (see AppShell), so a full-height page can fill exactly the screen
+   without making the whole area scroll. --page-chrome also counts the room under the page (bottom nav). */
+:root {
+  --page-top: 0.75rem;
+  --page-chrome: 6.75rem;
+}
+@media (min-width: 64rem) {
+  :root {
+    --page-top: 2rem;
+    --page-chrome: 4.5rem;
+  }
+}
+
 html,
 body {
   overflow-x: hidden; /* no horizontal white sliver on mobile */
