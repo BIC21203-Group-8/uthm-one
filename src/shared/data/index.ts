@@ -7,3 +7,6 @@ export * from "./overview";
 export * from "./attendance";
 export * from "./registration";
 export * from "./quizzes";
+export * from "./attempts";
+export * from "./campus";
+export * from "./activities";

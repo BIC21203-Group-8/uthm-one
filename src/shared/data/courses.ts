@@ -1,17 +1,24 @@
+import { cache } from "react";
+
 import { db } from "~/server/db";
 import type { MyCourse } from "~/shared/types";
+import { REGISTRATION_SESSION } from "./registration";
 import { getCurrentStudent } from "./student";
 
-// The student's courses this semester.
-export async function getMyCourses(): Promise<MyCourse[]> {
+// The student's courses this semester. Cached per page load: the course layout and its tab both ask.
+export const getMyCourses = cache(async (): Promise<MyCourse[]> => {
   const student = await getCurrentStudent();
   const enrollments = await db.enrollment.findMany({
-    where: { studentId: student.id, grade: null }, // no grade yet = this semester
+    where: {
+      studentId: student.id,
+      grade: null, // no grade yet = this semester
+      session: { not: REGISTRATION_SESSION }, // courses just registered for next semester come later
+    },
     include: { section: { include: { course: true } } },
   });
 
   return enrollments.map((e) => ({ ...e.section.course, section: e.section }));
-}
+});
 
 // One of the student's courses this semester, e.g. getCourse("BIC21203"). Null if not enrolled.
 export async function getCourse(code: string): Promise<MyCourse | null> {
@@ -21,8 +28,10 @@ export async function getCourse(code: string): Promise<MyCourse | null> {
 
 // Courses list (screen 06): each course with its attendance and what's new.
 export async function getMyCourseList() {
-  const student = await getCurrentStudent();
-  const courses = await getMyCourses();
+  const [student, courses] = await Promise.all([
+    getCurrentStudent(),
+    getMyCourses(),
+  ]);
 
   const now = new Date();
   const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
@@ -39,6 +48,9 @@ export async function getMyCourseList() {
             courseId: course.id,
             opensAt: { lte: now },
             closesAt: { gt: now },
+            attempts: {
+              none: { studentId: student.id, submittedAt: { not: null } },
+            }, // already submitted
           },
         }),
         db.post.count({ where: { courseId: course.id, createdAt: recent } }),

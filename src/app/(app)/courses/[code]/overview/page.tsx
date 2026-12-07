@@ -10,8 +10,10 @@ import { Avatar, EmptyState, Tag, TintCard } from "~/shared/ui";
 
 export default async function OverviewTab({ params }: CourseTabPageProps) {
   const { code } = await params;
-  const overview = await getCourseOverview(code);
-  const enrollment = await getMyEnrollment(code);
+  const [overview, enrollment] = await Promise.all([
+    getCourseOverview(code),
+    getMyEnrollment(code),
+  ]);
   if (!overview || !enrollment) notFound();
 
   const { course, quiz, attendancePercent, post, activities } = overview;
@@ -48,7 +50,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
             </p>
             <h2 className="text-body font-extrabold">{quiz.title}</h2>
             <p className="text-caption text-muted">
-              {quiz.totalMarks} questions · {quiz.durationMin} minutes · 1
+              {quiz._count.questions} questions · {quiz.durationMin} minutes · 1
               attempt
             </p>
           </div>
@@ -56,7 +58,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
             href={`/quizzes/${quiz.id}`}
             className="rounded-button bg-blue text-meta flex h-12 items-center px-5 font-bold text-white"
           >
-            Start
+            {quiz.attempts.length > 0 ? "Continue" : "Start"}
           </Link>
         </TintCard>
       )}

@@ -1,4 +1,5 @@
 import { db } from "~/server/db";
+import { semesterWeek } from "~/shared/dates";
 import { getCurrentStudent } from "./student";
 import { getUnreadNotificationCount } from "./notifications";
 
@@ -24,7 +25,9 @@ function myNow() {
 
 // "Mon 2:00 PM, BK4" -> { day: 0, start: 840, venue: "BK4" }
 function parseSchedule(s: string) {
-  const m = /^([A-Za-z]{3})\w*\s+(\d{1,2}):(\d{2})\s*(AM|PM),?\s*(.*)$/i.exec(s);
+  const m = /^([A-Za-z]{3})\w*\s+(\d{1,2}):(\d{2})\s*(AM|PM),?\s*(.*)$/i.exec(
+    s,
+  );
   if (!m) return null;
   let hour = Number(m[2]) % 12;
   if (m[4]!.toUpperCase() === "PM") hour += 12;
@@ -42,6 +45,43 @@ function clock(totalMinutes: number) {
   return `${h12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 }
 
+// The photo header on Home: quick to load, so it shows before the rest of the page.
+export async function getHomeHero() {
+  const [student, unread] = await Promise.all([
+    getCurrentStudent(),
+    getUnreadNotificationCount(),
+  ]);
+  const now = new Date();
+  const hour =
+    Number(
+      new Intl.DateTimeFormat("en-GB", {
+        hour: "numeric",
+        hour12: false,
+        timeZone: MY,
+      }).format(now),
+    ) % 24;
+  const day = new Intl.DateTimeFormat("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    timeZone: MY,
+  }).format(now);
+  const week = semesterWeek(now);
+
+  return {
+    firstName: student.name.split(" ")[0] ?? student.name,
+    greeting:
+      hour < 12
+        ? "Good morning"
+        : hour < 18
+          ? "Good afternoon"
+          : "Good evening",
+    dateLabel: week ? `${day} · Week ${week.week} of ${week.of}` : day, // "Monday 30 Nov · Week 8 of 14"
+    unread,
+  };
+}
+
+// Everything under the photo header on Home.
 export async function getHome() {
   const student = await getCurrentStudent();
   const now = new Date();
@@ -51,15 +91,24 @@ export async function getHome() {
     },
   };
 
-  const [unread, enrollments, quiz, due] = await Promise.all([
-    getUnreadNotificationCount(),
+  const [enrollments, quizzes, due] = await Promise.all([
     db.enrollment.findMany({
       where: { studentId: student.id, grade: null },
       include: { section: { include: { course: true } } },
     }),
-    db.quiz.findFirst({
-      where: { ...mine, opensAt: { lte: now }, closesAt: { gte: now } },
-      include: { course: true },
+    db.quiz.findMany({
+      where: {
+        ...mine,
+        opensAt: { lte: now },
+        closesAt: { gte: now },
+        attempts: {
+          none: { studentId: student.id, submittedAt: { not: null } },
+        }, // already submitted: nothing to remind
+      },
+      include: {
+        course: true,
+        attempts: { where: { studentId: student.id }, select: { id: true } },
+      },
       orderBy: { closesAt: "asc" },
     }),
     db.activity.findMany({
@@ -113,27 +162,18 @@ export async function getHome() {
       })
     : [];
 
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: MY }).format(now),
-  ) % 24;
-
   return {
-    firstName: student.name.split(" ")[0] ?? student.name,
-    greeting: hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening",
-    dateLabel: new Intl.DateTimeFormat("en-GB", {
-      weekday: "long",
-      day: "numeric",
-      month: "short",
-      timeZone: MY,
-    }).format(now),
-    unread,
-    quiz: quiz
-      ? {
-          id: quiz.id,
-          title: quiz.title,
-          minutesLeft: Math.max(0, Math.round((quiz.closesAt.getTime() - now.getTime()) / 60000)),
-        }
-      : null,
+    // Every open quiz still to do, soonest to close first
+    quizzes: quizzes.map((quiz) => ({
+      id: quiz.id,
+      title: quiz.title,
+      courseCode: quiz.course.code,
+      started: quiz.attempts.length > 0, // in progress: the button says Continue
+      minutesLeft: Math.max(
+        0,
+        Math.round((quiz.closesAt.getTime() - now.getTime()) / 60000),
+      ),
+    })),
     klass: best,
     materials,
     due,

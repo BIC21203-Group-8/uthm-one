@@ -1,7 +1,7 @@
-import { PrismaClient } from "../generated/prisma";
+import { createPrismaClient } from "../src/server/prisma-client";
 import { seedRegistrationCatalog } from "./registration-catalog";
 
-const db = new PrismaClient();
+const db = createPrismaClient();
 try {
   await seedRegistrationCatalog(db);
   console.log("Registration catalogue seeded without clearing existing data.");

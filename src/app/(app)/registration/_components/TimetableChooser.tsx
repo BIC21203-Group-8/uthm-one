@@ -5,6 +5,7 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from "@tabler/icons-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { registerCoursesAction } from "../actions";
@@ -37,6 +38,7 @@ type Props = {
   courses: CourseOption[];
   session: string;
   error?: string;
+  registered?: boolean; // already registered: show the saved timetable, no Register button
 };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 const COLOURS = [
@@ -89,7 +91,13 @@ function stats(choice: TimetableCourse[]) {
   return { gaps, early, fridayFree };
 }
 
-export function TimetableChooser({ choices, courses, session, error }: Props) {
+export function TimetableChooser({
+  choices,
+  courses,
+  session,
+  error,
+  registered = false,
+}: Props) {
   const [preference, setPreference] = useState<Preference>("friday");
   const [index, setIndex] = useState(0);
   const ranked = useMemo(
@@ -124,15 +132,17 @@ export function TimetableChooser({ choices, courses, session, error }: Props) {
   const errorText =
     error === "seat-taken"
       ? "A selected section just filled. Pick another section or remove the course."
-      : error === "already-registered"
-        ? "You have already registered for this semester."
-        : error === "credit-limit"
-          ? "Your selection is over the semester credit limit."
-          : error === "co-curricular"
-            ? "Choose one co-curricular course to continue."
-            : error
-              ? "Registration could not be completed. Review your course choices."
-              : "";
+      : error === "closed"
+        ? "Registration for this semester has closed."
+        : error === "already-registered"
+          ? "You have already registered for this semester."
+          : error === "credit-limit"
+            ? "Your selection is over the semester credit limit."
+            : error === "co-curricular"
+              ? "Choose one co-curricular course to continue."
+              : error
+                ? "Registration could not be completed. Review your course choices."
+                : "";
 
   return (
     <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
@@ -312,28 +322,37 @@ export function TimetableChooser({ choices, courses, session, error }: Props) {
             Seats are confirmed when you register
           </p>
         </div>
-        <form action={registerCoursesAction}>
-          <input
-            type="hidden"
-            name="courses"
-            value={courses.map((course) => course.courseId).join(",")}
-          />
-          {current.map((item) => (
-            <input
-              key={item.sectionId}
-              type="hidden"
-              name="sectionIds"
-              value={item.sectionId}
-            />
-          ))}
-          <button
-            type="submit"
-            disabled={full}
-            className="rounded-button bg-blue text-caption disabled:bg-rule h-11 px-5 font-bold text-white"
+        {registered ? (
+          <Link
+            href="/home"
+            className="rounded-button bg-blue text-caption flex h-11 items-center px-5 font-bold text-white"
           >
-            Register
-          </button>
-        </form>
+            Done
+          </Link>
+        ) : (
+          <form action={registerCoursesAction}>
+            <input
+              type="hidden"
+              name="courses"
+              value={courses.map((course) => course.courseId).join(",")}
+            />
+            {current.map((item) => (
+              <input
+                key={item.sectionId}
+                type="hidden"
+                name="sectionIds"
+                value={item.sectionId}
+              />
+            ))}
+            <button
+              type="submit"
+              disabled={full}
+              className="rounded-button bg-blue text-caption disabled:bg-rule h-11 px-5 font-bold text-white"
+            >
+              Register
+            </button>
+          </form>
+        )}
       </footer>
     </div>
   );

@@ -444,6 +444,18 @@ npm run db:reset
 Say so in your pull request, because everyone has to run `npm run db:reset` after pulling your change.
 在 pull request 里写清楚，因为其他人拉取你的改动后也要跑 `npm run db:reset`。
 
+### The hosted app (Vercel + Turso) · 线上版本（Vercel + Turso）
+
+The live app runs on Vercel. Its database is on [Turso](https://turso.tech) (hosted SQLite), not your `prisma/db.sqlite`.
+线上 app 跑在 Vercel 上，数据库在 Turso（云端 SQLite），不是你的 `prisma/db.sqlite`。
+
+- Every push to `main` redeploys the live site. **Each deploy wipes the hosted database and fills it with `prisma/seed.ts` again**, so schema changes go live on their own and nothing typed into the live site is kept.
+  每次推送到 `main` 都会重新部署。**每次部署都会清空线上数据库并重新跑 `prisma/seed.ts`**，所以改了表会自动生效，但线上输入的数据不会保留。
+- Every other branch gets its own preview link (Vercel comments it on the pull request). Previews share a separate preview database, also wiped on each deploy.
+  其他分支都会有自己的预览链接（Vercel 会贴在 pull request 里）。预览共用另一个预览数据库，每次部署也会清空。
+- You never need Turso on your computer: leave `TURSO_*` out of your `.env`. The deploy runs `npm run vercel-build` (`scripts/vercel-build.mjs`).
+  你的电脑不需要 Turso，`.env` 里不要放 `TURSO_*`。部署时运行的是 `npm run vercel-build`。
+
 ---
 
 ## 9. Git workflow · Git 工作流程

@@ -11,8 +11,10 @@ import { nextClass } from "./_components/classTime";
 const LOW_ATTENDANCE = 80; // below this the percentage turns red
 
 export default async function CoursesPage() {
-  const list = await getMyCourseList();
-  const enrollments = await getMyEnrollments();
+  const [list, enrollments] = await Promise.all([
+    getMyCourseList(),
+    getMyEnrollments(),
+  ]);
 
   const courses = list
     .map((course) => ({

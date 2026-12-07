@@ -18,13 +18,17 @@
     "preview": "next build && next start",
     "setup": "node scripts/setup-env.mjs && prisma db push && prisma db seed",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "vercel-build": "node scripts/vercel-build.mjs"
   },
   "dependencies": {
+    "@libsql/client": "^0.8.1",
+    "@prisma/adapter-libsql": "^6.19.3",
     "@prisma/client": "^6.6.0",
     "@t3-oss/env-nextjs": "^0.12.0",
     "@tabler/icons-react": "^3.53.0",
     "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "bcryptjs": "^3.0.3",
     "next": "^15.2.3",
     "next-auth": "^5.0.0-beta.32",
@@ -60,8 +64,5 @@
     "prisma@6.19.3": true,
     "@prisma/engines@6.19.3": true,
     "esbuild@0.28.2": true
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
   }
 }

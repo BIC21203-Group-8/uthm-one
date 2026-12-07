@@ -191,70 +191,84 @@ export async function getTimetableChoices(courseIds: string[]) {
   return combinations.slice(0, 4);
 }
 
+class SeatTaken extends Error {}
+
 export async function registerForSession(sectionIds: string[]) {
   const student = await getCurrentStudent();
   const ids = Array.from(new Set(sectionIds));
   if (!ids.length || ids.length !== sectionIds.length)
     return { ok: false as const, reason: "invalid" };
 
-  return db.$transaction(async (tx) => {
-    const period = await tx.registrationPeriod.findUniqueOrThrow({
-      where: { session: REGISTRATION_SESSION },
-    });
-    const options = await tx.registrationOption.findMany({
-      where: { sectionId: { in: ids }, session: REGISTRATION_SESSION },
-      include: { section: { include: { course: true } } },
-    });
-    if (options.length !== ids.length)
-      return { ok: false as const, reason: "invalid" };
-    if (options.some((option) => option.seatsTaken >= option.capacity))
-      return { ok: false as const, reason: "seat-taken" };
-    const courseIds = options.map((option) => option.section.courseId);
-    if (new Set(courseIds).size !== courseIds.length)
-      return { ok: false as const, reason: "invalid" };
-    const requiredCore = await tx.registrationOption.findMany({
-      where: { session: REGISTRATION_SESSION, category: "core" },
-      select: { section: { select: { courseId: true } } },
-    });
-    const requiredCoreIds = new Set(
-      requiredCore.map((option) => option.section.courseId),
-    );
-    if (
-      Array.from(requiredCoreIds).some(
-        (courseId) => !courseIds.includes(courseId),
-      )
-    ) {
-      return { ok: false as const, reason: "invalid" };
-    }
-    const coCurricularCount = options.filter(
-      (option) => option.category === "co-curricular",
-    ).length;
-    if (coCurricularCount !== 1)
-      return { ok: false as const, reason: "co-curricular" };
-    if (
-      options.reduce((sum, option) => sum + option.section.course.credits, 0) >
-      period.maxCredits
-    ) {
-      return { ok: false as const, reason: "credit-limit" };
-    }
-    const existing = await tx.enrollment.count({
-      where: { studentId: student.id, session: REGISTRATION_SESSION },
-    });
-    if (existing) return { ok: false as const, reason: "already-registered" };
+  try {
+    return await db.$transaction(async (tx) => {
+      const period = await tx.registrationPeriod.findUniqueOrThrow({
+        where: { session: REGISTRATION_SESSION },
+      });
+      if (period.closesAt < new Date())
+        return { ok: false as const, reason: "closed" };
+      const options = await tx.registrationOption.findMany({
+        where: { sectionId: { in: ids }, session: REGISTRATION_SESSION },
+        include: { section: { include: { course: true } } },
+      });
+      if (options.length !== ids.length)
+        return { ok: false as const, reason: "invalid" };
+      if (options.some((option) => option.seatsTaken >= option.capacity))
+        return { ok: false as const, reason: "seat-taken" };
+      const courseIds = options.map((option) => option.section.courseId);
+      if (new Set(courseIds).size !== courseIds.length)
+        return { ok: false as const, reason: "invalid" };
+      const requiredCore = await tx.registrationOption.findMany({
+        where: { session: REGISTRATION_SESSION, category: "core" },
+        select: { section: { select: { courseId: true } } },
+      });
+      const requiredCoreIds = new Set(
+        requiredCore.map((option) => option.section.courseId),
+      );
+      if (
+        Array.from(requiredCoreIds).some(
+          (courseId) => !courseIds.includes(courseId),
+        )
+      ) {
+        return { ok: false as const, reason: "invalid" };
+      }
+      const coCurricularCount = options.filter(
+        (option) => option.category === "co-curricular",
+      ).length;
+      if (coCurricularCount !== 1)
+        return { ok: false as const, reason: "co-curricular" };
+      if (
+        options.reduce(
+          (sum, option) => sum + option.section.course.credits,
+          0,
+        ) > period.maxCredits
+      ) {
+        return { ok: false as const, reason: "credit-limit" };
+      }
+      const existing = await tx.enrollment.count({
+        where: { studentId: student.id, session: REGISTRATION_SESSION },
+      });
+      if (existing) return { ok: false as const, reason: "already-registered" };
 
-    for (const option of options) {
-      await tx.registrationOption.update({
-        where: { id: option.id },
-        data: { seatsTaken: { increment: 1 } },
-      });
-      await tx.enrollment.create({
-        data: {
-          studentId: student.id,
-          sectionId: option.sectionId,
-          session: REGISTRATION_SESSION,
-        },
-      });
-    }
-    return { ok: true as const };
-  });
+      for (const option of options) {
+        // Only takes the seat if one is still free, so two students can't both get the last one
+        const taken = await tx.registrationOption.updateMany({
+          where: { id: option.id, seatsTaken: { lt: option.capacity } },
+          data: { seatsTaken: { increment: 1 } },
+        });
+        if (taken.count === 0) throw new SeatTaken();
+        await tx.enrollment.create({
+          data: {
+            studentId: student.id,
+            sectionId: option.sectionId,
+            session: REGISTRATION_SESSION,
+          },
+        });
+      }
+      return { ok: true as const };
+    });
+  } catch (error) {
+    if (error instanceof SeatTaken)
+      return { ok: false as const, reason: "seat-taken" };
+    throw error;
+  }
 }

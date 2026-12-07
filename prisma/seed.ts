@@ -1,10 +1,11 @@
 // Fills the database with one demo student and their courses. Run with: npx prisma db seed
 // Numbers match the design PDF where it shows them. Dates are relative to today.
 import bcrypt from "bcryptjs";
-import { PrismaClient } from "../generated/prisma";
+import { createPrismaClient } from "../src/server/prisma-client";
+import { seedQuizQuestions } from "./quiz-questions";
 import { seedRegistrationCatalog } from "./registration-catalog";
 
-const db = new PrismaClient();
+const db = createPrismaClient();
 
 const DAY = 24 * 60 * 60 * 1000;
 const MALAYSIA = 8 * 60 * 60 * 1000; // UTC+8, no daylight saving
@@ -295,14 +296,57 @@ const STANDARD_ITEMS = [
   { category: "Project", title: "Final report", outOf: 6 },
 ];
 
+// What each course's sample quiz, assignment and group project are about, so the Activities list
+// (screen 20) doesn't show the same title once per course. Web Development uses the designs' own.
+const TOPICS: Record<
+  string,
+  { quiz: string; assignment: string; project: string }
+> = {
+  BIC21203: {
+    quiz: "Forms and validation",
+    assignment: "Lab 7 report",
+    project: "Project 2026",
+  },
+  BIC21303: {
+    quiz: "SQL joins",
+    assignment: "ER diagram",
+    project: "Library database",
+  },
+  BIC21404: {
+    quiz: "Unit testing",
+    assignment: "Test plan",
+    project: "Test automation suite",
+  },
+  BIE20203: {
+    quiz: "Linked lists",
+    assignment: "Sorting algorithms",
+    project: "Route planner",
+  },
+  UHB20102: {
+    quiz: "Citing sources",
+    assignment: "Essay draft",
+    project: "Group presentation",
+  },
+  BIC21102: {
+    quiz: "Usability heuristics",
+    assignment: "Heuristic evaluation",
+    project: "App prototype",
+  },
+  UQB20102: {
+    quiz: "Malaysian society",
+    assignment: "Reflection essay",
+    project: "Community study",
+  },
+};
+
 // Quizzes (screens 25 and 26). Quiz 3 is open today 2:00 to 3:30 PM, as in the designs.
-const QUIZ_3 = {
-  title: "Quiz 3: Forms and validation",
+const quiz3 = (code: string) => ({
+  title: `Quiz 3: ${TOPICS[code]?.quiz ?? "Review"}`,
   opensAt: fromNow(0, 14, 0),
   closesAt: fromNow(0, 15, 30),
   durationMin: 20,
   totalMarks: 15,
-};
+});
 
 function quizzesFor(code: string) {
   switch (code) {
@@ -323,7 +367,7 @@ function quizzesFor(code: string) {
           durationMin: 20,
           totalMarks: 15,
         },
-        QUIZ_3,
+        quiz3(code),
         {
           title: "Quiz 4: Fetch and APIs",
           opensAt: fromNow(7, 14, 0),
@@ -335,7 +379,7 @@ function quizzesFor(code: string) {
     // Open for a week from seeding, so the open state can be checked at any time of day
     case "BIC21102":
       return [
-        QUIZ_3,
+        quiz3(code),
         {
           title: "Practice quiz",
           opensAt: fromNow(-1, 8, 0),
@@ -348,7 +392,7 @@ function quizzesFor(code: string) {
     case "UQB20102":
       return [];
     default:
-      return [QUIZ_3];
+      return [quiz3(code)];
   }
 }
 
@@ -464,30 +508,68 @@ async function main() {
         },
         materials: {
           create: [
-            { title: "Course outline", kind: "pdf", url: "#", week: 1 },
-            { title: "Lecture 8 slides", kind: "slides", url: "#", week: 8 },
+            {
+              title: "Course outline",
+              kind: "pdf",
+              url: "#",
+              week: 1,
+              sizeBytes: 412_000,
+            },
+            {
+              title: "Lecture 8 slides",
+              kind: "slides",
+              url: "#",
+              week: 8,
+              sizeBytes: 2_400_000,
+            },
           ],
         },
+        // Web Development has the activities from the designs (screens 20 to 24); the other
+        // courses get a plain assignment and group project, so the lists don't repeat one title.
         activities: {
-          create: [
-            {
-              title: "Lab 7 report",
-              description:
-                "Build the event-driven to-do list from Lab 7 and write a two-page report on how you handled event delegation and form validation. Submit one PDF.",
-              kind: "lab",
-              outOf: 3,
-              dueAt: fromNow(i + 1),
-            },
-            {
-              title: "Project 2026",
-              description:
-                "Build a small web app in groups of four. One submission per group.",
-              kind: "project",
-              isGroup: true,
-              outOf: 10,
-              dueAt: fromNow(i + 22),
-            },
-          ],
+          create:
+            c.code === "BIC21203"
+              ? [
+                  {
+                    title: "Lab 7 report",
+                    description:
+                      "Build the event-driven to-do list from Lab 7 and write a two-page report on how you handled event delegation and form validation. Submit one PDF.",
+                    kind: "lab",
+                    outOf: 3,
+                    dueAt: fromNow(i + 1),
+                    briefName: "Lab 7 brief.pdf",
+                    briefUrl: "#",
+                    briefSizeBytes: 220_000,
+                  },
+                  {
+                    title: "Project 2026",
+                    description:
+                      "Build a small web app in groups of four. One submission per group.",
+                    kind: "project",
+                    isGroup: true,
+                    outOf: 10,
+                    dueAt: fromNow(i + 18),
+                    joinBy: fromNow(1, 17, 0),
+                  },
+                ]
+              : [
+                  {
+                    title: TOPICS[c.code]?.assignment ?? "Assignment 2",
+                    description: `Answer the questions in the ${c.name} assignment brief. Submit one PDF.`,
+                    kind: "assignment",
+                    outOf: 5,
+                    dueAt: fromNow(i + 1),
+                  },
+                  {
+                    title: TOPICS[c.code]?.project ?? "Group project",
+                    description:
+                      "Work in groups of four. One submission per group.",
+                    kind: "project",
+                    isGroup: true,
+                    outOf: 10,
+                    dueAt: fromNow(i + 22),
+                  },
+                ],
         },
         quizzes: { create: quizzesFor(c.code) },
       },
@@ -530,6 +612,8 @@ async function main() {
               create: {
                 studentId: ali.id,
                 fileUrl: "#",
+                fileName: `lab${title.replace(/\D/g, "")}_report_ali.pdf`,
+                sizeBytes: 1_200_000,
                 score,
                 submittedAt: fromNow(-daysAgo, 22, 14),
               },
@@ -549,6 +633,7 @@ async function main() {
           data: {
             activityId: project.id,
             name: `Group ${n + 1}`,
+            leaderId: ids[0], // Ali leads Group 4 (screen 24)
             members: { connect: ids.map((id) => ({ id })) },
           },
         });
@@ -558,7 +643,9 @@ async function main() {
               activityId: project.id,
               studentId: hakim,
               groupId: group.id,
-              fileUrl: "proposal_v2.pdf",
+              fileUrl: "#",
+              fileName: "proposal_v2.pdf",
+              sizeBytes: 840_000,
               submittedAt: fromNow(-4, 16, 20),
             },
           });
@@ -580,6 +667,7 @@ async function main() {
           groups: {
             create: {
               name: "Group 2",
+              leaderId: hakim,
               members: { connect: [{ id: ali.id }, { id: hakim }] },
             },
           },
@@ -591,7 +679,9 @@ async function main() {
           activityId: draft.id,
           studentId: hakim,
           groupId: draft.groups[0]!.id,
-          fileUrl: "draft_v1.docx",
+          fileUrl: "#",
+          fileName: "draft_v1.docx",
+          sizeBytes: 312_000,
         },
       });
     }
@@ -656,25 +746,62 @@ async function main() {
     });
   }
 
-  // Campus sample data (Chen Yan)
+  // Campus sample data (Chen Yan): screen 30. A badminton game going on right now, volleyball soon after.
+  // Courts open Monday to Thursday (src/shared/data/campus.ts), so the volleyball day skips Fri to Sun.
+  const thisHour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kuala_Lumpur",
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(new Date()),
+  );
+  await db.booking.create({
+    data: {
+      studentId: ali.id,
+      facility: "Badminton · Court 3",
+      startsAt: fromNow(0, thisHour, 0),
+      endsAt: fromNow(0, thisHour + 1, 0),
+      status: "approved",
+      createdAt: fromNow(-2, 20, 15),
+    },
+  });
+  let volleyballDay = 2;
+  while ([0, 5, 6].includes(fromNow(volleyballDay, 12, 0).getUTCDay()))
+    volleyballDay++;
   await db.booking.create({
     data: {
       studentId: ali.id,
       facility: "Volleyball · Court B",
-      startsAt: fromNow(2, 17, 0),
-      endsAt: fromNow(2, 18, 0),
+      startsAt: fromNow(volleyballDay, 17, 0),
+      endsAt: fromNow(volleyballDay, 18, 0),
       status: "approved",
+      createdAt: fromNow(-1, 9, 41),
     },
   });
+  // Screen 33: a sticker that has been checked and is ready to collect.
   await db.vehicleApplication.create({
     data: {
       studentId: ali.id,
       plateNo: "JTX 4821",
       model: "Honda City 1.5 V",
+      colour: "Platinum white",
+      owner: "Self",
+      roadTaxExpiry: fromNow(100, 0, 0),
       kind: "car",
       status: "approved",
+      licenceFile: "licence_ali.jpg · 820 KB",
+      roadTaxFile: "roadtax.pdf · 210 KB",
+      grantFile: "grant.pdf · 540 KB",
+      createdAt: fromNow(-5, 10, 12),
+      verifiedAt: fromNow(-3, 11, 30),
+      readyAt: fromNow(-2, 9, 0),
     },
   });
+
+  // Quiz questions (Huey Lym): the same 15 questions for every quiz
+  for (const quiz of await db.quiz.findMany()) {
+    await seedQuizQuestions(db, quiz.id);
+  }
 
   console.log(`Seeded ${ali.name} (${ali.matricNo} / password123).`);
 }

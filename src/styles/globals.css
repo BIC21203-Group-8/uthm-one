@@ -52,10 +52,42 @@ body {
 }
 
 body {
-  @apply bg-white font-sans text-body font-medium text-ink antialiased;
+  @apply text-body text-ink bg-white font-sans font-medium antialiased;
 }
 
 /* Icons come from Tabler (https://tabler.io/icons). The style guide wants a 1.8 stroke, not Tabler's 2. */
 .tabler-icon {
   stroke-width: 1.8;
+}
+
+/* Loading placeholders (RouteSkeleton): only the grey shapes pulse, so real titles stay still. */
+[data-skeleton] :is(.bg-rule, .bg-blue\/15, .skeleton-bone) {
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* The thin bar at the top while a tapped link loads (NavProgress). It creeps towards the end
+   and only finishes when the page arrives. Hidden for the first 150 ms, so fast loads don't flash. */
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+html[data-navigating] main {
+  opacity: 0.6;
+  transition: opacity 200ms 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-skeleton] :is(.bg-rule, .bg-blue\/15, .skeleton-bone) {
+    animation: none;
+  }
 }
