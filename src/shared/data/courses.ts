@@ -17,7 +17,13 @@ export const getMyCourses = cache(async (): Promise<MyCourse[]> => {
     include: { section: { include: { course: true } } },
   });
 
-  return enrollments.map((e) => ({ ...e.section.course, section: e.section }));
+  // A course can show up twice (e.g. a second section registered for it): list each course once.
+  const seen = new Set<string>();
+  return enrollments
+    .filter(
+      (e) => !seen.has(e.section.courseId) && seen.add(e.section.courseId),
+    )
+    .map((e) => ({ ...e.section.course, section: e.section }));
 });
 
 // One of the student's courses this semester, e.g. getCourse("BIC21203"). Null if not enrolled.

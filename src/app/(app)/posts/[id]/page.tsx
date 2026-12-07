@@ -47,22 +47,11 @@ export default async function PostPage({ params }: Props) {
             </p>
           ))}
           {post.attachmentName && (
-            <a
-              href={post.attachmentUrl ?? undefined}
-              className="rounded-card border-rule flex items-center gap-3 border p-3"
-            >
-              <FileIcon type={post.attachmentName} />
-              <span className="min-w-0 flex-1">
-                <span className="text-meta block truncate font-bold">
-                  {post.attachmentName.replace(/\.[^.]+$/, "")}
-                </span>
-                {post.attachmentSizeBytes && (
-                  <span className="text-caption text-muted block">
-                    {fileSize(post.attachmentSizeBytes)}
-                  </span>
-                )}
-              </span>
-            </a>
+            <Attachment
+              name={post.attachmentName}
+              url={post.attachmentUrl}
+              sizeBytes={post.attachmentSizeBytes}
+            />
           )}
         </div>
       </article>
@@ -95,5 +84,41 @@ export default async function PostPage({ params }: Props) {
 
       <ReplyForm postId={post.id} />
     </div>
+  );
+}
+
+// The file card under a post. It is a link only when the file has a real address ("#" is the sample data's stand-in).
+function Attachment({
+  name,
+  url,
+  sizeBytes,
+}: {
+  name: string;
+  url: string | null;
+  sizeBytes: number | null;
+}) {
+  const className =
+    "rounded-card border-rule flex items-center gap-3 border p-3";
+  const content = (
+    <>
+      <FileIcon type={name} />
+      <span className="min-w-0 flex-1">
+        <span className="text-meta block truncate font-bold">
+          {name.replace(/\.[^.]+$/, "")}
+        </span>
+        {sizeBytes && (
+          <span className="text-caption text-muted block">
+            {fileSize(sizeBytes)}
+          </span>
+        )}
+      </span>
+    </>
+  );
+  return url && url !== "#" ? (
+    <a href={url} className={className}>
+      {content}
+    </a>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }

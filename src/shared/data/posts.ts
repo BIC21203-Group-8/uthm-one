@@ -67,6 +67,15 @@ export async function getCoursePosts(code: string): Promise<FeedItem[] | null> {
   );
 }
 
+// Posts from the last 3 days: the badge on the Posts tab, same window as "new posts" on the Courses list.
+export async function countNewPosts(courseId: string): Promise<number> {
+  const now = new Date();
+  const threeDaysAgo = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+  return db.post.count({
+    where: { courseId, createdAt: { gte: threeDaysAgo, lte: now } },
+  });
+}
+
 // Only posts from courses the student is enrolled in.
 const inMyCourses = (studentId: string) => ({
   course: { sections: { some: { enrollments: { some: { studentId } } } } },

@@ -29,7 +29,11 @@ export default async function PostsTab({ params }: CourseTabPageProps) {
         item.type === "post" ? (
           <PostRow key={`post-${item.id}`} post={item} />
         ) : (
-          <MaterialRow key={`material-${item.id}`} material={item} />
+          <MaterialRow
+            key={`material-${item.id}`}
+            material={item}
+            code={code}
+          />
         ),
       )}
     </div>
@@ -65,9 +69,9 @@ function PostRow({ post }: { post: Post }) {
   );
 }
 
-function MaterialRow({ material }: { material: Material }) {
+function MaterialRow({ material, code }: { material: Material; code: string }) {
   return (
-    <div className="flex gap-3 py-4">
+    <Link href={`/courses/${code}/materials`} className="flex gap-3 py-4">
       <span className="bg-soft text-muted flex size-10 shrink-0 items-center justify-center rounded-full">
         <IconFolder className="size-5" />
       </span>
@@ -92,6 +96,6 @@ function MaterialRow({ material }: { material: Material }) {
           </div>
         </div>
       </div>
-    </div>
+    </Link>
   );
 }
