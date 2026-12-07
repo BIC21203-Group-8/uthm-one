@@ -503,7 +503,7 @@ async function main() {
             {
               author: c.lecturer,
               title: "Room change",
-              body: "Labs move to Makmal 3 from Week 9. Bring your laptop charger, the room has limited sockets.",
+              body: "Labs move to Makmal 3 from Week 9. Bring your laptop charger, the room has limited sockets.\n\nThe Week 9 lab is on form validation, so finish Lecture 8 before you come.",
               createdAt: i < 3 ? fromNow(-1, 13, 40) : fromNow(-10, 9, 0),
               attachmentName: "Makmal 3 floor plan.pdf",
               attachmentUrl: "#",
