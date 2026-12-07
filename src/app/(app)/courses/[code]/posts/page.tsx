@@ -24,7 +24,7 @@ export default async function PostsTab({ params }: CourseTabPageProps) {
   }
 
   return (
-    <div className="divide-rule divide-y">
+    <div className="divide-rule divide-y lg:max-w-3xl">
       {feed.map((item) =>
         item.type === "post" ? (
           <PostRow key={`post-${item.id}`} post={item} />

@@ -17,7 +17,7 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
     data.open.length + data.upcoming.length + data.completed.length === 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:max-w-3xl">
       {empty && <p className="text-meta text-muted">No quizzes yet.</p>}
 
       {data.open.map((q) => (

@@ -25,7 +25,8 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
   const wide =
     section === "home" ||
     section === "results" ||
-    (!id && ["courses", "campus", "activities"].includes(section ?? ""));
+    section === "courses" ||
+    (!id && ["campus", "activities", "me"].includes(section ?? ""));
   const body = <SkeletonBody inCourse={inCourse} />;
   return wide ? <div data-wide>{body}</div> : body;
 }
