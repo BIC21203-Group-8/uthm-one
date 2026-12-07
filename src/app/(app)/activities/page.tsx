@@ -96,7 +96,7 @@ export default async function ActivitiesPage({
           sections(shown).map(([title, items]) => (
             <section key={title} className="space-y-2.5">
               <h2 className="text-meta font-bold">{title}</h2>
-              <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+              <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
                 {items.map((a) => (
                   <ActivityCard key={a.id} item={a} />
                 ))}
@@ -104,7 +104,7 @@ export default async function ActivitiesPage({
             </section>
           ))
         ) : (
-          <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+          <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
             {shown.map((a) => (
               <ActivityCard key={a.id} item={a} />
             ))}

@@ -58,9 +58,9 @@ export default async function ResultsPage() {
       />
 
       {/* Desktop: the CGPA card stays on the left while the courses scroll on the right */}
-      <div className="space-y-5 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:space-y-0 lg:gap-x-8">
+      <div className="space-y-5 md:grid md:grid-cols-[20rem_minmax(0,1fr)] md:items-start md:space-y-0 md:gap-x-8">
         {/* CGPA card */}
-        <section className="rounded-card bg-blue p-4 text-white lg:sticky lg:top-20">
+        <section className="rounded-card bg-blue p-4 text-white md:sticky md:top-20">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-caption text-white/80">CGPA</p>

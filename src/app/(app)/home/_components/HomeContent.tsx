@@ -28,12 +28,12 @@ export async function HomeContent() {
 
   return (
     // Desktop: two columns, today on the left and materials and deadlines on the right.
-    <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:space-y-0 lg:gap-x-8">
+    <div className="space-y-5 md:grid md:grid-cols-2 md:items-start md:space-y-0 md:gap-x-8 md:gap-y-6">
       <div className="space-y-5">
         <OpenQuizzes quizzes={h.quizzes} />
 
         {h.klass && (
-          <div className="rounded-card bg-blue flex items-center justify-between gap-3 p-4 text-white">
+          <div className="rounded-card bg-blue flex items-center justify-between gap-3 p-4 text-white md:p-6">
             <div className="min-w-0">
               <p className="text-card-title font-extrabold">{h.klass.name}</p>
               <p className="text-meta text-white/85">
@@ -53,24 +53,25 @@ export async function HomeContent() {
             )}
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          {QUICK.map(({ label, href, Icon }) => (
-            <Link
-              key={label}
-              href={href}
-              className="bg-soft rounded-button text-caption flex items-center gap-1.5 px-1.5 py-2.5 font-bold"
-            >
-              <Icon className="size-4 shrink-0" />
-              <span className="whitespace-nowrap">{label}</span>
-            </Link>
-          ))}
-        </div>
       </div>
 
-      <div className="space-y-5">
+      {/* Phone: small chips. Tablet and desktop: four tiles across the top. */}
+      <div className="flex flex-wrap gap-2 md:order-first md:col-span-2 md:grid md:grid-cols-4 md:gap-3">
+        {QUICK.map(({ label, href, Icon }) => (
+          <Link
+            key={label}
+            href={href}
+            className="bg-soft rounded-button text-caption md:rounded-card md:text-meta md:hover:bg-blue-soft flex items-center gap-1.5 px-1.5 py-2.5 font-bold md:gap-3 md:px-4 md:py-3.5"
+          >
+            <Icon className="md:text-blue size-4 shrink-0 md:size-7" />
+            <span className="whitespace-nowrap">{label}</span>
+          </Link>
+        ))}
+      </div>
+
+      <div className="space-y-5 md:contents">
         {h.klass && h.materials.length > 0 && (
-          <section className="space-y-3">
+          <section className="md:rounded-card md:border-rule space-y-3 md:col-start-2 md:row-span-2 md:row-start-2 md:border md:p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-body font-bold">
                 {h.klass.state === "now"
@@ -110,7 +111,7 @@ export async function HomeContent() {
         )}
 
         {/* Always shown: "Assignments" is the way into the Activities list (screen 20). */}
-        <section className="space-y-3">
+        <section className="md:rounded-card md:border-rule space-y-3 md:col-start-1 md:border md:p-5">
           <div className="flex items-center justify-between">
             <h2 className="text-body font-bold">Due soon</h2>
             <Link href="/activities" className="text-meta text-blue font-bold">

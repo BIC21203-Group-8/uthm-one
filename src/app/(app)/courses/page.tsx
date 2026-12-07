@@ -69,12 +69,12 @@ export default async function CoursesPage() {
 
       {courses.length > 0 ? (
         // Desktop: each course is its own card, two to a row
-        <div className="divide-rule rounded-card border-rule divide-y overflow-hidden border bg-white lg:grid lg:grid-cols-2 lg:gap-3 lg:divide-y-0 lg:overflow-visible lg:border-0">
+        <div className="divide-rule rounded-card border-rule divide-y overflow-hidden border bg-white md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:overflow-visible md:border-0">
           {courses.map((course) => (
             <Link
               key={course.id}
               href={`/courses/${course.code}/overview`}
-              className="lg:rounded-card lg:border-rule flex items-center gap-3 px-4 py-3 lg:border"
+              className="md:rounded-card md:border-rule flex items-center gap-3 px-4 py-3 md:border"
             >
               <CourseBadge code={course.code} shortName={course.shortName} />
 

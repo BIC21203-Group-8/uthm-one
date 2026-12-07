@@ -29,18 +29,38 @@ const TABS = [
   { paths: ["/me"], label: "Me", icon: <IconUser /> },
 ];
 
-export function BottomNav() {
+// Phone and tablet: the tab bar along the bottom. Desktop: a blue sidebar with the logo, a Scan button,
+// the main pages and, at the bottom, the signed-in student (`account`, filled in by the server).
+export function BottomNav({ account }: { account?: React.ReactNode }) {
   const pathname = usePathname();
   // The tapped tab lights up at once, before its page has loaded.
   const [tapped, setTapped] = usePendingHref();
 
   return (
-    <nav className="border-rule fixed inset-x-0 bottom-0 z-30 border-t bg-white pb-3 lg:static lg:order-first lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-r lg:px-4 lg:py-6">
-      <div className="mb-6 hidden items-center gap-3 px-3 lg:flex">
-        <Image src="/icons/icon.svg" alt="" width={36} height={36} />
-        <span className="text-card-title font-extrabold">UTHM One</span>
-      </div>
-      <div className="mx-auto flex w-full max-w-2xl items-end lg:max-w-none lg:flex-col lg:items-stretch lg:gap-1">
+    <nav className="border-rule lg:bg-blue fixed inset-x-0 bottom-0 z-30 border-t bg-white pb-3 lg:static lg:order-first lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-t-0 lg:px-4 lg:py-6 lg:pb-5">
+      <Link
+        href="/home"
+        aria-label="UTHM One home"
+        className="mb-7 hidden justify-center lg:flex"
+      >
+        <Image
+          src="/images/uthm-one-logo-white.png"
+          alt="UTHM One"
+          width={491}
+          height={111}
+          className="h-auto w-40"
+        />
+      </Link>
+
+      <Link
+        href="/scan"
+        className="rounded-button text-blue text-meta mb-6 hidden h-11 items-center justify-center gap-2 bg-white font-bold lg:flex"
+      >
+        <ScanIcon className="size-5" />
+        Scan attendance
+      </Link>
+
+      <div className="mx-auto flex w-full items-end lg:max-w-none lg:flex-col lg:items-stretch lg:gap-1">
         {TABS.map(({ paths, label, icon }) => {
           const href = paths[0]!;
           const active = tapped
@@ -54,10 +74,10 @@ export function BottomNav() {
               // Load the main tabs fully in the background, so switching between them is instant.
               prefetch={scan ? undefined : true}
               onClick={() => setTapped(href)}
-              className={`text-caption lg:rounded-button lg:text-body flex flex-1 flex-col items-center gap-0.5 lg:flex-none lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 ${scan ? "" : "pt-2 lg:pt-2.5"} ${active ? "text-blue lg:bg-blue-soft font-bold" : "text-muted"}`}
+              className={`text-caption lg:rounded-button lg:text-meta flex flex-1 flex-col items-center gap-0.5 lg:flex-none lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 ${scan || href === "/me" ? "lg:hidden" : ""} ${scan ? "" : "pt-2 lg:pt-2.5"} ${active ? "text-blue font-bold lg:bg-white/15 lg:text-white" : "text-muted lg:text-white/75 lg:hover:bg-white/10"}`}
             >
               {scan ? (
-                <span className="bg-blue -mt-5 flex size-13 items-center justify-center rounded-full text-white shadow-md ring-4 ring-white lg:mt-0 lg:size-6 lg:shadow-none lg:ring-0 lg:[&_svg]:size-4">
+                <span className="bg-blue -mt-5 flex size-13 items-center justify-center rounded-full text-white shadow-md ring-4 ring-white">
                   {icon}
                 </span>
               ) : (
@@ -68,6 +88,8 @@ export function BottomNav() {
           );
         })}
       </div>
+
+      <div className="mt-auto hidden pt-6 lg:block">{account}</div>
     </nav>
   );
 }
