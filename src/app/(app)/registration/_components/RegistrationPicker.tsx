@@ -1,6 +1,6 @@
 "use client";
 
-import { IconCheck } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -27,7 +27,15 @@ type Props = {
   session: string;
   closesAt: string;
   maxCredits: number;
+  seatErrors?: SeatError[];
 };
+
+function scrollToError(node: HTMLElement | null) {
+  node?.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+// A section the student picked filled up before they submitted (screen 17b).
+export type SeatError = { courseId: string; lead: string; detail: string };
 
 // Recommended for BIW Year 2 Sem 1. Co-curricular is left for the student to pick.
 const DEFAULT_SELECTED = [
@@ -51,6 +59,7 @@ export function RegistrationPicker({
   session,
   closesAt,
   maxCredits,
+  seatErrors = [],
 }: Props) {
   const router = useRouter();
   const initial = selectedCourseIds.length
@@ -60,6 +69,8 @@ export function RegistrationPicker({
         .map((course) => course.courseId);
   const [selected, setSelected] = useState<string[]>(initial);
   const [error, setError] = useState("");
+  // Seat errors go away once the student changes their selection.
+  const [seatDismissed, setSeatDismissed] = useState(false);
   const credits = useMemo(
     () =>
       courses
@@ -68,6 +79,7 @@ export function RegistrationPicker({
     [courses, selected],
   );
 
+  const firstSeatCourse = seatErrors[0]?.courseId;
   function toggle(course: Course) {
     const isSelected = selected.includes(course.courseId);
     if (isSelected && course.category === "core") return;
@@ -84,6 +96,7 @@ export function RegistrationPicker({
       ]);
     } else setSelected([...selected, course.courseId]);
     setError("");
+    setSeatDismissed(true);
   }
 
   return (
@@ -133,40 +146,65 @@ export function RegistrationPicker({
                   );
                   const full = available === 0;
                   return (
-                    <button
-                      key={course.courseId}
-                      type="button"
-                      disabled={full && !chosen}
-                      onClick={() => toggle(course)}
-                      className="flex min-h-[66px] w-full items-center gap-3 py-1.5 text-left disabled:opacity-50"
-                    >
-                      <span
-                        className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] ${chosen ? "bg-blue text-white" : "border-rule border bg-white text-transparent"}`}
+                    <div key={course.courseId}>
+                      <button
+                        type="button"
+                        disabled={full && !chosen}
+                        onClick={() => toggle(course)}
+                        className="flex min-h-[66px] w-full items-center gap-3 py-1.5 text-left disabled:opacity-50"
                       >
-                        <IconCheck className="size-3.5" stroke={3} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="text-caption block truncate font-bold">
-                          {course.name}
-                        </span>
-                        <span className="text-caption text-muted block">
-                          {course.code} · {course.sections.length}{" "}
-                          {course.sections.length === 1
-                            ? "section"
-                            : "sections"}
-                        </span>
                         <span
-                          className={`block text-[11px] font-bold ${full ? "text-red" : available < 10 ? "text-amber" : "text-green"}`}
+                          className={`flex size-[18px] shrink-0 items-center justify-center rounded-[5px] ${chosen ? "bg-blue text-white" : "border-rule border bg-white text-transparent"}`}
                         >
-                          {full
-                            ? `Full · ${capacity} of ${capacity}`
-                            : `${available} of ${capacity} seats left`}
+                          <IconCheck className="size-3.5" stroke={3} />
                         </span>
-                      </span>
-                      <span className="text-caption shrink-0 font-bold">
-                        {course.credits} cr
-                      </span>
-                    </button>
+                        <span className="min-w-0 flex-1">
+                          <span className="text-caption block truncate font-bold">
+                            {course.name}
+                          </span>
+                          <span className="text-caption text-muted block">
+                            {course.code} · {course.sections.length}{" "}
+                            {course.sections.length === 1
+                              ? "section"
+                              : "sections"}
+                          </span>
+                          <span
+                            className={`block text-[11px] font-bold ${full ? "text-red" : available < 10 ? "text-amber" : "text-green"}`}
+                          >
+                            {full
+                              ? `Full · ${capacity} of ${capacity}`
+                              : `${available} of ${capacity} seats left`}
+                          </span>
+                        </span>
+                        <span className="text-caption shrink-0 font-bold">
+                          {course.credits} cr
+                        </span>
+                      </button>
+                      {!seatDismissed &&
+                        seatErrors
+                          .filter((item) => item.courseId === course.courseId)
+                          .map((item, index) => (
+                            <p
+                              key={item.lead}
+                              ref={
+                                index === 0 &&
+                                course.courseId === firstSeatCourse
+                                  ? scrollToError
+                                  : undefined
+                              }
+                              role="alert"
+                              className="rounded-card bg-red-soft text-caption text-red mb-3 flex gap-2 p-3"
+                            >
+                              <IconAlertTriangle className="size-5 shrink-0" />
+                              <span>
+                                <strong className="font-bold">
+                                  {item.lead}
+                                </strong>{" "}
+                                {item.detail}
+                              </span>
+                            </p>
+                          ))}
+                    </div>
                   );
                 })}
               </div>

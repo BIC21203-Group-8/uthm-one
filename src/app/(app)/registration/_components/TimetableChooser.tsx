@@ -146,19 +146,17 @@ export function TimetableChooser({
   const summary = stats(current);
   const full = !ranked.length;
   const errorText =
-    error === "seat-taken"
-      ? "A selected section just filled. Pick another section or remove the course."
-      : error === "closed"
-        ? "Registration for this semester has closed."
-        : error === "already-registered"
-          ? "You have already registered for this semester."
-          : error === "credit-limit"
-            ? "Your selection is over the semester credit limit."
-            : error === "co-curricular"
-              ? "Choose one co-curricular course to continue."
-              : error
-                ? "Registration could not be completed. Review your course choices."
-                : "";
+    error === "closed"
+      ? "Registration for this semester has closed."
+      : error === "already-registered"
+        ? "You have already registered for this semester."
+        : error === "credit-limit"
+          ? "Your selection is over the semester credit limit."
+          : error === "co-curricular"
+            ? "Choose one co-curricular course to continue."
+            : error
+              ? "Registration could not be completed. Review your course choices."
+              : "";
 
   return (
     <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
