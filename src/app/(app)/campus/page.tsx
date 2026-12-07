@@ -51,7 +51,7 @@ export default async function CampusPage({ searchParams }: Props) {
       <PageHeader title="Campus" />
 
       {/* Desktop: bookings and sticker on the left, courts on the right */}
-      <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:space-y-0 lg:gap-x-8 lg:gap-y-5">
+      <div className="space-y-5 md:grid md:grid-cols-2 md:items-start md:space-y-0 md:gap-x-8 md:gap-y-5">
         <section>
           <SectionTitle title="Your bookings">
             <Link
@@ -96,13 +96,13 @@ export default async function CampusPage({ searchParams }: Props) {
           )}
         </section>
 
-        <section className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <section className="md:col-start-2 md:row-span-2 md:row-start-1">
           <SectionTitle title="Book a court">
             <Link href="/campus/booking" className={linkClass}>
               All {SPORTS.length} sports
             </Link>
           </SectionTitle>
-          <ul className="grid grid-cols-3 gap-2 lg:grid-cols-2">
+          <ul className="grid grid-cols-3 gap-2 md:grid-cols-2">
             {FEATURED_SPORTS.map((s) => (
               <li key={s.slug}>
                 <Link
