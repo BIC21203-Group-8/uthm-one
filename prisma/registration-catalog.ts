@@ -1,120 +1,186 @@
 import type { PrismaClient } from "../generated/prisma";
+import timetable from "./uthm-timetable.json";
 
 export const REGISTRATION_SESSION = "Sem 2 · 2026/2027";
 
-// Sample course offerings and seat counts transcribed from design screens 17–18.
-const COURSES = [
+// Real FSKTM class times and lecturers from timetable.uthm.edu.my (saved in uthm-timetable.json,
+// refresh it with `node scripts/fetch-uthm-timetable.mjs`). The timetable site doesn't publish
+// seat numbers, so the seats are made up, and the co-curricular courses (not on that site) are too.
+type Offering = {
+  code: string;
+  shortName: string;
+  category: "core" | "elective" | "co-curricular";
+  seatsPerSection: number;
+  taken: number; // seats already taken in each section
+};
+const REAL: Offering[] = [
   {
-    code: "BIC21504",
-    shortName: "MAD",
-    name: "Mobile Application Development",
-    credits: 4,
-    category: "core",
-    capacity: 160,
-    remaining: 23,
-    schedules: [
-      "Mon 9:00 AM, BK4",
-      "Mon 2:00 PM, Makmal 3",
-      "Tue 2:00 PM, Makmal 3",
-      "Thu 2:00 PM, Makmal 2",
-    ],
-  },
-  {
-    code: "BIC21603",
-    shortName: "HCI",
-    name: "Human–Computer Interaction",
-    credits: 3,
-    category: "core",
-    capacity: 120,
-    remaining: 41,
-    schedules: ["Tue 10:00 AM, BK2", "Wed 10:00 AM, BKT1", "Wed 2:00 PM, BK1"],
-  },
-  {
-    code: "BIC21703",
+    code: "BIC20803",
     shortName: "OS",
-    name: "Operating Systems",
-    credits: 3,
     category: "core",
-    capacity: 200,
-    remaining: 57,
-    schedules: [
-      "Tue 11:00 AM, DK3",
-      "Thu 9:00 AM, DK3",
-      "Wed 2:00 PM, DK3",
-      "Mon 11:00 AM, DK3",
-      "Fri 10:00 AM, DK3",
-    ],
+    seatsPerSection: 40,
+    taken: 31,
   },
   {
-    code: "BIE21303",
-    shortName: "P&S",
-    name: "Probability and Statistics",
-    credits: 3,
+    code: "BIC22003",
+    shortName: "HCI",
     category: "core",
-    capacity: 240,
-    remaining: 12,
-    schedules: [
-      "Thu 11:00 AM, DK5",
-      "Mon 10:00 AM, DK5",
-      "Tue 9:00 AM, DK5",
-      "Wed 11:00 AM, DK5",
-      "Fri 9:00 AM, DK5",
-      "Fri 2:00 PM, DK5",
-    ],
+    seatsPerSection: 40,
+    taken: 22,
   },
   {
-    code: "BIC22103",
-    shortName: "CC",
-    name: "Cloud Computing",
-    credits: 3,
+    code: "BIC32203",
+    shortName: "MAD",
+    category: "core",
+    seatsPerSection: 60,
+    taken: 41,
+  },
+  {
+    code: "BIE20303",
+    shortName: "AK",
+    category: "core",
+    seatsPerSection: 60,
+    taken: 37,
+  },
+  {
+    code: "BIE30803",
+    shortName: "ST",
     category: "elective",
-    capacity: 80,
-    remaining: 4,
-    schedules: ["Mon 9:00 AM, DK2", "Thu 2:00 PM, DK2"],
+    seatsPerSection: 40,
+    taken: 36,
   },
   {
-    code: "BIC22203",
+    code: "BIE33103",
+    shortName: "NET",
+    category: "elective",
+    seatsPerSection: 40,
+    taken: 24,
+  },
+  {
+    code: "BIM33103",
     shortName: "GD",
-    name: "Game Development",
-    credits: 3,
     category: "elective",
-    capacity: 40,
-    remaining: 0,
-    schedules: ["Thu 2:00 PM, Makmal 2"],
-  },
+    seatsPerSection: 40,
+    taken: 40,
+  }, // full
+];
+const COCURRICULAR = [
   {
     code: "UQS10101",
     shortName: "BAD",
     name: "Badminton",
-    credits: 1,
-    category: "co-curricular",
-    capacity: 60,
-    remaining: 9,
+    seatsPerSection: 30,
+    taken: 21,
     schedules: ["Wed 4:00 PM, Dewan", "Fri 10:00 AM, Dewan"],
   },
   {
     code: "UQK10201",
     shortName: "SG",
     name: "Silat Gayong",
-    credits: 1,
-    category: "co-curricular",
-    capacity: 40,
-    remaining: 18,
+    seatsPerSection: 40,
+    taken: 22,
     schedules: ["Tue 4:00 PM, Dewan"],
   },
 ];
 
+const small = new Set(["bin", "binti", "a", "al"]);
+
+// "AHMAD TAJUDIN BIN BAHARIN" -> "Ahmad Tajudin bin Baharin"
+function properName(name: string) {
+  return name
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => (small.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
+}
+const titleCase = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(
+      /(^|[\s(/-])([a-z])/g,
+      (_, a: string, b: string) => a + b.toUpperCase(),
+    );
+function clock(hour: number) {
+  const h = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h}:00 ${hour < 12 ? "AM" : "PM"}`;
+}
+
+type Section = {
+  number: number;
+  lecturer: string;
+  schedule: string;
+  room: string;
+};
+type Course = {
+  code: string;
+  shortName: string;
+  name: string;
+  credits: number;
+  category: string;
+  seatsPerSection: number;
+  taken: number;
+  sections: Section[];
+};
+
+function catalog(): Course[] {
+  const real = REAL.flatMap((offering) => {
+    const found = timetable.courses.find((c) => c.code === offering.code);
+    if (!found) return [];
+    const sections = found.sections.map((s) => {
+      const lecture = s.slots.find((t) => t.type === "K") ?? s.slots[0]!;
+      return {
+        number: s.number,
+        lecturer: properName(s.lecturer),
+        schedule: `${lecture.day} ${clock(lecture.start)}, ${lecture.venue}`,
+        room: lecture.venue,
+      };
+    });
+    return [
+      {
+        ...offering,
+        name: titleCase(found.name),
+        credits: Number(offering.code.slice(-1)), // BIC20803 is a 3-credit course
+        sections,
+      },
+    ];
+  });
+  const other = COCURRICULAR.map((c) => ({
+    code: c.code,
+    shortName: c.shortName,
+    name: c.name,
+    credits: 1,
+    category: "co-curricular",
+    seatsPerSection: c.seatsPerSection,
+    taken: c.taken,
+    sections: c.schedules.map((schedule, i) => ({
+      number: i + 1,
+      lecturer: "Unit Kokurikulum",
+      schedule,
+      room: schedule.split(", ")[1] ?? "-",
+    })),
+  }));
+  return [...real, ...other];
+}
+
 export async function seedRegistrationCatalog(db: PrismaClient) {
+  // Registration is always open: it closes two weeks from whenever the database is seeded, at 5 PM Malaysia time.
+  const closes = new Date(Date.now() + 8 * 3_600_000 + 14 * 86_400_000);
+  const closesAt = new Date(
+    Date.UTC(
+      closes.getUTCFullYear(),
+      closes.getUTCMonth(),
+      closes.getUTCDate(),
+      9,
+      0,
+    ),
+  );
   await db.registrationPeriod.upsert({
     where: { session: REGISTRATION_SESSION },
-    create: {
-      session: REGISTRATION_SESSION,
-      closesAt: new Date("2027-01-15T17:00:00+08:00"),
-      maxCredits: 20,
-    },
-    update: {},
+    create: { session: REGISTRATION_SESSION, closesAt, maxCredits: 20 },
+    update: { closesAt },
   });
-  for (const offering of COURSES) {
+
+  for (const offering of catalog()) {
     let course = await db.course.findUnique({
       where: { code: offering.code },
       include: { sections: true },
@@ -127,43 +193,34 @@ export async function seedRegistrationCatalog(db: PrismaClient) {
           name: offering.name,
           credits: offering.credits,
           sections: {
-            create: offering.schedules.map((schedule, index) => ({
-              number: index + 1,
-              lecturerName: "-",
-              lecturerEmail: "-",
-              lecturerRoom: schedule.split(", ")[1] ?? "-",
-              schedule,
+            create: offering.sections.map((s) => ({
+              number: s.number,
+              lecturerName: s.lecturer,
+              lecturerEmail: `${offering.code.toLowerCase()}@uthm.edu.my`,
+              lecturerRoom: s.room,
+              schedule: s.schedule,
             })),
           },
         },
         include: { sections: true },
       });
     }
-    const seatsFilled = offering.capacity - offering.remaining;
-    for (const [index, section] of course.sections.entries()) {
-      const existing = await db.registrationOption.findUnique({
+    for (const section of course.sections) {
+      await db.registrationOption.upsert({
         where: {
           sectionId_session: {
             sectionId: section.id,
             session: REGISTRATION_SESSION,
           },
         },
-      });
-      if (existing) continue;
-      const capacity =
-        Math.floor(offering.capacity / offering.schedules.length) +
-        (index < offering.capacity % offering.schedules.length ? 1 : 0);
-      const seatsTaken =
-        Math.floor(seatsFilled / offering.schedules.length) +
-        (index < seatsFilled % offering.schedules.length ? 1 : 0);
-      await db.registrationOption.create({
-        data: {
+        create: {
           sectionId: section.id,
           session: REGISTRATION_SESSION,
           category: offering.category,
-          capacity,
-          seatsTaken,
+          capacity: offering.seatsPerSection,
+          seatsTaken: offering.taken,
         },
+        update: {},
       });
     }
   }

@@ -30,11 +30,11 @@ type Props = {
 };
 
 const DEFAULT_SELECTED = [
-  "BIC21504",
-  "BIC21603",
-  "BIC21703",
-  "BIE21303",
-  "BIC22103",
+  "BIC20803",
+  "BIC22003",
+  "BIC32203",
+  "BIE20303",
+  "BIE33103",
   "UQS10101",
 ];
 const GROUPS = [

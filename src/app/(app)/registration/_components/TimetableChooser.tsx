@@ -266,6 +266,13 @@ export function TimetableChooser({
                     style={{ top: `${row * 32}px` }}
                   />
                 ))}
+                {!current.some((item) => parts(item.schedule)?.day === day) && (
+                  <div className="bg-soft absolute inset-0 flex items-center justify-center">
+                    <span className="text-caption text-muted -rotate-90 font-bold whitespace-nowrap">
+                      Free day
+                    </span>
+                  </div>
+                )}
                 {current
                   .filter((item) => parts(item.schedule)?.day === day)
                   .map((item) => {
