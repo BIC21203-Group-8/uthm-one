@@ -64,9 +64,11 @@ function Section({ title, items }: { title: string; items: ActivityItem[] }) {
   return (
     <section className="space-y-2.5">
       <h2 className="text-body font-bold">{title}</h2>
-      {items.map((a) => (
-        <ActivityCard key={a.id} item={a} context="course" />
-      ))}
+      <div className="space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
+        {items.map((a) => (
+          <ActivityCard key={a.id} item={a} context="course" />
+        ))}
+      </div>
     </section>
   );
 }

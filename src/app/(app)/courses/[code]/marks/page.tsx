@@ -29,7 +29,7 @@ export default async function MarksTab({ params }: CourseTabPageProps) {
   const exam = section.finalExamAt && formatDateTime(section.finalExamAt); // "Fri 22 Jan, 9:00 AM"
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:max-w-3xl">
       {/* Coursework so far + final exam */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-card bg-soft p-3">

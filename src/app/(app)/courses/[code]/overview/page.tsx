@@ -40,10 +40,10 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
   const ago = post && timeAgo(post.createdAt);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:space-y-0 lg:gap-x-8 lg:gap-y-6">
       {/* 1. Open quiz (only shown while a quiz is open) */}
       {quiz && (
-        <TintCard className="flex items-center gap-3 p-4">
+        <TintCard className="flex items-center gap-3 p-4 lg:col-span-2">
           <div className="min-w-0 flex-1">
             <p className="text-caption text-blue font-bold">
               Open now · closes {formatTime(quiz.closesAt)}
@@ -64,7 +64,7 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
       )}
 
       {/* 2. Three numbers */}
-      <section className="rounded-card border-rule divide-rule grid grid-cols-3 divide-x border">
+      <section className="rounded-card border-rule divide-rule grid grid-cols-3 divide-x border lg:col-span-2">
         {stats.map((stat) => (
           <div key={stat.label} className="p-3">
             <p className="text-caption text-muted">{stat.label}</p>
