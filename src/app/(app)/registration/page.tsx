@@ -1,12 +1,14 @@
 // Owner: Jia Hong · Design: screen 17 "Registration"
+import { getRegistrationOptions } from "~/shared/data";
 import { PageHeader } from "~/shared/layout/PageHeader";
-import { Placeholder } from "~/shared/ui";
+import { RegistrationPicker } from "./_components/RegistrationPicker";
 
-export default function RegistrationPage() {
+export default async function RegistrationPage() {
+  const data = await getRegistrationOptions();
   return (
-    <>
+    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
       <PageHeader title="Course registration" backHref="/home" />
-      <Placeholder owner="Jia Hong" />
-    </>
+      <RegistrationPicker {...data} />
+    </div>
   );
 }

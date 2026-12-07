@@ -1,8 +1,13 @@
 // Owner: Rui Long · Design: screen 06 "Courses"
-import { IconAward } from "@tabler/icons-react";
+import { IconAward, IconChevronRight, IconClipboardList } from "@tabler/icons-react";
 import Link from "next/link";
 
-import { getMyCourseList, getMyEnrollments } from "~/shared/data";
+import {
+  getMyCourseList,
+  getMyEnrollments,
+  getRegistrationBanner,
+} from "~/shared/data";
+import { formatDate } from "~/shared/dates";
 import { gpa } from "~/shared/grades";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { Card, CourseBadge, EmptyState, ListRow, Tag } from "~/shared/ui";
@@ -11,9 +16,10 @@ import { nextClass } from "./_components/classTime";
 const LOW_ATTENDANCE = 80; // below this the percentage turns red
 
 export default async function CoursesPage() {
-  const [list, enrollments] = await Promise.all([
+  const [list, enrollments, registration] = await Promise.all([
     getMyCourseList(),
     getMyEnrollments(),
+    getRegistrationBanner(),
   ]);
 
   const courses = list
@@ -30,6 +36,23 @@ export default async function CoursesPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Courses" />
+
+      {registration && (
+        <Link
+          href="/registration"
+          className="bg-soft flex items-center gap-3 rounded-2xl px-4 py-3"
+        >
+          <IconClipboardList className="text-blue size-6 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-meta font-bold">Course registration is open</p>
+            <p className="text-caption text-muted">
+              {registration.session} · closes{" "}
+              {formatDate(new Date(registration.closesAt), true)}
+            </p>
+          </div>
+          <IconChevronRight className="text-muted size-5 shrink-0" />
+        </Link>
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <p className="bg-soft text-caption rounded-full px-3 py-1.5 font-bold">
