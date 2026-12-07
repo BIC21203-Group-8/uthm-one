@@ -48,7 +48,7 @@ export default async function PostPage({ params }: Props) {
           ))}
           {post.attachmentName && (
             <a
-              href={post.attachmentUrl ?? "#"}
+              href={post.attachmentUrl ?? undefined}
               className="rounded-card border-rule flex items-center gap-3 border p-3"
             >
               <FileIcon type={post.attachmentName} />
