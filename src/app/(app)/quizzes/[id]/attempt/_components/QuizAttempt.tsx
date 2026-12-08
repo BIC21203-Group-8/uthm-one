@@ -25,6 +25,8 @@ import { Button, Tag } from "~/shared/ui";
 
 import { saveAnswerAction, submitAttemptAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
+import type { Translator } from "~/shared/i18n/translate";
 // The timer turns red and a warning shows in the last 2 minutes
 const LOW_TIME = 120;
 
@@ -72,12 +74,18 @@ function clock(seconds: number) {
 }
 
 // "Question 12 has no answer yet." / "Questions 3 and 12 have no answer yet."
-function missingText(numbers: number[]) {
-  if (numbers.length === 1) return `Question ${numbers[0]} has no answer yet.`;
+function missingText(numbers: number[], t: Translator) {
+  if (numbers.length === 1)
+    return t("Question {number} has no answer yet.", { number: numbers[0] });
   if (numbers.length > 4)
-    return `${numbers.length} questions have no answer yet.`;
-  const list = `${numbers.slice(0, -1).join(", ")} and ${numbers.at(-1)}`;
-  return `Questions ${list} have no answer yet.`;
+    return t("{count} questions have no answer yet.", {
+      count: numbers.length,
+    });
+  const list = t("{list} and {last}", {
+    list: numbers.slice(0, -1).join(", "),
+    last: numbers.at(-1),
+  });
+  return t("Questions {list} have no answer yet.", { list });
 }
 
 export function QuizAttempt({
@@ -89,6 +97,8 @@ export function QuizAttempt({
   initialAnswers,
   secondsLeft,
 }: Props) {
+  const t = useT();
+
   const router = useRouter();
   const storageKey = `uthm-one:quiz:${quizId}:unsent`;
   const total = questions.length;
@@ -191,7 +201,7 @@ export function QuizAttempt({
       if (flushed === "closed") return;
       if (flushed === "offline") {
         setSubmitError(
-          "No connection. Your quiz will be sent when you're back online.",
+          t("No connection. Your quiz will be sent when you're back online."),
         );
         return; // retried by the "online" listener
       }
@@ -202,11 +212,11 @@ export function QuizAttempt({
         router.refresh(); // the page now shows "Quiz submitted" or "Time's up"
       } catch {
         setSubmitError(
-          "No connection. Your quiz will be sent when you're back online.",
+          t("No connection. Your quiz will be sent when you're back online."),
         );
       }
     },
-    [flush, quizId, router, setUnsent],
+    [flush, quizId, router, setUnsent, t],
   );
 
   const retry = useCallback(() => {
@@ -294,7 +304,7 @@ export function QuizAttempt({
         left <= LOW_TIME ? "bg-red-soft text-red" : "bg-amber-soft text-amber"
       }`}
       role="timer"
-      aria-label={`${clock(left)} left`}
+      aria-label={t("{v0} left", { v0: clock(left) })}
     >
       <IconStopwatch className="size-4.5" />
       {clock(left)}
@@ -305,8 +315,10 @@ export function QuizAttempt({
     <div className="rounded-card bg-amber-soft text-caption text-amber flex gap-2 p-3">
       <IconWifiOff className="size-5 shrink-0" />
       <p>
-        <b>No connection.</b> Keep going. Answers are saved on this phone and
-        send when you&apos;re back.
+        <b>{t("No connection.")}</b>{" "}
+        {t(
+          "Keep going. Answers are saved on this phone and send when you're back.",
+        )}
       </p>
     </div>
   );
@@ -325,9 +337,9 @@ export function QuizAttempt({
         <span className="bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
           <IconStopwatch className="size-10" />
         </span>
-        <h1 className="text-page-title font-extrabold">Time&apos;s up</h1>
+        <h1 className="text-page-title font-extrabold">{t("Time's up")}</h1>
         <p className="text-meta text-muted">
-          {submitError ?? "Sending your answers…"}
+          {submitError ?? t("Sending your answers…")}
         </p>
       </div>
     );
@@ -345,14 +357,14 @@ export function QuizAttempt({
           <button
             type="button"
             onClick={() => setView("question")}
-            aria-label="Back to the questions"
+            aria-label={t("Back to the questions")}
             className="bg-soft flex size-10 shrink-0 items-center justify-center rounded-full"
           >
             <IconChevronLeft className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="text-body truncate font-extrabold">
-              Check your answers
+              {t("Check your answers")}
             </h1>
             <p className="text-caption text-muted truncate">{title}</p>
           </div>
@@ -363,10 +375,10 @@ export function QuizAttempt({
 
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: "Answered", value: answeredCount, colour: "text-ink" },
-            { label: "Flagged", value: flaggedCount, colour: "text-amber" },
+            { label: t("Answered"), value: answeredCount, colour: "text-ink" },
+            { label: t("Flagged"), value: flaggedCount, colour: "text-amber" },
             {
-              label: "Not answered",
+              label: t("Not answered"),
               value: missing.length,
               colour: "text-red",
             },
@@ -382,9 +394,9 @@ export function QuizAttempt({
 
         <section className="space-y-3">
           <h2 className="text-meta font-extrabold">
-            Questions{" "}
+            {t("Questions")}{" "}
             <span className="text-caption text-muted font-medium">
-              tap one to go back
+              {t("tap one to go back")}
             </span>
           </h2>
           <div className="grid grid-cols-5 gap-2">
@@ -400,7 +412,7 @@ export function QuizAttempt({
                   key={q.id}
                   type="button"
                   onClick={() => goTo(i)}
-                  aria-label={`Question ${q.order}${a?.flagged ? ", flagged" : ""}${a?.optionId ? "" : ", not answered"}`}
+                  aria-label={`${t("Question {order}", { order: q.order })}${a?.flagged ? ", " + t("flagged") : ""}${a?.optionId ? "" : ", " + t("not answered")}`}
                   className={`rounded-field text-meta relative flex h-12 items-center justify-center font-bold ${style}`}
                 >
                   {q.order}
@@ -413,14 +425,16 @@ export function QuizAttempt({
           </div>
           <div className="text-caption text-muted flex flex-wrap gap-4">
             <span className="flex items-center gap-1.5">
-              <span className="rounded-tag bg-blue-soft size-3" /> Answered
+              <span className="rounded-tag bg-blue-soft size-3" />{" "}
+              {t("Answered")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="rounded-tag bg-amber-soft size-3" /> Flagged
+              <span className="rounded-tag bg-amber-soft size-3" />{" "}
+              {t("Flagged")}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="rounded-tag border-red/50 size-3 border border-dashed" />{" "}
-              Not answered
+              {t("Not answered")}
             </span>
           </div>
         </section>
@@ -428,7 +442,7 @@ export function QuizAttempt({
         {missing.length > 0 && (
           <div className="rounded-card bg-amber-soft text-meta text-amber flex gap-2 p-3">
             <IconAlertTriangle className="size-5 shrink-0" />
-            <p>{missingText(missing)}</p>
+            <p>{missingText(missing, t)}</p>
           </div>
         )}
 
@@ -438,14 +452,14 @@ export function QuizAttempt({
         <div className="border-rule sticky bottom-0 mt-auto flex gap-3 border-t bg-white pt-4 pb-4">
           {missing.length > 0 && (
             <Button variant="secondary" onClick={() => goTo(missing[0]! - 1)}>
-              Go to question {missing[0]}
+              {t("Go to question")} {missing[0]}
             </Button>
           )}
           <Button
             disabled={submitting && !submitError}
             onClick={() => void submit("manual")}
           >
-            {submitting && !submitError ? "Submitting…" : "Submit quiz"}
+            {submitting && !submitError ? t("Submitting…") : t("Submit quiz")}
           </Button>
         </div>
       </div>
@@ -468,7 +482,7 @@ export function QuizAttempt({
           <button
             type="button"
             onClick={() => setLeaving(true)}
-            aria-label="Close quiz"
+            aria-label={t("Close quiz")}
             className="bg-soft flex size-10 shrink-0 items-center justify-center rounded-full"
           >
             <IconX className="size-5" />
@@ -510,8 +524,10 @@ export function QuizAttempt({
         >
           <IconStopwatch className="size-5 shrink-0" />
           <p>
-            <b>Less than 2 minutes left.</b> Your answers are submitted
-            automatically when the time runs out.
+            <b>{t("Less than 2 minutes left.")}</b>{" "}
+            {t(
+              "Your answers are submitted automatically when the time runs out.",
+            )}
           </p>
         </div>
       )}
@@ -530,21 +546,22 @@ export function QuizAttempt({
           >
             <div className="space-y-1">
               <h2 id="leave-title" className="text-card-title font-extrabold">
-                Leave the quiz?
+                {t("Leave the quiz?")}
               </h2>
               <p className="text-meta text-muted">
-                The timer keeps running while you&apos;re away. Your answers are
-                saved, so you can come back and continue.
+                {t(
+                  "The timer keeps running while you're away. Your answers are saved, so you can come back and continue.",
+                )}
               </p>
             </div>
             <div className="flex gap-3">
               <Button variant="secondary" onClick={() => setLeaving(false)}>
-                Stay
+                {t("Stay")}
               </Button>
               <Button
                 onClick={() => router.push(`/courses/${courseCode}/quizzes`)}
               >
-                Leave
+                {t("Leave")}
               </Button>
             </div>
           </div>
@@ -554,11 +571,13 @@ export function QuizAttempt({
       <div className="flex items-center justify-between gap-2">
         <p className="text-meta">
           <span className="text-blue font-extrabold">
-            Question {question.order}
+            {t("Question")} {question.order}
           </span>{" "}
-          <span className="text-muted">of {total}</span>
+          <span className="text-muted">
+            {t("of")} {total}
+          </span>
         </p>
-        <Tag colour="grey">Single answer</Tag>
+        <Tag colour="grey">{t("Single answer")}</Tag>
       </div>
 
       <h1 className="text-card-title font-extrabold">{question.text}</h1>
@@ -569,7 +588,7 @@ export function QuizAttempt({
         </pre>
       )}
 
-      <div role="radiogroup" aria-label="Answers" className="space-y-2.5">
+      <div role="radiogroup" aria-label={t("Answers")} className="space-y-2.5">
         {question.options.map((option) => {
           const selected = current.optionId === option.id;
           const mono = question.code !== null || !/\s/.test(option.text);
@@ -604,16 +623,16 @@ export function QuizAttempt({
       <p className="text-caption min-h-5 font-semibold" aria-live="polite">
         {isUnsent ? (
           online && saving ? (
-            <span className="text-muted">Saving…</span>
+            <span className="text-muted">{t("Saving…")}</span>
           ) : (
             <span className="text-amber flex items-center gap-1.5">
-              <IconCheck className="size-4" /> Saved on this phone
+              <IconCheck className="size-4" /> {t("Saved on this phone")}
             </span>
           )
         ) : current.optionId && savedTime ? (
           <span className="text-green flex items-center gap-1.5">
-            <IconCheck className="size-4" /> Answer saved ·{" "}
-            {formatTime(new Date(savedTime))}
+            <IconCheck className="size-4" /> {t("Answer saved ·")}{" "}
+            {t.date(formatTime(new Date(savedTime)))}
           </span>
         ) : null}
       </p>
@@ -633,7 +652,7 @@ export function QuizAttempt({
           ) : (
             <IconFlag className="size-5" />
           )}
-          {current.flagged ? "Flagged" : "Flag"}
+          {current.flagged ? t("Flagged") : t("Flag")}
         </button>
         <span className="bg-soft rounded-field text-meta px-3 py-1.5 font-bold tabular-nums">
           {question.order} / {total}
@@ -646,14 +665,14 @@ export function QuizAttempt({
             onClick={() => goTo(index - 1)}
           >
             <IconChevronLeft className="size-5" />
-            <span className="sr-only">Back</span>
+            <span className="sr-only">{t("Back")}</span>
           </Button>
         </div>
         <div className="w-28 shrink-0">
           <Button
             onClick={() => (isLast ? setView("review") : goTo(index + 1))}
           >
-            {isLast ? "Review" : "Next"}
+            {isLast ? t("Review") : t("Next")}
             <IconChevronRight className="size-5" />
           </Button>
         </div>

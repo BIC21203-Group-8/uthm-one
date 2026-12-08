@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useT } from "~/shared/i18n/client";
 type Props = {
   outOf: number; // e.g. 60
   options: { grade: string; needed: number }[]; // e.g. [{ grade: "A", needed: 45 }, ...]
@@ -9,6 +10,8 @@ type Props = {
 
 // "Final exam needed for [A] [A-] [B+]": pick a grade, see the mark you need.
 export function FinalExamNeeded({ outOf, options }: Props) {
+  const t = useT();
+
   const [selected, setSelected] = useState(options[0]!.grade);
   const needed = options.find((o) => o.grade === selected)!.needed;
   const position = (n: number) =>
@@ -17,7 +20,7 @@ export function FinalExamNeeded({ outOf, options }: Props) {
   return (
     <section className="rounded-card border-rule border p-4">
       <div className="flex items-center justify-between">
-        <p className="text-caption text-muted">Final exam needed for</p>
+        <p className="text-caption text-muted">{t("Final exam needed for")}</p>
         <div className="rounded-field bg-soft flex p-0.5">
           {options.map((o) => (
             <button
@@ -35,7 +38,11 @@ export function FinalExamNeeded({ outOf, options }: Props) {
       </div>
 
       <p className="text-page-title mt-2 font-extrabold">
-        {needed > outOf ? "Out of reach" : needed <= 0 ? "Secured" : needed}
+        {needed > outOf
+          ? t("Out of reach")
+          : needed <= 0
+            ? t("Secured")
+            : needed}
         {needed > 0 && needed <= outOf && (
           <span className="text-meta text-muted font-medium"> / {outOf}</span>
         )}

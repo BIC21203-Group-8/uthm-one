@@ -17,9 +17,12 @@ import { PageHeader } from "~/shared/layout/PageHeader";
 import { Card, CourseBadge, EmptyState, ListRow, Tag } from "~/shared/ui";
 import { nextClass } from "./_components/classTime";
 
+import { getT } from "~/shared/i18n/server";
 const LOW_ATTENDANCE = 80; // below this the percentage turns red
 
 export default async function CoursesPage() {
+  const t = await getT();
+
   const [list, enrollments, registration] = await Promise.all([
     getMyCourseList(),
     getMyEnrollments(),
@@ -29,7 +32,7 @@ export default async function CoursesPage() {
   const courses = list
     .map((course) => ({
       ...course,
-      next: nextClass(course.section.schedule),
+      next: nextClass(course.section.schedule, t),
     }))
     .sort((a, b) => a.next.minutesAway - b.next.minutesAway);
 
@@ -39,7 +42,7 @@ export default async function CoursesPage() {
 
   return (
     <div data-wide className="space-y-4">
-      <PageHeader title="Courses" />
+      <PageHeader title={t("Courses")} />
 
       {registration && (
         <Link
@@ -48,10 +51,12 @@ export default async function CoursesPage() {
         >
           <IconClipboardList className="text-blue size-6 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-meta font-bold">Course registration is open</p>
+            <p className="text-meta font-bold">
+              {t("Course registration is open")}
+            </p>
             <p className="text-caption text-muted">
-              {registration.session} · closes{" "}
-              {formatDate(new Date(registration.closesAt), true)}
+              {registration.session} {t("· closes")}{" "}
+              {t.date(formatDate(new Date(registration.closesAt), true))}
             </p>
           </div>
           <IconChevronRight className="text-muted size-5 shrink-0" />
@@ -61,13 +66,13 @@ export default async function CoursesPage() {
       {/* Desktop and tablet: three summary tiles instead of the small row below */}
       <div className="hidden gap-3 md:grid md:grid-cols-3">
         <div className="bg-soft rounded-card p-4">
-          <p className="text-caption text-muted">Semester</p>
+          <p className="text-caption text-muted">{t("Semester")}</p>
           <p className="text-card-title font-extrabold">{session}</p>
         </div>
         <div className="bg-soft rounded-card p-4">
-          <p className="text-caption text-muted">Registered</p>
+          <p className="text-caption text-muted">{t("Registered")}</p>
           <p className="text-card-title font-extrabold">
-            {courses.length} courses · {credits} credits
+            {courses.length} {t("courses ·")} {credits} {t("credits")}
           </p>
         </div>
         <Link
@@ -76,7 +81,7 @@ export default async function CoursesPage() {
         >
           <span>
             <span className="text-caption block text-white/80">
-              CGPA · see results
+              {t("CGPA · see results")}
             </span>
             <span className="text-card-title block font-extrabold">
               {cgpa.toFixed(2)}
@@ -91,7 +96,7 @@ export default async function CoursesPage() {
           {session}
         </p>
         <p className="text-caption text-muted">
-          {courses.length} courses · {credits} credits
+          {courses.length} {t("courses ·")} {credits} {t("credits")}
         </p>
       </div>
 
@@ -125,17 +130,17 @@ export default async function CoursesPage() {
                   course.newPosts > 0 ||
                   course.newFiles > 0) && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5 md:mt-4">
-                    {course.quizOpen && <Tag>Quiz open</Tag>}
+                    {course.quizOpen && <Tag>{t("Quiz open")}</Tag>}
                     {course.newPosts > 0 && (
                       <Tag>
-                        {course.newPosts} new{" "}
-                        {course.newPosts === 1 ? "post" : "posts"}
+                        {course.newPosts} {t("new")}{" "}
+                        {course.newPosts === 1 ? t("post") : t("posts")}
                       </Tag>
                     )}
                     {course.newFiles > 0 && (
                       <Tag>
-                        {course.newFiles} new{" "}
-                        {course.newFiles === 1 ? "file" : "files"}
+                        {course.newFiles} {t("new")}{" "}
+                        {course.newFiles === 1 ? t("file") : t("files")}
                       </Tag>
                     )}
                   </div>
@@ -153,20 +158,20 @@ export default async function CoursesPage() {
                 >
                   {course.attendancePercent ?? "–"}%
                 </p>
-                <p className="text-caption text-muted">attended</p>
+                <p className="text-caption text-muted">{t("attended")}</p>
               </div>
             </Link>
           ))}
         </div>
       ) : (
-        <EmptyState title="No courses this semester" boxed />
+        <EmptyState title={t("No courses this semester")} boxed />
       )}
 
       {/* Keep this link to Edmund's Results page (bottom of screen 06) */}
       <Card className="md:hidden">
         <ListRow
-          title="Results"
-          subtitle={`CGPA ${cgpa.toFixed(2)} · coursework so far`}
+          title={t("Results")}
+          subtitle={t("CGPA {v0} · coursework so far", { v0: cgpa.toFixed(2) })}
           icon={<IconAward className="text-blue size-6" />}
           href="/results"
         />

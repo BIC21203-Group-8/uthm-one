@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
 
 import { COURSE_TABS } from "~/shared/course-tabs";
+import { useT } from "~/shared/i18n/client";
 import { usePendingHref } from "~/shared/layout/usePendingHref";
 
 export function CourseTabBar({
@@ -13,6 +14,7 @@ export function CourseTabBar({
   code: string;
   newPosts?: number;
 }) {
+  const t = useT();
   const segment = useSelectedLayoutSegment(); // e.g. "materials"
   const [tapped, setTapped] = usePendingHref(); // lights up the tapped tab before its page loads
   const current = tapped ?? segment;
@@ -39,7 +41,7 @@ export function CourseTabBar({
                 : "text-muted border-transparent"
             }`}
           >
-            {tab.label}
+            {t(tab.label)}
             {tab.segment === "posts" && newPosts > 0 && (
               <span className="bg-blue text-caption ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 font-bold text-white">
                 {newPosts}

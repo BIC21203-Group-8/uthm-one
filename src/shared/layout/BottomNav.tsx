@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import { ScanIcon } from "~/shared/ui/icons";
 import { usePendingHref } from "./usePendingHref";
 
+import { useT } from "~/shared/i18n/client";
 const TABS = [
   {
     paths: ["/home", "/notifications", "/activities"], // first one is the link; highlighted on any of them
@@ -32,6 +33,8 @@ const TABS = [
 // Phone and tablet: the tab bar along the bottom. Desktop: a blue sidebar with the logo, a Scan button,
 // the main pages and, at the bottom, the signed-in student (`account`, filled in by the server).
 export function BottomNav({ account }: { account?: React.ReactNode }) {
+  const t = useT();
+
   const pathname = usePathname();
   // The tapped tab lights up at once, before its page has loaded.
   const [tapped, setTapped] = usePendingHref();
@@ -40,7 +43,7 @@ export function BottomNav({ account }: { account?: React.ReactNode }) {
     <nav className="border-rule lg:bg-blue fixed inset-x-0 bottom-0 z-30 border-t bg-white pb-3 lg:static lg:order-first lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-t-0 lg:px-4 lg:py-6 lg:pb-5">
       <Link
         href="/home"
-        aria-label="UTHM One home"
+        aria-label={t("UTHM One home")}
         className="mb-7 hidden justify-center lg:flex"
       >
         <Image
@@ -57,7 +60,7 @@ export function BottomNav({ account }: { account?: React.ReactNode }) {
         className="rounded-button text-blue text-meta mb-6 hidden h-11 items-center justify-center gap-2 bg-white font-bold lg:flex"
       >
         <ScanIcon className="size-5" />
-        Scan attendance
+        {t("Scan attendance")}
       </Link>
 
       <div className="mx-auto flex w-full items-end lg:max-w-none lg:flex-col lg:items-stretch lg:gap-1">
@@ -83,7 +86,7 @@ export function BottomNav({ account }: { account?: React.ReactNode }) {
               ) : (
                 icon
               )}
-              {label}
+              {t(label)}
             </Link>
           );
         })}

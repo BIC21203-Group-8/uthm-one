@@ -9,7 +9,10 @@ import { getCoursePosts, type FeedItem } from "~/shared/data";
 import { Avatar, EmptyState } from "~/shared/ui";
 import { FileIcon, fileLabel, fileSize } from "~/shared/ui/FileIcon";
 
+import { getT } from "~/shared/i18n/server";
 export default async function PostsTab({ params }: CourseTabPageProps) {
+  const t = await getT();
+
   const { code } = await params;
   const feed = await getCoursePosts(code);
   if (!feed) notFound();
@@ -17,8 +20,8 @@ export default async function PostsTab({ params }: CourseTabPageProps) {
   if (feed.length === 0) {
     return (
       <EmptyState
-        title="No posts yet"
-        text="Posts from your lecturer will show up here."
+        title={t("No posts yet")}
+        text={t("Posts from your lecturer will show up here.")}
       />
     );
   }
@@ -43,7 +46,9 @@ export default async function PostsTab({ params }: CourseTabPageProps) {
 type Post = Extract<FeedItem, { type: "post" }>;
 type Material = Extract<FeedItem, { type: "material" }>;
 
-function PostRow({ post }: { post: Post }) {
+async function PostRow({ post }: { post: Post }) {
+  const t = await getT();
+
   return (
     <Link href={`/posts/${post.id}`} className="flex gap-3 py-4">
       <Avatar name={post.author} />
@@ -51,25 +56,33 @@ function PostRow({ post }: { post: Post }) {
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-meta font-bold">{post.author}</p>
           <span className="text-caption text-muted shrink-0">
-            {postTime(post.createdAt)}
+            {postTime(post.createdAt, t)}
           </span>
         </div>
         {post.pinned && (
           <p className="text-caption text-blue flex items-center gap-1 font-bold">
-            <IconPin className="size-3.5" /> Pinned
+            <IconPin className="size-3.5" /> {t("Pinned")}
           </p>
         )}
         <p className="text-meta mt-1 line-clamp-3">{post.body}</p>
         <p className="text-caption text-muted mt-2 flex items-center gap-1.5">
           <IconMessage className="size-4" />
-          {post.replyCount} {post.replyCount === 1 ? "reply" : "replies"}
+          {post.replyCount} {post.replyCount === 1 ? t("reply") : t("replies")}
         </p>
       </div>
     </Link>
   );
 }
 
-function MaterialRow({ material, code }: { material: Material; code: string }) {
+async function MaterialRow({
+  material,
+  code,
+}: {
+  material: Material;
+  code: string;
+}) {
+  const t = await getT();
+
   return (
     <Link href={`/courses/${code}/materials`} className="flex gap-3 py-4">
       <span className="bg-soft text-muted flex size-10 shrink-0 items-center justify-center rounded-full">
@@ -78,10 +91,10 @@ function MaterialRow({ material, code }: { material: Material; code: string }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-meta font-bold">
-            New material in Week {material.week}
+            {t("New material in Week")} {material.week}
           </p>
           <span className="text-caption text-muted shrink-0">
-            {postTime(material.createdAt)}
+            {postTime(material.createdAt, t)}
           </span>
         </div>
         <div className="rounded-card border-rule mt-2 flex items-center gap-3 border p-3">

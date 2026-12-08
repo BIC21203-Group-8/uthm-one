@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { bookCourt } from "~/shared/data";
 
+import { getT } from "~/shared/i18n/server";
 const schema = z.object({
   sport: z.string().min(1).max(40),
   court: z.string().max(40),
@@ -19,8 +20,10 @@ export async function bookCourtAction(
   _previous: BookState,
   formData: FormData,
 ): Promise<BookState> {
+  const t = await getT();
+
   const parsed = schema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { message: "Pick a time from the grid." };
+  if (!parsed.success) return { message: t("Pick a time from the grid.") };
 
   const result = await bookCourt({
     sport: parsed.data.sport,

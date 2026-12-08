@@ -119,3 +119,85 @@ html[data-navigating] main {
     animation: none;
   }
 }
+
+/* ───────── Accessibility settings (Me → Accessibility and data saver) ─────────
+   The root layout puts data-text, data-contrast, data-motion and data-saver on <html>. */
+
+/* Skip link: hidden until a keyboard user tabs to it */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 100;
+  border-radius: var(--radius-button);
+  background: var(--color-blue);
+  color: var(--color-white);
+  padding: 0.6rem 1rem;
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* A clear ring for anyone moving with the keyboard */
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+nav :focus-visible,
+.bg-blue :focus-visible {
+  outline-color: var(--color-white);
+}
+
+/* Bigger text: every text size in the style guide grows together */
+html[data-text="large"] {
+  --text-caption: 15px;
+  --text-caption--line-height: 21px;
+  --text-meta: 17px;
+  --text-meta--line-height: 24px;
+  --text-body: 19px;
+  --text-body--line-height: 27px;
+  --text-card-title: 21px;
+  --text-card-title--line-height: 28px;
+  --text-heading: 25px;
+  --text-heading--line-height: 32px;
+  --text-page-title: 30px;
+  --text-page-title--line-height: 37px;
+}
+html[data-text="xlarge"] {
+  --text-caption: 17px;
+  --text-caption--line-height: 24px;
+  --text-meta: 19px;
+  --text-meta--line-height: 27px;
+  --text-body: 21px;
+  --text-body--line-height: 30px;
+  --text-card-title: 23px;
+  --text-card-title--line-height: 31px;
+  --text-heading: 27px;
+  --text-heading--line-height: 35px;
+  --text-page-title: 32px;
+  --text-page-title--line-height: 40px;
+}
+
+/* High contrast: darker text and lines, stronger blue */
+html[data-contrast="high"] {
+  --color-ink: #000000;
+  --color-muted: #2b3447;
+  --color-rule: #8a93a6;
+  --color-blue: #0a2a66;
+  --color-green: #0f5a31;
+  --color-red: #a8101f;
+  --color-amber: #6b4400;
+}
+html[data-contrast="high"] body {
+  font-weight: 600;
+}
+
+/* Reduce motion: no animation and no smooth scrolling */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

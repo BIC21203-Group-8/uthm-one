@@ -8,13 +8,16 @@ import { TextField } from "~/shared/ui";
 import { signInAction } from "../actions";
 import { SignInButton } from "./SignInButton";
 
+import { useT } from "~/shared/i18n/client";
 export function SignInForm() {
+  const t = useT();
+
   const [state, formAction] = useActionState(signInAction, emptyFormState);
 
   return (
     <form action={formAction} className="space-y-4">
       <TextField
-        label="Matric number"
+        label={t("Matric number")}
         name="matricNo"
         icon={<IconUser className="size-5" />}
         defaultValue={state.values?.matricNo ?? "AI230145"}
@@ -23,7 +26,7 @@ export function SignInForm() {
       />
       <div className="mb-2">
         <TextField
-          label="Password"
+          label={t("Password")}
           name="password"
           type="password"
           icon={<IconLock className="size-5" />}
@@ -52,10 +55,10 @@ export function SignInForm() {
             defaultChecked
             className="accent-blue size-4"
           />
-          Keep me signed in
+          {t("Keep me signed in")}
         </label>
         <a href="#" className="text-blue font-bold">
-          Forgot password?
+          {t("Forgot password?")}
         </a>
       </div>
 

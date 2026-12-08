@@ -4,6 +4,8 @@ import { db } from "~/server/db";
 import { formatDateTime } from "~/shared/dates";
 import { getCurrentStudent } from "./student";
 
+import { getT } from "~/shared/i18n/server";
+import { facilityLabel } from "~/shared/i18n/translate";
 export type ExamEntry = {
   code: string;
   name: string;
@@ -34,9 +36,18 @@ export const EXAM_MINUTES = 180;
 
 const MY = "Asia/Kuala_Lumpur";
 const dayMonth = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: MY }).format(d);
+  new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: MY,
+  }).format(d);
 const dayMonthYear = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: MY }).format(d);
+  new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: MY,
+  }).format(d);
 const weekday = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: MY }).format(d);
 
@@ -114,6 +125,8 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 // Builds the whole feed from existing tables. Own data only.
 export async function getNotifications(): Promise<NotificationItem[]> {
+  const t = await getT();
+
   const student = await getCurrentStudent();
   const mine = {
     course: {
@@ -125,11 +138,32 @@ export async function getNotifications(): Promise<NotificationItem[]> {
 
   const [posts, materials, activities, bookings, stickers, examRows] =
     await Promise.all([
-      db.post.findMany({ where: mine, include: { course: true }, orderBy: { createdAt: "desc" }, take: 20 }),
-      db.material.findMany({ where: mine, include: { course: true }, orderBy: { createdAt: "desc" }, take: 10 }),
-      db.activity.findMany({ where: { ...mine, dueAt: { gte: new Date() } }, include: { course: true }, orderBy: { dueAt: "asc" }, take: 5 }),
-      db.booking.findMany({ where: { studentId: student.id, status: "approved" }, take: 5 }),
-      db.vehicleApplication.findMany({ where: { studentId: student.id, status: "approved" }, take: 5 }),
+      db.post.findMany({
+        where: mine,
+        include: { course: true },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+      db.material.findMany({
+        where: mine,
+        include: { course: true },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+      }),
+      db.activity.findMany({
+        where: { ...mine, dueAt: { gte: new Date() } },
+        include: { course: true },
+        orderBy: { dueAt: "asc" },
+        take: 5,
+      }),
+      db.booking.findMany({
+        where: { studentId: student.id, status: "approved" },
+        take: 5,
+      }),
+      db.vehicleApplication.findMany({
+        where: { studentId: student.id, status: "approved" },
+        take: 5,
+      }),
       loadExams(student.id),
     ]);
 
@@ -145,28 +179,39 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: "exam",
       group: "university",
       icon: "exam",
-      title: "Final exam timetable released",
-      summary: `Final exams run from ${dayMonth(first)} to ${dayMonth(last)}. Check your venue and seat number.`,
+      title: t("Final exam timetable released"),
+      summary: t(
+        "Final exams run from {v0} to {v1}. Check your venue and seat number.",
+        { v0: t.date(dayMonth(first)), v1: t.date(dayMonth(last)) },
+      ),
       source: "Registrar",
-      tag: { label: "Registrar", colour: "red" },
+      tag: { label: t("Registrar"), colour: "red" },
       createdAt: startOfToday,
       paragraphs: [
-        "The final examination timetable is now available. Check the date, time and venue of each of your papers, and report any clash to your faculty office.",
+        t(
+          "The final examination timetable is now available. Check the date, time and venue of each of your papers, and report any clash to your faculty office.",
+        ),
       ],
       facts: [
-        { label: "Exam period", value: `${dayMonth(first)} – ${dayMonthYear(last)}` },
-        { label: "Your papers", value: String(exams.length) },
+        {
+          label: t("Exam period"),
+          value: `${t.date(dayMonth(first))} – ${t.date(dayMonthYear(last))}`,
+        },
+        { label: t("Your papers"), value: String(exams.length) },
       ],
-      footnote:
+      footnote: t(
         "Bring your student ID card to every paper. Students without an ID will not be allowed into the hall.",
+      ),
       exams,
       attachment: {
-        name: `Final exam timetable${session ? `, ${session}` : ""}`,
-        meta: `PDF · ${exams.length} papers`,
+        name: `${t("Final exam timetable")}${session ? `, ${session}` : ""}`,
+        meta: t("PDF · {count} papers", { count: exams.length }),
         url: "/notifications/exam/timetable",
         download: true,
       },
-      calendarLabel: `Add my ${exams.length} exams to calendar`,
+      calendarLabel: t("Add my {count} exams to calendar", {
+        count: exams.length,
+      }),
       calendarUrl: "/notifications/exam/calendar",
     });
   }
@@ -176,13 +221,22 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: `material-${m.id}`,
       group: "courses",
       icon: "material",
-      title: `${m.title} uploaded`,
-      summary: `Added to Week ${m.week} materials.`,
+      title: t("{title} uploaded", { title: m.title }),
+      summary: t("Added to Week {week} materials.", { week: m.week }),
       source: `${m.course.code} ${m.course.name}`,
       tag: { label: m.course.shortName, colour: "blue" },
       createdAt: m.createdAt,
-      paragraphs: [`${m.title} has been added to Week ${m.week} materials.`],
-      attachment: { name: m.title, meta: `${m.kind.toUpperCase()} · Week ${m.week}`, url: m.url },
+      paragraphs: [
+        t("{title} has been added to Week {week} materials.", {
+          title: m.title,
+          week: m.week,
+        }),
+      ],
+      attachment: {
+        name: m.title,
+        meta: `${m.kind.toUpperCase()} · Week ${m.week}`,
+        url: m.url,
+      },
     });
   }
 
@@ -191,15 +245,21 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: `activity-${a.id}`,
       group: "courses",
       icon: "activity",
-      title: `${a.title} due ${weekday(a.dueAt)}`,
-      summary: `${a.isGroup ? "Group" : "Individual"} · due ${formatDateTime(a.dueAt)}.`,
+      title: t("{title} due {v1}", {
+        title: a.title,
+        v1: t.date(weekday(a.dueAt)),
+      }),
+      summary: t("{kind} · due {when}.", {
+        kind: a.isGroup ? t("Group") : t("Individual"),
+        when: t.date(formatDateTime(a.dueAt)),
+      }),
       source: `${a.course.code} ${a.course.name}`,
       tag: { label: a.course.shortName, colour: "amber" },
       createdAt: startOfToday,
       paragraphs: [a.description],
       facts: [
-        { label: "Due", value: formatDateTime(a.dueAt) },
-        { label: "Type", value: a.isGroup ? "Group" : "Individual" },
+        { label: t("Due"), value: t.date(formatDateTime(a.dueAt)) },
+        { label: t("Type"), value: a.isGroup ? t("Group") : t("Individual") },
       ],
     });
   }
@@ -215,7 +275,7 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       tag: { label: p.course.shortName, colour: "blue" },
       createdAt: p.createdAt,
       paragraphs: [p.body],
-      footnote: `Posted by ${p.author}`,
+      footnote: t("Posted by {author}", { author: p.author }),
     });
   }
 
@@ -224,16 +284,20 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: `booking-${b.id}`,
       group: "university",
       icon: "booking",
-      title: "Booking confirmed",
-      summary: `${b.facility}, ${formatDateTime(b.startsAt)}.`,
-      source: "Facilities",
-      tag: { label: "Facilities", colour: "green" },
+      title: t("Booking confirmed"),
+      summary: `${facilityLabel(b.facility, t)}, ${t.date(formatDateTime(b.startsAt))}.`,
+      source: t("Facilities"),
+      tag: { label: t("Facilities"), colour: "green" },
       createdAt: startOfToday,
-      paragraphs: [`Your booking for ${b.facility} is confirmed.`],
+      paragraphs: [
+        t("Your booking for {facility} is confirmed.", {
+          facility: facilityLabel(b.facility, t),
+        }),
+      ],
       facts: [
-        { label: "Where", value: b.facility },
-        { label: "Starts", value: formatDateTime(b.startsAt) },
-        { label: "Ends", value: formatDateTime(b.endsAt) },
+        { label: t("Where"), value: facilityLabel(b.facility, t) },
+        { label: t("Starts"), value: t.date(formatDateTime(b.startsAt)) },
+        { label: t("Ends"), value: t.date(formatDateTime(b.endsAt)) },
       ],
     });
   }
@@ -243,12 +307,19 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: `sticker-${v.id}`,
       group: "university",
       icon: "sticker",
-      title: "Vehicle sticker ready",
-      summary: `Collect the ${v.plateNo} sticker at the Security office.`,
+      title: t("Vehicle sticker ready"),
+      summary: t("Collect the {plateNo} sticker at the Security office.", {
+        plateNo: v.plateNo,
+      }),
       source: "Security office",
-      tag: { label: "Security", colour: "grey" },
+      tag: { label: t("Security"), colour: "grey" },
       createdAt: v.createdAt,
-      paragraphs: [`Your sticker for ${v.plateNo} (${v.model}) is ready. Collect it at the Security office and bring your student ID.`],
+      paragraphs: [
+        t(
+          "Your sticker for {plateNo} ({model}) is ready. Collect it at the Security office and bring your student ID.",
+          { plateNo: v.plateNo, model: v.model },
+        ),
+      ],
     });
   }
 

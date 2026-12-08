@@ -3,10 +3,17 @@ import { EXAM_MINUTES, getMyExams } from "~/shared/data";
 type Ctx = { params: Promise<{ id: string }> };
 
 // 2027-01-22T01:00:00.000Z -> 20270122T010000Z
-const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const stamp = (d: Date) =>
+  d
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 
 const esc = (s: string) =>
-  s.replace(/\\/g, "\\\\").replace(/[,;]/g, (m) => `\\${m}`).replace(/\r?\n/g, "\\n");
+  s
+    .replace(/\\/g, "\\\\")
+    .replace(/[,;]/g, (m) => `\\${m}`)
+    .replace(/\r?\n/g, "\\n");
 
 export async function GET(_req: Request, { params }: Ctx) {
   const { id } = await params;

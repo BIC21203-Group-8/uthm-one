@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { getRegistrationOptions } from "~/shared/data";
 
+import { getT } from "~/shared/i18n/server";
 const STRIPES = [
   "bg-blue-soft",
   "bg-green-soft",
@@ -13,6 +14,8 @@ const STRIPES = [
 ];
 
 export default async function RegistrationDonePage() {
+  const t = await getT();
+
   const data = await getRegistrationOptions();
   const credits = data.registered.reduce(
     (sum, course) => sum + course.credits,
@@ -30,23 +33,26 @@ export default async function RegistrationDonePage() {
       <header className="mb-5 flex items-center gap-3">
         <Link
           href="/home"
-          aria-label="Close"
+          aria-label={t("Close")}
           className="bg-soft flex size-9 items-center justify-center rounded-full"
         >
           <IconX className="size-5" />
         </Link>
         <h1 className="text-card-title flex-1 font-extrabold">
-          Course registration
+          {t("Course registration")}
         </h1>
-        <span className="text-caption text-muted">Step 3 of 3</span>
+        <span className="text-caption text-muted">{t("Step 3 of 3")}</span>
       </header>
       <div className="mb-7 flex flex-col items-center text-center">
         <span className="bg-green-soft text-green mb-3 flex size-20 items-center justify-center rounded-full">
           <IconCheck className="size-10" stroke={2.5} />
         </span>
-        <h2 className="text-heading font-extrabold">You’re registered</h2>
+        <h2 className="text-heading font-extrabold">
+          {t("You’re registered")}
+        </h2>
         <p className="text-caption text-muted mt-1">
-          {data.session} · {data.registered.length} courses · {credits} credits
+          {data.session} · {data.registered.length} {t("courses ·")} {credits}{" "}
+          {t("credits")}
         </p>
       </div>
       {data.registered.length ? (
@@ -64,18 +70,18 @@ export default async function RegistrationDonePage() {
                   {course.name}
                 </span>
                 <span className="text-caption text-muted block">
-                  {course.code} · Sec {course.sectionNumber}
+                  {course.code} {t("· Sec")} {course.sectionNumber}
                 </span>
               </span>
               <span className="text-caption text-muted shrink-0">
-                {course.credits} cr
+                {course.credits} {t("cr")}
               </span>
             </li>
           ))}
         </ul>
       ) : (
         <p className="text-caption text-muted flex-1 text-center">
-          No registrations are saved for this semester yet.
+          {t("No registrations are saved for this semester yet.")}
         </p>
       )}
       <div className="flex gap-2 pb-2">
@@ -83,13 +89,13 @@ export default async function RegistrationDonePage() {
           href={timetableHref}
           className="bg-soft text-caption rounded-button text-ink flex h-11 flex-1 items-center justify-center font-bold"
         >
-          View timetable
+          {t("View timetable")}
         </Link>
         <Link
           href="/home"
           className="bg-blue text-caption rounded-button flex h-11 flex-1 items-center justify-center font-bold text-white"
         >
-          Done
+          {t("Done")}
         </Link>
       </div>
     </div>

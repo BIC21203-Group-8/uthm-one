@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { applyForSticker, hasStickerFor } from "~/shared/data";
 import { formValues, type FormState } from "~/shared/forms";
 
+import { getT } from "~/shared/i18n/server";
 import { checkApplication, DOCUMENTS, tidyPlate } from "./rules";
 
 // "Submit application" (screen 34). Same shape as me/personal/actions.ts, but the checks live in
@@ -14,12 +15,16 @@ export async function applyForStickerAction(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
+  const t = await getT();
   const values = formValues(formData);
-  const errors = checkApplication(values);
+  const errors = checkApplication(values, t);
   const plateNo = tidyPlate(values.plateNo ?? "");
 
   if (plateNo && !errors.plateNo && (await hasStickerFor(plateNo)))
-    errors.plateNo = `You already have a sticker application for ${plateNo}.`;
+    errors.plateNo = t(
+      "You already have a sticker application for {plateNo}.",
+      { plateNo },
+    );
 
   if (Object.keys(errors).length > 0 || !plateNo)
     return { ok: false, errors, values };

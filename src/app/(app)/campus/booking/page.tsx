@@ -13,6 +13,7 @@ import { PageHeader } from "~/shared/layout/PageHeader";
 import { BookingFilters } from "./_components/BookingFilters";
 import { SlotGrid } from "./_components/SlotGrid";
 
+import { getT } from "~/shared/i18n/server";
 type Props = {
   searchParams: Promise<{ sport?: string; court?: string; week?: string }>;
 };
@@ -46,6 +47,8 @@ function WeekArrow({
 }
 
 export default async function CampusBookingPage({ searchParams }: Props) {
+  const t = await getT();
+
   const { sport, court, week } = await searchParams;
   const data = await getCourtWeek(sport, court, week);
 
@@ -55,7 +58,7 @@ export default async function CampusBookingPage({ searchParams }: Props) {
       data-hide-nav
       className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
     >
-      <PageHeader title="Book a court" backHref="/campus" />
+      <PageHeader title={t("Book a court")} backHref="/campus" />
 
       <div className="space-y-3">
         <BookingFilters
@@ -72,7 +75,7 @@ export default async function CampusBookingPage({ searchParams }: Props) {
               data.prevWeek &&
               weekHref(data.sport.slug, data.court, data.prevWeek)
             }
-            label="Previous week"
+            label={t("Previous week")}
           >
             <IconChevronLeft className="size-5" />
           </WeekArrow>
@@ -85,7 +88,7 @@ export default async function CampusBookingPage({ searchParams }: Props) {
               data.nextWeek &&
               weekHref(data.sport.slug, data.court, data.nextWeek)
             }
-            label="Next week"
+            label={t("Next week")}
           >
             <IconChevronRight className="size-5" />
           </WeekArrow>

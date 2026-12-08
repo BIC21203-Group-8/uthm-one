@@ -6,6 +6,7 @@ import {
   type SeatError,
 } from "./_components/RegistrationPicker";
 
+import { getT } from "~/shared/i18n/server";
 type SearchParams = {
   error?: string;
   selected?: string;
@@ -18,6 +19,8 @@ export default async function RegistrationPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  const t = await getT();
+
   const params = await searchParams;
   const data = await getRegistrationOptions();
   const validCourseIds = new Set(data.courses.map((course) => course.courseId));
@@ -39,20 +42,25 @@ export default async function RegistrationPage({
             section.number !== failed &&
             section.capacity - section.seatsTaken > 0,
         )
-        .map(
-          (section) =>
-            `Sec ${section.number} (${section.capacity - section.seatsTaken} seats left)`,
+        .map((section) =>
+          t("Sec {number} ({seats} seats left)", {
+            number: section.number,
+            seats: section.capacity - section.seatsTaken,
+          }),
         );
       // Core courses can't be unticked, so only offer removal for the rest.
       const removable = course.category !== "core";
       seatErrors.push({
         courseId,
-        lead: `${course.name} Sec ${failed} just filled.`,
+        lead: t("{name} Sec {number} just filled.", {
+          name: course.name,
+          number: failed,
+        }),
         detail: alternatives.length
-          ? `Pick ${alternatives.join(" or ")}${removable ? " or remove it" : ""}.`
+          ? `${t("Pick {options}", { options: alternatives.join(` ${t("or")} `) })}${removable ? ` ${t("or remove it")}` : ""}.`
           : removable
-            ? "No other section has seats left. Remove it to continue."
-            : "No other section has seats left. Ask your faculty office.",
+            ? t("No other section has seats left. Remove it to continue.")
+            : t("No other section has seats left. Ask your faculty office."),
       });
     }
   }
@@ -62,7 +70,7 @@ export default async function RegistrationPage({
       data-hide-nav
       className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
     >
-      <PageHeader title="Course registration" backHref="/home" />
+      <PageHeader title={t("Course registration")} backHref="/home" />
       <RegistrationPicker
         {...data}
         selectedCourseIds={selectedCourseIds}

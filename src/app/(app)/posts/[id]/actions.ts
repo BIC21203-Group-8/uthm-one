@@ -6,14 +6,17 @@ import { z } from "zod";
 import { addReply } from "~/shared/data";
 import { fieldErrors, formValues, type FormState } from "~/shared/forms";
 
-const schema = z.object({
-  postId: z.string().min(1).max(64),
-  body: z
-    .string()
-    .trim()
-    .min(1, "Write something first.")
-    .max(500, "Keep it under 500 characters."),
-});
+import { getT } from "~/shared/i18n/server";
+import type { Translator } from "~/shared/i18n/translate";
+const makeSchema = (t: Translator) =>
+  z.object({
+    postId: z.string().min(1).max(64),
+    body: z
+      .string()
+      .trim()
+      .min(1, t("Write something first."))
+      .max(500, t("Keep it under 500 characters.")),
+  });
 
 // The send button under a post (screen 09). Same shape as me/personal/actions.ts.
 // addReply checks who is signed in and that the post is in one of their courses.
@@ -21,7 +24,9 @@ export async function postReplyAction(
   _previous: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const parsed = schema.safeParse(Object.fromEntries(formData));
+  const t = await getT();
+
+  const parsed = makeSchema(t).safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return {
       ok: false,
@@ -34,7 +39,7 @@ export async function postReplyAction(
   if (!saved) {
     return {
       ok: false,
-      message: "Couldn't send your reply.",
+      message: t("Couldn't send your reply."),
       values: formValues(formData),
     };
   }

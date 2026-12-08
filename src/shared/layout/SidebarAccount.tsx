@@ -4,8 +4,11 @@ import Link from "next/link";
 import { getCurrentStudent, getUnreadNotificationCount } from "~/shared/data";
 import { Avatar } from "~/shared/ui/Avatar";
 
+import { getT } from "~/shared/i18n/server";
 // Bottom of the desktop sidebar: notifications, then the signed-in student (links to Me).
 export async function SidebarAccount() {
+  const t = await getT();
+
   const [student, unread] = await Promise.all([
     getCurrentStudent(),
     getUnreadNotificationCount(),
@@ -18,7 +21,7 @@ export async function SidebarAccount() {
         className="rounded-button text-meta flex items-center gap-3 px-3 py-2.5 text-white/75 hover:bg-white/10"
       >
         <IconBell className="size-6" />
-        <span className="flex-1">Notifications</span>
+        <span className="flex-1">{t("Notifications")}</span>
         {unread > 0 && (
           <span className="bg-red text-caption flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-bold text-white">
             {unread > 9 ? "9+" : unread}

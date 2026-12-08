@@ -17,6 +17,7 @@ import { EmptyState, SegmentedControl } from "~/shared/ui";
 import { ActivityCard } from "./_components/ActivityCard";
 import { FilterChips } from "./_components/FilterChips";
 
+import { getT } from "~/shared/i18n/server";
 const TABS: { value: ActivityTab; label: string }[] = [
   { value: "todo", label: "To do" },
   { value: "submitted", label: "Submitted" },
@@ -43,14 +44,17 @@ export default async function ActivitiesPage({
 }: {
   searchParams: Promise<{ tab?: string; filter?: string }>;
 }) {
+  const t = await getT();
+
   const params = await searchParams;
-  const tab = TABS.find((t) => t.value === params.tab)?.value ?? "todo";
+  const tab = TABS.find((x) => x.value === params.tab)?.value ?? "todo";
   const filter: Filter =
     FILTERS.find((f) => f.value === params.filter)?.value ?? "all";
 
   const all = await getMyActivities();
   const filtered = all.filter((a) => filter === "all" || a.type === filter);
-  const inTab = (t: ActivityTab) => filtered.filter((a) => a.tab === t);
+  const inTab = (tabValue: ActivityTab) =>
+    filtered.filter((a) => a.tab === tabValue);
   const shown = inTab(tab);
   // Submitted and Graded: most recently handed in first
   if (tab !== "todo") {
@@ -59,21 +63,21 @@ export default async function ActivitiesPage({
   }
 
   // Keep the filter when the tab changes, and the tab when the filter changes
-  const href = (t: string, f: string) =>
-    `?tab=${t}${f === "all" ? "" : `&filter=${f}`}`;
+  const href = (tabValue: string, f: string) =>
+    `?tab=${tabValue}${f === "all" ? "" : `&filter=${f}`}`;
 
   return (
     <>
-      <PageHeader title="Activities" backHref="/home" />
+      <PageHeader title={t("Activities")} backHref="/home" />
 
       <div data-wide className="space-y-4">
         <SegmentedControl
           value={tab}
-          options={TABS.map((t) => ({
-            value: t.value,
-            label: t.label,
-            count: t.value === "todo" ? inTab("todo").length : undefined, // only "To do · 5" (screen 20)
-            href: href(t.value, filter),
+          options={TABS.map((x) => ({
+            value: x.value,
+            label: t(x.label),
+            count: x.value === "todo" ? inTab("todo").length : undefined, // only "To do · 5" (screen 20)
+            href: href(x.value, filter),
           }))}
         />
 
@@ -81,7 +85,7 @@ export default async function ActivitiesPage({
           value={filter}
           chips={FILTERS.map((f) => ({
             value: f.value,
-            label: f.label,
+            label: t(f.label),
             icon: f.icon && <f.icon className="size-4" />,
             href: href(tab, f.value),
           }))}
@@ -90,12 +94,12 @@ export default async function ActivitiesPage({
         {shown.length === 0 ? (
           <EmptyState
             icon={<IconListCheck className="size-6" />}
-            title={EMPTY[tab]}
+            title={t(EMPTY[tab])}
           />
         ) : tab === "todo" ? (
           sections(shown).map(([title, items]) => (
             <section key={title} className="space-y-2.5">
-              <h2 className="text-meta font-bold">{title}</h2>
+              <h2 className="text-meta font-bold">{t(title)}</h2>
               <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
                 {items.map((a) => (
                   <ActivityCard key={a.id} item={a} />

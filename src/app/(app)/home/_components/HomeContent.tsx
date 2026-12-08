@@ -14,6 +14,7 @@ import { FileIcon, fileLabel, fileSize, Tag } from "~/shared/ui";
 
 import { OpenQuizzes } from "./OpenQuizzes";
 
+import { getT } from "~/shared/i18n/server";
 // Change these hrefs when the group's routes exist.
 const QUICK = [
   { label: "Timetable", href: "/courses", Icon: IconCalendar },
@@ -24,6 +25,8 @@ const QUICK = [
 
 // Everything on the white sheet under the photo. Streams in after the header (see page.tsx).
 export async function HomeContent() {
+  const t = await getT();
+
   const h = await getHome();
 
   return (
@@ -38,8 +41,14 @@ export async function HomeContent() {
               <p className="text-card-title font-extrabold">{h.klass.name}</p>
               <p className="text-meta text-white/85">
                 {h.klass.state === "now"
-                  ? `Class now until ${h.klass.untilLabel} · ${h.klass.venue}`
-                  : `Next class ${h.klass.startLabel} · ${h.klass.venue}`}
+                  ? t("Class now until {untilLabel} · {venue}", {
+                      untilLabel: h.klass.untilLabel,
+                      venue: h.klass.venue,
+                    })
+                  : t("Next class {startLabel} · {venue}", {
+                      startLabel: h.klass.startLabel,
+                      venue: h.klass.venue,
+                    })}
               </p>
             </div>
             {h.klass.state === "now" && (
@@ -48,7 +57,7 @@ export async function HomeContent() {
                 className="rounded-card text-blue flex size-18 shrink-0 flex-col items-center justify-center gap-1 bg-white"
               >
                 <IconQrcode className="size-7" />
-                <span className="text-caption font-bold">Scan</span>
+                <span className="text-caption font-bold">{t("Scan")}</span>
               </Link>
             )}
           </div>
@@ -64,7 +73,7 @@ export async function HomeContent() {
             className="bg-soft rounded-button text-caption md:rounded-card md:text-meta md:hover:bg-blue-soft flex items-center gap-1.5 px-1.5 py-2.5 font-bold md:gap-3 md:px-4 md:py-3.5"
           >
             <Icon className="md:text-blue size-4 shrink-0 md:size-7" />
-            <span className="whitespace-nowrap">{label}</span>
+            <span className="whitespace-nowrap">{t(label)}</span>
           </Link>
         ))}
       </div>
@@ -75,14 +84,14 @@ export async function HomeContent() {
             <div className="flex items-center justify-between">
               <h2 className="text-body font-bold">
                 {h.klass.state === "now"
-                  ? "Materials for this class"
-                  : "Latest materials"}
+                  ? t("Materials for this class")
+                  : t("Latest materials")}
               </h2>
               <Link
                 href={`/courses/${h.klass.code}`}
                 className="text-meta text-blue font-bold"
               >
-                All
+                {t("All")}
               </Link>
             </div>
             {h.materials.map((m) => (
@@ -96,7 +105,7 @@ export async function HomeContent() {
                     {[
                       fileLabel(m.kind),
                       m.sizeBytes != null && fileSize(m.sizeBytes),
-                      `Week ${m.week}`,
+                      t("Week {week}", { week: m.week }),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -113,14 +122,14 @@ export async function HomeContent() {
         {/* Always shown: "Assignments" is the way into the Activities list (screen 20). */}
         <section className="md:rounded-card md:border-rule space-y-3 md:col-start-1 md:border md:p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-body font-bold">Due soon</h2>
+            <h2 className="text-body font-bold">{t("Due soon")}</h2>
             <Link href="/activities" className="text-meta text-blue font-bold">
-              Assignments
+              {t("Assignments")}
             </Link>
           </div>
           {h.due.length === 0 ? (
             <p className="text-meta text-muted">
-              Nothing due. You&apos;re all caught up.
+              {t("Nothing due. You're all caught up.")}
             </p>
           ) : (
             <ul className="divide-rule divide-y">
@@ -135,10 +144,10 @@ export async function HomeContent() {
                       <div className="min-w-0">
                         <p className="text-meta font-bold">{a.title}</p>
                         <p className="text-caption text-muted">
-                          {a.course.code} · {formatDateTime(a.dueAt)}
+                          {a.course.code} · {t.date(formatDateTime(a.dueAt))}
                         </p>
                       </div>
-                      <Tag colour={tag.colour}>{tag.label}</Tag>
+                      <Tag colour={tag.colour}>{t.date(tag.label)}</Tag>
                     </Link>
                   </li>
                 );

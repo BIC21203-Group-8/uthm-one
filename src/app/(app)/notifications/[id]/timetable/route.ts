@@ -47,23 +47,50 @@ export async function GET(_req: Request, { params }: Ctx) {
 
   page.drawText("UTHM One", { x: 48, y, size: 12, font: bold, color: blue });
   y -= 30;
-  page.drawText("Final examination timetable", { x: 48, y, size: 20, font: bold });
+  page.drawText("Final examination timetable", {
+    x: 48,
+    y,
+    size: 20,
+    font: bold,
+  });
   y -= 22;
   if (session) {
     page.drawText(safe(session), { x: 48, y, size: 11, font, color: grey });
     y -= 24;
   }
-  page.drawText(fit(`${student.name} (${student.matricNo})`, bold, 11, 500), { x: 48, y, size: 11, font: bold });
+  page.drawText(fit(`${student.name} (${student.matricNo})`, bold, 11, 500), {
+    x: 48,
+    y,
+    size: 11,
+    font: bold,
+  });
   y -= 16;
-  page.drawText(fit(student.programme, font, 10, 500), { x: 48, y, size: 10, font, color: grey });
+  page.drawText(fit(student.programme, font, 10, 500), {
+    x: 48,
+    y,
+    size: 10,
+    font,
+    color: grey,
+  });
   y -= 32;
 
   const header = () => {
     page.drawText("Course", { x: 48, y, size: 10, font: bold, color: blue });
-    page.drawText("Date and time", { x: 300, y, size: 10, font: bold, color: blue });
+    page.drawText("Date and time", {
+      x: 300,
+      y,
+      size: 10,
+      font: bold,
+      color: blue,
+    });
     page.drawText("Venue", { x: 490, y, size: 10, font: bold, color: blue });
     y -= 6;
-    page.drawLine({ start: { x: 48, y }, end: { x: 547, y }, thickness: 0.8, color: blue });
+    page.drawLine({
+      start: { x: 48, y },
+      end: { x: 547, y },
+      thickness: 0.8,
+      color: blue,
+    });
     y -= 18;
   };
   header();
@@ -74,16 +101,37 @@ export async function GET(_req: Request, { params }: Ctx) {
       y = 790;
       header();
     }
-    page.drawText(fit(`${e.code} ${e.name}`, font, 10, 245), { x: 48, y, size: 10, font });
-    page.drawText(fit(when(e.startsAt), font, 10, 180), { x: 300, y, size: 10, font });
+    page.drawText(fit(`${e.code} ${e.name}`, font, 10, 245), {
+      x: 48,
+      y,
+      size: 10,
+      font,
+    });
+    page.drawText(fit(when(e.startsAt), font, 10, 180), {
+      x: 300,
+      y,
+      size: 10,
+      font,
+    });
     page.drawText(fit(e.venue, font, 10, 57), { x: 490, y, size: 10, font });
     y -= 22;
   }
 
   y -= 14;
-  page.drawText("Bring your student ID card to every paper.", { x: 48, y, size: 10, font: bold });
+  page.drawText("Bring your student ID card to every paper.", {
+    x: 48,
+    y,
+    size: 10,
+    font: bold,
+  });
   y -= 14;
-  page.drawText("Students without an ID will not be allowed into the hall.", { x: 48, y, size: 10, font, color: grey });
+  page.drawText("Students without an ID will not be allowed into the hall.", {
+    x: 48,
+    y,
+    size: 10,
+    font,
+    color: grey,
+  });
 
   const bytes = await pdf.save();
   return new Response(Buffer.from(bytes) as unknown as BodyInit, {

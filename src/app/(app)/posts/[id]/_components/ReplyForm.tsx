@@ -6,7 +6,10 @@ import { useActionState, useEffect, useRef } from "react";
 import { emptyFormState } from "~/shared/forms";
 import { postReplyAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
 export function ReplyForm({ postId }: { postId: string }) {
+  const t = useT();
+
   const [state, formAction, pending] = useActionState(
     postReplyAction,
     emptyFormState,
@@ -39,8 +42,8 @@ export function ReplyForm({ postId }: { postId: string }) {
         <input
           name="body"
           defaultValue={state.values?.body ?? ""}
-          placeholder="Write a reply"
-          aria-label="Write a reply"
+          placeholder={t("Write a reply")}
+          aria-label={t("Write a reply")}
           autoComplete="off"
           maxLength={500}
           className="text-meta min-w-0 flex-1 bg-transparent outline-none"
@@ -48,7 +51,7 @@ export function ReplyForm({ postId }: { postId: string }) {
         <button
           type="submit"
           disabled={pending}
-          aria-label="Send reply"
+          aria-label={t("Send reply")}
           className="bg-blue disabled:bg-rule flex size-9 shrink-0 items-center justify-center rounded-full text-white"
         >
           <IconSend className="size-4" />
