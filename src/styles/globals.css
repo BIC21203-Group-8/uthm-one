@@ -114,9 +114,68 @@ html[data-navigating] main {
   transition: opacity 200ms 150ms;
 }
 
+/* Cards and tiles that are links sink a little while pressed, so a tap feels like it landed.
+   In the components layer, so a page's own transition-* or scale-* classes still win. */
+@layer components {
+  a:is(.rounded-card, .rounded-2xl, .rounded-button),
+  button.rounded-card {
+    transition:
+      scale 150ms ease-out,
+      background-color 150ms,
+      border-color 150ms;
+  }
+  a:is(.rounded-card, .rounded-2xl, .rounded-button):active,
+  button.rounded-card:active {
+    scale: 0.97;
+  }
+}
+
+/* ProgressBar fills from the left when it first shows */
+.bar-grow {
+  transform-origin: left;
+  animation: bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* <details> (Results) slide open instead of snapping. Browsers without ::details-content just snap. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    content-visibility 250ms allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+}
+
+/* The big tick or clock on "done" screens springs in */
+.pop-in {
+  animation: pop-in 500ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-skeleton] :is(.bg-rule, .bg-blue\/15, .skeleton-bone) {
+  [data-skeleton] :is(.bg-rule, .bg-blue\/15, .skeleton-bone),
+  .bar-grow,
+  .pop-in {
     animation: none;
+  }
+  a:is(.rounded-card, .rounded-2xl, .rounded-button):active,
+  button.rounded-card:active {
+    scale: none;
   }
 }
 
@@ -200,4 +259,8 @@ html[data-motion="reduce"] *::after {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;
+}
+html[data-motion="reduce"] :active,
+html[data-motion="reduce"] :active > * {
+  scale: none !important;
 }

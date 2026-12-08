@@ -61,11 +61,11 @@ export default async function QuizAttemptPage({ params }: Props) {
     <div className="flex min-h-[calc(100dvh-var(--page-chrome))] flex-col gap-6 pt-10">
       <div className="space-y-3 text-center">
         {view.autoSubmitted ? (
-          <span className="bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
+          <span className="pop-in bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
             <IconStopwatch className="size-10" />
           </span>
         ) : (
-          <span className="bg-green-soft text-green mx-auto flex size-20 items-center justify-center rounded-full">
+          <span className="pop-in bg-green-soft text-green mx-auto flex size-20 items-center justify-center rounded-full">
             <IconCheck className="size-10" />
           </span>
         )}

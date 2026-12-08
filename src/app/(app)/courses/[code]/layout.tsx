@@ -57,7 +57,9 @@ export default async function CourseLayout({ children, params }: Props) {
       </header>
 
       <CourseTabBar code={course.code} newPosts={newPosts} />
-      <div className="pt-4">{children}</div>
+      <div data-tab-panel className="pt-4">
+        {children}
+      </div>
     </>
   );
 }

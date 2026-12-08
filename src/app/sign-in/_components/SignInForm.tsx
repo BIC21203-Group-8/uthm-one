@@ -1,9 +1,11 @@
 "use client"; // useActionState shows "wrong password" without reloading the page
 
 import { IconAlertTriangle, IconLock, IconUser } from "@tabler/icons-react";
-import { useActionState } from "react";
+import { m } from "motion/react";
+import { useActionState, useEffect, useRef } from "react";
 
 import { emptyFormState } from "~/shared/forms";
+import { motionIsOff } from "~/shared/motion/motionIsOff";
 import { TextField } from "~/shared/ui";
 import { signInAction } from "../actions";
 import { SignInButton } from "./SignInButton";
@@ -13,6 +15,23 @@ export function SignInForm() {
   const t = useT();
 
   const [state, formAction] = useActionState(signInAction, emptyFormState);
+  const passwordBox = useRef<HTMLDivElement>(null);
+
+  // A wrong password gives the field a quick shake, as well as the message under it
+  useEffect(() => {
+    if (!state.message || motionIsOff()) return;
+    passwordBox.current?.animate(
+      [
+        { translate: "0" },
+        { translate: "-8px" },
+        { translate: "7px" },
+        { translate: "-5px" },
+        { translate: "3px" },
+        { translate: "0" },
+      ],
+      { duration: 380, easing: "ease-out" },
+    );
+  }, [state]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -24,7 +43,7 @@ export function SignInForm() {
         autoComplete="username"
         required
       />
-      <div className="mb-2">
+      <div ref={passwordBox} className="mb-2">
         <TextField
           label={t("Password")}
           name="password"
@@ -40,9 +59,13 @@ export function SignInForm() {
           className="text-caption text-red mt-1.5 flex min-h-[18px] gap-1.5"
         >
           {state.message && (
-            <>
+            <m.span
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex gap-1.5"
+            >
               <IconAlertTriangle className="size-4 shrink-0" /> {state.message}
-            </>
+            </m.span>
           )}
         </p>
       </div>

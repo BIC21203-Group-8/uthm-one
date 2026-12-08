@@ -1,6 +1,8 @@
 "use client"; // the tapped chip lights up straight away, before the list has reloaded
 
+import { m } from "motion/react";
 import Link from "next/link";
+import { useId } from "react";
 
 import { usePendingHref } from "~/shared/layout/usePendingHref";
 
@@ -24,9 +26,11 @@ export function FilterChips({
 
   const [tapped, setTapped] = usePendingHref();
   const current = tapped ?? value;
+  const id = useId();
 
   return (
-    <nav
+    <m.nav
+      layoutScroll
       aria-label={t("Filter")}
       className="-mx-4 flex gap-1.5 overflow-x-auto px-4"
     >
@@ -38,16 +42,23 @@ export function FilterChips({
           scroll={false}
           onClick={() => setTapped(c.value)}
           aria-current={current === c.value ? "page" : undefined}
-          className={`text-caption flex h-9 shrink-0 items-center gap-1 rounded-full border px-3 font-bold ${
+          className={`text-caption relative isolate flex h-9 shrink-0 items-center gap-1 rounded-full border px-3 font-bold transition-[color,scale] duration-150 active:scale-95 ${
             current === c.value
-              ? "border-blue-rule bg-blue-soft text-blue"
+              ? "text-blue border-transparent"
               : "border-rule text-ink bg-white"
           }`}
         >
+          {/* the blue highlight slides to the tapped chip */}
+          {current === c.value && (
+            <m.span
+              layoutId={`chip-${id}`}
+              className="border-blue-rule bg-blue-soft absolute -inset-px -z-10 rounded-full border"
+            />
+          )}
           {c.icon}
           {c.label}
         </Link>
       ))}
-    </nav>
+    </m.nav>
   );
 }

@@ -5,7 +5,7 @@ import { IconCheck } from "@tabler/icons-react";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 
-import { Avatar } from "~/shared/ui";
+import { Appear, Avatar } from "~/shared/ui";
 import { joinGroupAction, type JoinState } from "../actions";
 
 import { useT } from "~/shared/i18n/client";
@@ -106,11 +106,11 @@ export function GroupPicker({ activityId, groups, groupSize, closed }: Props) {
 
       {/* Pinned to the bottom: the bottom nav is hidden on this screen. */}
       <div className="border-rule sticky bottom-0 -mx-4 mt-4 border-t bg-white px-4 pt-3 pb-4">
-        {state.error && (
+        <Appear show={!!state.error}>
           <p role="alert" className="text-caption text-red mb-2">
             {state.error}
           </p>
-        )}
+        </Appear>
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1" aria-live="polite">
             <p className="text-meta truncate font-extrabold">

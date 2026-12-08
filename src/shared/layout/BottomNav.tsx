@@ -6,6 +6,7 @@ import {
   IconHome,
   IconUser,
 } from "@tabler/icons-react";
+import { m } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -57,7 +58,7 @@ export function BottomNav({ account }: { account?: React.ReactNode }) {
 
       <Link
         href="/scan"
-        className="rounded-button text-blue text-meta mb-6 hidden h-11 items-center justify-center gap-2 bg-white font-bold lg:flex"
+        className="rounded-button text-blue text-meta mb-6 hidden h-11 items-center justify-center gap-2 bg-white font-bold transition-[scale] active:scale-[.97] lg:flex"
       >
         <ScanIcon className="size-5" />
         {t("Scan attendance")}
@@ -77,8 +78,21 @@ export function BottomNav({ account }: { account?: React.ReactNode }) {
               // Load the main tabs fully in the background, so switching between them is instant.
               prefetch={scan ? undefined : true}
               onClick={() => setTapped(href)}
-              className={`text-caption lg:rounded-button lg:text-meta flex flex-1 flex-col items-center gap-0.5 lg:flex-none lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 ${scan || href === "/me" ? "lg:hidden" : ""} ${scan ? "" : "pt-2 lg:pt-2.5"} ${active ? "text-blue font-bold lg:bg-white/15 lg:text-white" : "text-muted lg:text-white/75 lg:hover:bg-white/10"}`}
+              className={`text-caption lg:rounded-button lg:text-meta relative isolate flex flex-1 flex-col items-center gap-0.5 transition-[color,scale] active:scale-95 lg:flex-none lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 ${scan || href === "/me" ? "lg:hidden" : ""} ${scan ? "" : "pt-2 lg:pt-2.5"} ${active ? "text-blue font-bold lg:text-white" : "text-muted lg:text-white/75 lg:hover:bg-white/10"}`}
             >
+              {/* The marker slides over to the new tab: a line along the top on phones, a pill on desktop */}
+              {active && !scan && (
+                <>
+                  <m.span
+                    layoutId="nav-line"
+                    className="bg-blue absolute inset-x-5 -top-px h-0.5 rounded-full lg:hidden"
+                  />
+                  <m.span
+                    layoutId="nav-pill"
+                    className="rounded-button absolute inset-0 -z-10 hidden bg-white/15 lg:block"
+                  />
+                </>
+              )}
               {scan ? (
                 <span className="bg-blue -mt-5 flex size-13 items-center justify-center rounded-full text-white shadow-md ring-4 ring-white">
                   {icon}

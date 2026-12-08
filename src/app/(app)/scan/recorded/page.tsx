@@ -14,7 +14,7 @@ export default async function AttendanceRecordedPage({
   return (
     <section className="flex min-h-[calc(100dvh-7rem)] flex-col pt-12">
       <div className="flex flex-1 flex-col items-center">
-        <span className="bg-green-soft text-green mb-5 flex size-20 items-center justify-center rounded-full">
+        <span className="pop-in bg-green-soft text-green mb-5 flex size-20 items-center justify-center rounded-full">
           <IconCheck className="size-10" stroke={2.5} />
         </span>
         <h1 className="text-heading text-center font-extrabold">
