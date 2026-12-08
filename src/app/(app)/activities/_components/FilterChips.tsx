@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { usePendingHref } from "~/shared/layout/usePendingHref";
 
+import { useT } from "~/shared/i18n/client";
 type Chip = {
   value: string;
   label: string;
@@ -19,12 +20,14 @@ export function FilterChips({
   chips: Chip[];
   value: string;
 }) {
+  const t = useT();
+
   const [tapped, setTapped] = usePendingHref();
   const current = tapped ?? value;
 
   return (
     <nav
-      aria-label="Filter"
+      aria-label={t("Filter")}
       className="-mx-4 flex gap-1.5 overflow-x-auto px-4"
     >
       {chips.map((c) => (

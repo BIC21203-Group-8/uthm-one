@@ -5,11 +5,14 @@ import { getRegistrationOptions, getTimetableChoices } from "~/shared/data";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { TimetableChooser } from "../_components/TimetableChooser";
 
+import { getT } from "~/shared/i18n/server";
 export default async function TimetablePage({
   searchParams,
 }: {
   searchParams: Promise<{ courses?: string; error?: string }>;
 }) {
+  const t = await getT();
+
   const params = await searchParams;
   const courseIds = params.courses?.split(",").filter(Boolean) ?? [];
   if (!courseIds.length) redirect("/registration");
@@ -31,7 +34,7 @@ export default async function TimetablePage({
       data-hide-nav
       className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
     >
-      <PageHeader title="Your timetable" backHref="/registration" />
+      <PageHeader title={t("Your timetable")} backHref="/registration" />
       <TimetableChooser
         choices={choices}
         courses={courses}

@@ -8,6 +8,7 @@ import { useFormStatus } from "react-dom";
 import { Avatar } from "~/shared/ui";
 import { joinGroupAction, type JoinState } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
 type Group = {
   id: string;
   name: string;
@@ -22,6 +23,8 @@ type Props = {
 };
 
 export function GroupPicker({ activityId, groups, groupSize, closed }: Props) {
+  const t = useT();
+
   const [picked, setPicked] = useState<string | null>(null);
   const [state, formAction] = useActionState<JoinState, FormData>(
     joinGroupAction.bind(null, activityId),
@@ -36,7 +39,7 @@ export function GroupPicker({ activityId, groups, groupSize, closed }: Props) {
         disabled={closed}
         className="rounded-card border-rule divide-rule divide-y overflow-hidden border"
       >
-        <legend className="sr-only">Groups</legend>
+        <legend className="sr-only">{t("Groups")}</legend>
         {groups.map((g) => {
           const open = groupSize - g.members.length;
           const full = open <= 0;
@@ -80,7 +83,7 @@ export function GroupPicker({ activityId, groups, groupSize, closed }: Props) {
               <span
                 className={`text-caption shrink-0 font-bold ${full ? "text-muted/70" : "text-green"}`}
               >
-                {full ? "Full" : `${open} open`}
+                {full ? t("Full") : t("{open} open", { open })}
               </span>
               <span
                 aria-hidden
@@ -112,19 +115,21 @@ export function GroupPicker({ activityId, groups, groupSize, closed }: Props) {
           <div className="min-w-0 flex-1" aria-live="polite">
             <p className="text-meta truncate font-extrabold">
               {closed
-                ? "Joining has closed"
+                ? t("Joining has closed")
                 : group
-                  ? `${group.name} selected`
-                  : "Pick a group"}
+                  ? t("{name} selected", { name: group.name })
+                  : t("Pick a group")}
             </p>
             <p className="text-caption text-muted truncate">
               {closed
-                ? "Ask your lecturer to add you to a group"
+                ? t("Ask your lecturer to add you to a group")
                 : group
                   ? group.members.length
                     ? group.members.map((m) => m.name.split(" ")[0]).join(", ")
-                    : "No one yet · you'll be the leader"
-                  : `${withRoom} ${withRoom === 1 ? "group has" : "groups have"} room`}
+                    : t("No one yet · you'll be the leader")
+                  : withRoom === 1
+                    ? t("1 group has room")
+                    : t("{withRoom} groups have room", { withRoom })}
             </p>
           </div>
           <JoinButton disabled={!group || closed} />
@@ -135,6 +140,8 @@ export function GroupPicker({ activityId, groups, groupSize, closed }: Props) {
 }
 
 function JoinButton({ disabled }: { disabled: boolean }) {
+  const t = useT();
+
   const { pending } = useFormStatus();
   return (
     <button
@@ -142,7 +149,7 @@ function JoinButton({ disabled }: { disabled: boolean }) {
       disabled={disabled || pending}
       className="rounded-button bg-blue text-meta disabled:bg-rule h-12 shrink-0 px-6 font-bold text-white"
     >
-      {pending ? "Joining…" : "Join group"}
+      {pending ? t("Joining…") : t("Join group")}
     </button>
   );
 }

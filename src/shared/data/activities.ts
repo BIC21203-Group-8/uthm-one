@@ -5,6 +5,7 @@ import { getCourseQuizzes } from "./quizzes";
 import { getMyCourses } from "./courses";
 import { getCurrentStudent } from "./student";
 
+import { getT } from "~/shared/i18n/server";
 // Only activities from the student's own courses.
 const inMyCourses = (studentId: string) => ({
   course: {
@@ -281,15 +282,19 @@ export async function getUploadTarget(activityId: string): Promise<
     existing: { id: string; fileUrl: string | null } | null;
   }>
 > {
+  const t = await getT();
+
   const activity = await getActivity(activityId);
-  if (!activity) return { ok: false, error: "Activity not found." };
+  if (!activity) return { ok: false, error: t("Activity not found.") };
   if (activity.isGroup && !activity.group) {
-    return { ok: false, error: "Join a group first." };
+    return { ok: false, error: t("Join a group first.") };
   }
   if (!activity.canUpload) {
     return {
       ok: false,
-      error: `${activity.lockedReason}: you can't change it now.`,
+      error: t("{lockedReason}: you can't change it now.", {
+        lockedReason: activity.lockedReason,
+      }),
     };
   }
 
@@ -337,12 +342,17 @@ export async function saveSubmission(
 export async function removeMySubmission(
   activityId: string,
 ): Promise<Result<{ fileUrl: string | null }>> {
+  const t = await getT();
+
   const activity = await getActivity(activityId);
-  if (!activity?.submission) return { ok: false, error: "Nothing to remove." };
+  if (!activity?.submission)
+    return { ok: false, error: t("Nothing to remove.") };
   if (!activity.canChange) {
     return {
       ok: false,
-      error: `${activity.lockedReason}: you can't remove it now.`,
+      error: t("{lockedReason}: you can't remove it now.", {
+        lockedReason: activity.lockedReason,
+      }),
     };
   }
   const removed = await db.submission.delete({
@@ -357,11 +367,13 @@ export async function saveMySubmissionNote(
   activityId: string,
   note: string,
 ): Promise<Result> {
+  const t = await getT();
+
   const activity = await getActivity(activityId);
   if (!activity?.submission)
-    return { ok: false, error: "Upload a file first." };
+    return { ok: false, error: t("Upload a file first.") };
   if (activity.submission.score != null) {
-    return { ok: false, error: "Graded: you can't change it now." };
+    return { ok: false, error: t("Graded: you can't change it now.") };
   }
   await db.submission.update({
     where: { id: activity.submission.id },
@@ -394,27 +406,32 @@ export async function joinGroup(
   const student = await getCurrentStudent();
 
   return db.$transaction(async (tx) => {
+    const t = await getT();
+
     const activity = await tx.activity.findFirst({
       where: { id: activityId, isGroup: true, ...inMyCourses(student.id) },
       select: { groupSize: true, joinBy: true, dueAt: true },
     });
-    if (!activity) return { ok: false, error: "Activity not found." };
+    if (!activity) return { ok: false, error: t("Activity not found.") };
     if (new Date() > (activity.joinBy ?? activity.dueAt)) {
-      return { ok: false, error: "Joining has closed." };
+      return { ok: false, error: t("Joining has closed.") };
     }
 
     const already = await tx.group.count({
       where: { activityId, members: { some: { id: student.id } } },
     });
-    if (already) return { ok: false, error: "You're already in a group." };
+    if (already) return { ok: false, error: t("You're already in a group.") };
 
     const group = await tx.group.findFirst({
       where: { id: groupId, activityId },
       include: { _count: { select: { members: true } } },
     });
-    if (!group) return { ok: false, error: "Group not found." };
+    if (!group) return { ok: false, error: t("Group not found.") };
     if (group._count.members >= activity.groupSize) {
-      return { ok: false, error: `${group.name} is full. Pick another group.` };
+      return {
+        ok: false,
+        error: t("{name} is full. Pick another group.", { name: group.name }),
+      };
     }
 
     await tx.group.update({

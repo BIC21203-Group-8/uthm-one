@@ -7,7 +7,10 @@ import { emptyFormState } from "~/shared/forms";
 import { SubmitButton, TextField } from "~/shared/ui";
 import { changePasswordAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
 export function PasswordForm() {
+  const t = useT();
+
   const [state, formAction] = useActionState(
     changePasswordAction,
     emptyFormState,
@@ -16,29 +19,31 @@ export function PasswordForm() {
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <TextField
-        label="Current password"
+        label={t("Current password")}
         name="currentPassword"
         type="password"
         autoComplete="current-password"
         error={state.errors?.currentPassword}
       />
       <TextField
-        label="New password"
+        label={t("New password")}
         name="newPassword"
         type="password"
         autoComplete="new-password"
         error={state.errors?.newPassword}
-        hint="At least 8 characters."
+        hint={t("At least 8 characters.")}
       />
       <TextField
-        label="Confirm new password"
+        label={t("Confirm new password")}
         name="confirmPassword"
         type="password"
         autoComplete="new-password"
         error={state.errors?.confirmPassword}
       />
 
-      <SubmitButton pendingText="Changing…">Change password</SubmitButton>
+      <SubmitButton pendingText={t("Changing…")}>
+        {t("Change password")}
+      </SubmitButton>
 
       <p
         role="status"

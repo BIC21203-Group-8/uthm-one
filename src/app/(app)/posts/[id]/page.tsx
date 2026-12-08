@@ -9,9 +9,12 @@ import { Avatar } from "~/shared/ui";
 import { FileIcon, fileSize } from "~/shared/ui/FileIcon";
 import { ReplyForm } from "./_components/ReplyForm";
 
+import { getT } from "~/shared/i18n/server";
 type Props = { params: Promise<{ id: string }> };
 
 export default async function PostPage({ params }: Props) {
+  const t = await getT();
+
   const { id } = await params;
   const post = await getPost(id);
   if (!post) notFound();
@@ -26,7 +29,7 @@ export default async function PostPage({ params }: Props) {
       className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
     >
       <PageHeader
-        title="Post"
+        title={t("Post")}
         backHref={`/courses/${post.course.code}/posts`}
       />
 
@@ -36,12 +39,13 @@ export default async function PostPage({ params }: Props) {
           <div className="flex items-baseline justify-between gap-2">
             <p className="text-meta font-bold">{post.author}</p>
             <span className="text-caption text-muted shrink-0">
-              {formatDate(post.createdAt, true)} · {formatTime(post.createdAt)}
+              {t.date(formatDate(post.createdAt, true))} ·{" "}
+              {t.date(formatTime(post.createdAt))}
             </span>
           </div>
           {post.pinned && (
             <p className="text-caption text-blue flex items-center gap-1 font-bold">
-              <IconPin className="size-3.5" /> Pinned
+              <IconPin className="size-3.5" /> {t("Pinned")}
             </p>
           )}
           {paragraphs.map((text, i) => (
@@ -61,7 +65,7 @@ export default async function PostPage({ params }: Props) {
 
       <section className="border-rule mt-4 border-t pt-3">
         <h2 className="text-caption text-muted font-bold">
-          {count} {count === 1 ? "reply" : "replies"}
+          {count} {count === 1 ? t("reply") : t("replies")}
         </h2>
         <div className="mt-3 space-y-3 pb-4">
           {post.replies.map((reply) => (
@@ -75,7 +79,7 @@ export default async function PostPage({ params }: Props) {
                 <p className="text-caption font-bold">
                   {reply.author}{" "}
                   <span className="text-muted font-medium">
-                    {timeAgo(reply.createdAt)}
+                    {t.date(timeAgo(reply.createdAt))}
                   </span>
                 </p>
                 <p className="text-meta">{reply.body}</p>

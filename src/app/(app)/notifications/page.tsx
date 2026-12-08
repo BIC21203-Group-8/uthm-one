@@ -9,13 +9,18 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 
-import { getNotifications, getUnreadNotificationCount, type NotificationItem } from "~/shared/data";
+import {
+  getNotifications,
+  getUnreadNotificationCount,
+  type NotificationItem,
+} from "~/shared/data";
 import { timeAgo } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { SegmentedControl } from "~/shared/ui";
 
 import { MarkAllReadButton } from "./_components/MarkAllReadButton";
 
+import { getT } from "~/shared/i18n/server";
 type Props = { searchParams: Promise<{ tab?: string }> };
 
 const TABS = [
@@ -34,8 +39,10 @@ const ICONS = {
 };
 
 export default async function NotificationsPage({ searchParams }: Props) {
+  const t = await getT();
+
   const { tab: rawTab } = await searchParams;
-  const tab = TABS.find((t) => t.value === rawTab)?.value ?? "all";
+  const tab = TABS.find((x) => x.value === rawTab)?.value ?? "all";
   const [all, unread] = await Promise.all([
     getNotifications(),
     getUnreadNotificationCount(),
@@ -49,7 +56,7 @@ export default async function NotificationsPage({ searchParams }: Props) {
   return (
     <div className="space-y-3">
       <PageHeader
-        title="Notifications"
+        title={t("Notifications")}
         backHref="/home"
         right={<MarkAllReadButton disabled={unread === 0} />}
       />
@@ -57,30 +64,40 @@ export default async function NotificationsPage({ searchParams }: Props) {
       <div className="sticky top-13 z-10 -mx-4 -mt-4 mb-0 bg-white px-4 pt-4">
         <SegmentedControl
           value={tab}
-          options={TABS.map((t) => ({ ...t, href: `?tab=${t.value}` }))}
+          options={TABS.map((x) => ({
+            ...x,
+            label: t(x.label),
+            href: `?tab=${x.value}`,
+          }))}
         />
         {/* Rows fade out under the tabs instead of being sliced at their edge. */}
-        <div className="from-white pointer-events-none absolute inset-x-0 top-full h-6 bg-linear-to-b to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-full h-6 bg-linear-to-b from-white to-transparent" />
       </div>
 
       <div className="space-y-3 pt-6">
         {shown.length === 0 && (
-          <p className="text-meta text-muted">No notifications yet.</p>
+          <p className="text-meta text-muted">{t("No notifications yet.")}</p>
         )}
 
-        <Section title="Today" items={today} />
-        <Section title="Earlier" items={earlier} />
+        <Section title={t("Today")} items={today} />
+        <Section title={t("Earlier")} items={earlier} />
       </div>
     </div>
   );
 }
 
-function Section({ title, items }: { title: string; items: NotificationItem[] }) {
+function Section({
+  title,
+  items,
+}: {
+  title: string;
+  items: NotificationItem[];
+}) {
   if (items.length === 0) return null;
   return (
     <section className="space-y-2">
-      <h2 className="text-caption font-bold text-muted">{title}</h2>
-      <ul className="divide-y divide-rule">
+      <h2 className="text-caption text-muted font-bold">{title}</h2>
+      <ul className="divide-rule divide-y">
         {items.map((i) => {
           const Icon = ICONS[i.icon];
           const urgent = i.icon === "exam";
@@ -90,8 +107,8 @@ function Section({ title, items }: { title: string; items: NotificationItem[] })
                 <span
                   className={
                     urgent
-                      ? "flex size-10 shrink-0 items-center justify-center rounded-full bg-red/10 text-red"
-                      : "flex size-10 shrink-0 items-center justify-center rounded-full bg-soft text-blue"
+                      ? "bg-red/10 text-red flex size-10 shrink-0 items-center justify-center rounded-full"
+                      : "bg-soft text-blue flex size-10 shrink-0 items-center justify-center rounded-full"
                   }
                 >
                   <Icon className="size-5" />
@@ -99,12 +116,16 @@ function Section({ title, items }: { title: string; items: NotificationItem[] })
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="flex justify-between gap-2">
                     <span className="text-body font-bold">{i.title}</span>
-                    <span className="shrink-0 text-caption font-bold text-blue">
+                    <span className="text-caption text-blue shrink-0 font-bold">
                       {timeAgo(i.createdAt)}
                     </span>
                   </span>
-                  <span className="line-clamp-2 block text-meta text-muted">{i.summary}</span>
-                  <span className="block text-caption text-muted">{i.source}</span>
+                  <span className="text-meta text-muted line-clamp-2 block">
+                    {i.summary}
+                  </span>
+                  <span className="text-caption text-muted block">
+                    {i.source}
+                  </span>
                 </span>
               </Link>
             </li>

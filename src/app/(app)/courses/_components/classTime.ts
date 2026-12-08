@@ -1,4 +1,5 @@
 import { formatDate, formatTime } from "~/shared/dates";
+import type { Translator } from "~/shared/i18n/translate";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 // The database only stores the start time, so we assume every class is 2 hours.
@@ -19,7 +20,7 @@ function toTime(minutes: number): string {
 }
 
 // Turns a schedule like "Mon 2:00 PM, BK4" into the line shown on a course row.
-export function nextClass(schedule: string, now = new Date()) {
+export function nextClass(schedule: string, t: Translator, now = new Date()) {
   const [when = "", venue = ""] = schedule.split(", ");
   const [day = "", ...rest] = when.split(" ");
   const time = rest.join(" ");
@@ -34,8 +35,17 @@ export function nextClass(schedule: string, now = new Date()) {
   const live = daysAway === 0 && nowMinutes >= start;
 
   const label = live
-    ? `Class now in ${venue} · until ${toTime(end)}`
-    : `Class ${daysAway === 0 ? "today" : day} ${time} · ${venue}`;
+    ? t("Class now in {venue} · until {time}", {
+        venue,
+        time: t.date(toTime(end)),
+      })
+    : daysAway === 0
+      ? t("Class today {time} · {venue}", { time: t.date(time), venue })
+      : t("Class {day} {time} · {venue}", {
+          day: t.date(day),
+          time: t.date(time),
+          venue,
+        });
 
   // minutesAway is used to sort: the soonest class comes first
   return { label, live, minutesAway: daysAway * 24 * 60 + start - nowMinutes };

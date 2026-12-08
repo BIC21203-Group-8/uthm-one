@@ -13,7 +13,10 @@ import type { Mark } from "~/shared/types";
 import { ProgressBar } from "~/shared/ui";
 import { FinalExamNeeded } from "./_components/FinalExamNeeded";
 
+import { getT } from "~/shared/i18n/server";
 export default async function MarksTab({ params }: CourseTabPageProps) {
+  const t = await getT();
+
   const { code } = await params;
   const enrollment = await getMyEnrollment(code);
   if (!enrollment) notFound();
@@ -26,28 +29,32 @@ export default async function MarksTab({ params }: CourseTabPageProps) {
   const finalOutOf = Math.round(100 - cw.total); // the final exam is whatever coursework doesn't cover
   const categories = [...new Set(marks.map((m) => m.category))];
 
-  const exam = section.finalExamAt && formatDateTime(section.finalExamAt); // "Fri 22 Jan, 9:00 AM"
+  const exam =
+    section.finalExamAt && t.date(formatDateTime(section.finalExamAt)); // "Fri 22 Jan, 9:00 AM"
 
   return (
     <div className="space-y-5 lg:max-w-3xl">
       {/* Coursework so far + final exam */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-card bg-soft p-3">
-          <p className="text-caption text-muted">Coursework so far</p>
+          <p className="text-caption text-muted">{t("Coursework so far")}</p>
           <p className="text-card-title mt-1 font-extrabold">
             {cw.score}{" "}
             <span className="text-caption text-muted font-medium">
-              / {cw.marked} marked
+              / {cw.marked} {t("marked")}
             </span>
           </p>
           {percent !== null && (
             <p className="text-caption text-muted">
-              {percent}% · class average {classPercent}%
+              {percent}
+              {t("% · class average")} {classPercent}%
             </p>
           )}
         </div>
         <div className="rounded-card bg-soft p-3">
-          <p className="text-caption text-muted">Final exam · {finalOutOf}%</p>
+          <p className="text-caption text-muted">
+            {t("Final exam ·")} {finalOutOf}%
+          </p>
           <p className="text-card-title mt-1 font-extrabold">
             –{" "}
             <span className="text-caption text-muted font-medium">
@@ -80,7 +87,7 @@ export default async function MarksTab({ params }: CourseTabPageProps) {
           <section key={category}>
             <div className="border-rule flex items-baseline justify-between border-b pb-2">
               <h2 className="text-meta font-extrabold">
-                {category}{" "}
+                {t(category)}{" "}
                 <span className="text-caption text-muted font-medium">
                   {cat.total}%
                 </span>
@@ -104,12 +111,14 @@ export default async function MarksTab({ params }: CourseTabPageProps) {
   );
 }
 
-function MarkRow({ mark }: { mark: Mark }) {
+async function MarkRow({ mark }: { mark: Mark }) {
+  const t = await getT();
+
   // "tomorrow, 11:59 PM" or "Fri, 11:59 PM" or "21 Dec, 11:59 PM"
-  const day = mark.dueAt && dayLabel(mark.dueAt);
+  const day = mark.dueAt && t.date(dayLabel(mark.dueAt));
   const due =
     mark.dueAt &&
-    `${day === "Today" || day === "Tomorrow" ? day.toLowerCase() : day}, ${formatTime(mark.dueAt)}`;
+    `${day === "Today" || day === "Tomorrow" ? day.toLowerCase() : day}, ${t.date(formatTime(mark.dueAt))}`;
 
   return (
     <div className="py-3">
@@ -118,10 +127,12 @@ function MarkRow({ mark }: { mark: Mark }) {
           <p className="text-meta truncate font-semibold">{mark.title}</p>
           <p className="text-caption text-muted">
             {mark.score !== null
-              ? `Class average ${mark.classAverage}`
+              ? t("Class average {classAverage}", {
+                  classAverage: mark.classAverage,
+                })
               : due
-                ? `Due ${due}`
-                : "Not marked yet"}
+                ? t("Due {due}", { due })
+                : t("Not marked yet")}
           </p>
         </div>
         <p className="text-meta font-extrabold">

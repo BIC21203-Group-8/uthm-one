@@ -11,6 +11,7 @@ import { useFormStatus } from "react-dom";
 
 import { registerCoursesAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
 type TimetableCourse = {
   courseId: string;
   code: string;
@@ -94,6 +95,8 @@ function stats(choice: TimetableCourse[]) {
 
 // Disabled with "Registering…" from the tap until the server has answered and the page changes
 function RegisterButton({ disabled }: { disabled: boolean }) {
+  const t = useT();
+
   const { pending } = useFormStatus();
   return (
     <button
@@ -102,7 +105,7 @@ function RegisterButton({ disabled }: { disabled: boolean }) {
       aria-busy={pending}
       className="rounded-button bg-blue text-caption disabled:bg-rule h-11 px-5 font-bold text-white"
     >
-      {pending ? "Registering…" : "Register"}
+      {pending ? t("Registering…") : t("Register")}
     </button>
   );
 }
@@ -114,6 +117,8 @@ export function TimetableChooser({
   error,
   registered = false,
 }: Props) {
+  const t = useT();
+
   const [preference, setPreference] = useState<Preference>("friday");
   const [index, setIndex] = useState(0);
   const ranked = useMemo(
@@ -147,23 +152,27 @@ export function TimetableChooser({
   const full = !ranked.length;
   const errorText =
     error === "closed"
-      ? "Registration for this semester has closed."
+      ? t("Registration for this semester has closed.")
       : error === "already-registered"
-        ? "You have already registered for this semester."
+        ? t("You have already registered for this semester.")
         : error === "credit-limit"
-          ? "Your selection is over the semester credit limit."
+          ? t("Your selection is over the semester credit limit.")
           : error === "co-curricular"
-            ? "Choose one co-curricular course to continue."
+            ? t("Choose one co-curricular course to continue.")
             : error
-              ? "Registration could not be completed. Review your course choices."
+              ? t(
+                  "Registration could not be completed. Review your course choices.",
+                )
               : "";
 
   return (
     <div className="flex min-h-[calc(100dvh-8rem)] flex-col">
       <div className="mb-3 flex items-center justify-between">
-        <span className="text-caption text-muted">Step 2 of 3 · {session}</span>
         <span className="text-caption text-muted">
-          {courses.length} courses · {credits} credits
+          {t("Step 2 of 3 ·")} {session}
+        </span>
+        <span className="text-caption text-muted">
+          {courses.length} {t("courses ·")} {credits} {t("credits")}
         </span>
       </div>
       {errorText && (
@@ -177,9 +186,11 @@ export function TimetableChooser({
       {full ? (
         <div className="flex flex-1 items-center justify-center text-center">
           <div>
-            <p className="text-meta font-bold">No clash-free timetable found</p>
+            <p className="text-meta font-bold">
+              {t("No clash-free timetable found")}
+            </p>
             <p className="text-caption text-muted mt-1">
-              Go back and change your course choices.
+              {t("Go back and change your course choices.")}
             </p>
           </div>
         </div>
@@ -188,16 +199,16 @@ export function TimetableChooser({
           <div className="mb-3 flex items-center justify-between">
             <div>
               <p className="text-meta font-extrabold">
-                Option {index + 1} of {ranked.length}
+                {t("Option")} {index + 1} {t("of")} {ranked.length}
               </p>
               <p className="text-caption text-muted">
-                Best match for your preferences
+                {t("Best match for your preferences")}
               </p>
             </div>
             <div className="flex gap-2">
               <button
                 type="button"
-                aria-label="Previous timetable"
+                aria-label={t("Previous timetable")}
                 onClick={() =>
                   setIndex((index + ranked.length - 1) % ranked.length)
                 }
@@ -207,7 +218,7 @@ export function TimetableChooser({
               </button>
               <button
                 type="button"
-                aria-label="Next timetable"
+                aria-label={t("Next timetable")}
                 onClick={() => setIndex((index + 1) % ranked.length)}
                 className="border-rule flex size-9 items-center justify-center rounded-full border"
               >
@@ -230,10 +241,10 @@ export function TimetableChooser({
                   <IconCheck className="mr-1 inline size-3" />
                 )}
                 {item === "early"
-                  ? "No 8 AM"
+                  ? t("No 8 AM")
                   : item === "friday"
-                    ? "Friday free"
-                    : "Fewest gaps"}
+                    ? t("Friday free")
+                    : t("Fewest gaps")}
               </button>
             ))}
           </div>
@@ -283,7 +294,7 @@ export function TimetableChooser({
                 {!current.some((item) => parts(item.schedule)?.day === day) && (
                   <div className="bg-soft absolute inset-0 flex items-center justify-center">
                     <span className="text-caption text-muted -rotate-90 font-bold whitespace-nowrap">
-                      Free day
+                      {t("Free day")}
                     </span>
                   </div>
                 )}
@@ -305,7 +316,9 @@ export function TimetableChooser({
                           {item.code}
                         </span>
                         <span className="block">{meeting.venue}</span>
-                        <span className="block">Sec {item.sectionNumber}</span>
+                        <span className="block">
+                          {t("Sec")} {item.sectionNumber}
+                        </span>
                       </div>
                     );
                   })}
@@ -315,20 +328,20 @@ export function TimetableChooser({
           <div className="mt-3 grid grid-cols-3 gap-2">
             <div className="rounded-card bg-soft p-2">
               <p className="text-meta font-extrabold">0</p>
-              <p className="text-muted text-[10px]">clashes</p>
+              <p className="text-muted text-[10px]">{t("clashes")}</p>
             </div>
             <div className="rounded-card bg-soft p-2">
               <p className="text-meta font-extrabold">
                 {Math.round(summary.gaps / 60)} h
               </p>
-              <p className="text-muted text-[10px]">gaps a week</p>
+              <p className="text-muted text-[10px]">{t("gaps a week")}</p>
             </div>
             <div className="rounded-card bg-soft p-2">
               <p className="text-meta font-extrabold">
-                {summary.fridayFree ? "Fri" : "—"}
+                {summary.fridayFree ? t("Fri") : "—"}
               </p>
               <p className="text-muted text-[10px]">
-                {summary.fridayFree ? "free day" : "Friday class"}
+                {summary.fridayFree ? t("free day") : t("Friday class")}
               </p>
             </div>
           </div>
@@ -337,10 +350,10 @@ export function TimetableChooser({
       <footer className="border-rule sticky bottom-0 -mx-4 mt-auto flex items-center gap-3 border-t bg-white px-4 py-3">
         <div className="min-w-0 flex-1">
           <p className="text-meta truncate font-extrabold">
-            {courses.length} courses · {credits} credits
+            {courses.length} {t("courses ·")} {credits} {t("credits")}
           </p>
           <p className="text-caption text-muted">
-            Seats are confirmed when you register
+            {t("Seats are confirmed when you register")}
           </p>
         </div>
         {registered ? (
@@ -348,7 +361,7 @@ export function TimetableChooser({
             href="/home"
             className="rounded-button bg-blue text-caption flex h-11 items-center px-5 font-bold text-white"
           >
-            Done
+            {t("Done")}
           </Link>
         ) : (
           <form action={registerCoursesAction}>

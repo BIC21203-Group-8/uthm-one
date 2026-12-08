@@ -3,6 +3,12 @@ import "~/styles/globals.css";
 import { type Metadata, type Viewport } from "next";
 import { Albert_Sans } from "next/font/google";
 
+import { I18nProvider } from "~/shared/i18n/client";
+import { ms } from "~/shared/i18n/ms";
+import { getLang, getT } from "~/shared/i18n/server";
+import { getPrefs } from "~/shared/prefs";
+import { PrefsProvider } from "~/shared/prefs-client";
+
 export const metadata: Metadata = {
   title: "UTHM One",
   description: "Your UTHM student portal",
@@ -28,12 +34,28 @@ const albertSans = Albert_Sans({
   variable: "--font-albert-sans",
 });
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const [lang, prefs, t] = await Promise.all([getLang(), getPrefs(), getT()]);
+
   return (
-    <html lang="en" className={albertSans.variable}>
-      <body>{children}</body>
+    <html
+      lang={lang}
+      className={albertSans.variable}
+      data-text={prefs.textSize}
+      data-contrast={prefs.highContrast ? "high" : undefined}
+      data-motion={prefs.reduceMotion ? "reduce" : undefined}
+      data-saver={prefs.dataSaver ? "on" : undefined}
+    >
+      <body>
+        <a href="#main" className="skip-link">
+          {t("Skip to main content")}
+        </a>
+        <I18nProvider lang={lang} dict={lang === "ms" ? ms : null}>
+          <PrefsProvider prefs={prefs}>{children}</PrefsProvider>
+        </I18nProvider>
+      </body>
     </html>
   );
 }

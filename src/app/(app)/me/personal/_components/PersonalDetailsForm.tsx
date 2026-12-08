@@ -7,12 +7,15 @@ import { emptyFormState } from "~/shared/forms";
 import { SubmitButton, TextField } from "~/shared/ui";
 import { updateDetailsAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
 type Props = {
   phone: string | null;
   personalEmail: string | null;
 };
 
 export function PersonalDetailsForm({ phone, personalEmail }: Props) {
+  const t = useT();
+
   // state = whatever updateDetailsAction returned last ({ ok, message, errors, values })
   // formAction = pass this to <form action> instead of updateDetailsAction itself
   const [state, formAction] = useActionState(
@@ -23,7 +26,7 @@ export function PersonalDetailsForm({ phone, personalEmail }: Props) {
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <TextField
-        label="Mobile number"
+        label={t("Mobile number")}
         name="phone"
         type="tel"
         autoComplete="tel"
@@ -32,16 +35,16 @@ export function PersonalDetailsForm({ phone, personalEmail }: Props) {
         required
       />
       <TextField
-        label="Personal email"
+        label={t("Personal email")}
         name="personalEmail"
         type="email"
         autoComplete="email"
         defaultValue={state.values?.personalEmail ?? personalEmail}
         error={state.errors?.personalEmail}
-        hint="Optional. Used if you lose access to your student email."
+        hint={t("Optional. Used if you lose access to your student email.")}
       />
 
-      <SubmitButton>Save changes</SubmitButton>
+      <SubmitButton>{t("Save changes")}</SubmitButton>
 
       {/* role="status" makes screen readers announce it */}
       <p

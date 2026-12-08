@@ -16,7 +16,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Suspense>
       <ScrollArea>
         {/* The scroller is full width, so the wheel works in the side gutters; the page itself is a centred column. */}
-        <main className="mx-auto w-full px-4 pt-3 pb-20 lg:max-w-3xl lg:pt-8 lg:pb-10">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full px-4 pt-3 pb-20 outline-none lg:max-w-3xl lg:pt-8 lg:pb-10"
+        >
           {children}
         </main>
       </ScrollArea>
