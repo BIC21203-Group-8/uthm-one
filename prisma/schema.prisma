@@ -88,24 +88,25 @@ model Enrollment {
 }
 
 model RegistrationPeriod {
-  id         String               @id @default(cuid())
-  session    String               @unique
+  id         String   @id @default(cuid())
+  session    String   @unique
   closesAt   DateTime
-  maxCredits Int                  @default(20)
-  options    RegistrationOption[]
+  maxCredits Int      @default(20)
 }
 
 // A section offered for a specific registration semester, with its available seats.
 model RegistrationOption {
   id         String @id @default(cuid())
   sectionId  String
-  session    String // e.g. "Sem 2 · 2026/2027"
+  // The RegistrationPeriod's session, e.g. "Sem 2 · 2026/2027". Deliberately not a foreign key:
+  // Turso rejects a foreign key that points at a unique column instead of the id
+  // ("foreign key mismatch"), which broke the Vercel seed.
+  session    String
   category   String // "core" | "elective" | "co-curricular"
   capacity   Int
   seatsTaken Int    @default(0)
 
-  section Section            @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  period  RegistrationPeriod @relation(fields: [session], references: [session], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
 
   @@unique([sectionId, session])
 }
