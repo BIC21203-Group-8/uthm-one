@@ -83,6 +83,17 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Date fields (TextField type="date") show our own calendar icon. The browser's icon is stretched
+   invisibly over the whole box, so there's only one icon and a tap anywhere opens the picker. */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
 /* Icons come from Tabler (https://tabler.io/icons). The style guide wants a 1.8 stroke, not Tabler's 2. */
 .tabler-icon {
   stroke-width: 1.8;

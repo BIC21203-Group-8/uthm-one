@@ -81,6 +81,18 @@ export default async function QuizStartPage({ params }: Props) {
               )}
             </span>
           </div>
+        ) : quiz.state === "closed" && quiz.score != null ? (
+          <div className="rounded-card bg-green-soft text-meta text-green flex items-center gap-2 p-3">
+            <IconCircleCheck className="size-5 shrink-0" />
+            <span>
+              {t("Your mark")}{" "}
+              <b>
+                {quiz.score} / {quiz.totalMarks}
+              </b>
+              {quiz.classAverage != null &&
+                ` · ${t("Class average {classAverage}", { classAverage: quiz.classAverage })}`}
+            </span>
+          </div>
         ) : quiz.state === "open" ? (
           <div className="rounded-card bg-amber-soft text-meta text-amber flex items-center gap-2 p-3">
             <IconClock className="size-5 shrink-0" />

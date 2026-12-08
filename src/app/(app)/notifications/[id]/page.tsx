@@ -31,7 +31,7 @@ export default async function AnnouncementPage({ params }: Props) {
         right={<ShareButton title={item.title} text={item.summary} />}
       />
 
-      <div className="space-y-3 px-4 pb-6">
+      <div className="space-y-3 pb-6">
         <h1 className="text-heading font-extrabold">{item.title}</h1>
         <div className="flex items-center gap-2">
           <Tag colour={item.tag.colour}>{item.tag.label}</Tag>
@@ -50,7 +50,7 @@ export default async function AnnouncementPage({ params }: Props) {
           <dl className="rounded-card bg-soft space-y-2 p-4">
             {item.facts.map((f) => (
               <div key={f.label} className="text-meta flex gap-4">
-                <dt className="text-muted w-28 shrink-0">{f.label}</dt>
+                <dt className="text-muted w-20 shrink-0 sm:w-28">{f.label}</dt>
                 <dd className="font-bold">{f.value}</dd>
               </div>
             ))}

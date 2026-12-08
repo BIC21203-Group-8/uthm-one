@@ -11,6 +11,7 @@ import Link from "next/link";
 import { getHome } from "~/shared/data";
 import { dueTag, formatDateTime } from "~/shared/dates";
 import { FileIcon, fileLabel, fileSize, Tag } from "~/shared/ui";
+import { venue } from "~/shared/venue";
 
 import { OpenQuizzes } from "./OpenQuizzes";
 
@@ -43,11 +44,11 @@ export async function HomeContent() {
                 {h.klass.state === "now"
                   ? t("Class now until {untilLabel} · {venue}", {
                       untilLabel: h.klass.untilLabel,
-                      venue: h.klass.venue,
+                      venue: venue(h.klass.venue),
                     })
                   : t("Next class {startLabel} · {venue}", {
                       startLabel: h.klass.startLabel,
-                      venue: h.klass.venue,
+                      venue: venue(h.klass.venue),
                     })}
               </p>
             </div>
@@ -64,16 +65,18 @@ export async function HomeContent() {
         )}
       </div>
 
-      {/* Phone: small chips. Tablet and desktop: four tiles across the top. */}
-      <div className="flex flex-wrap gap-2 md:order-first md:col-span-2 md:grid md:grid-cols-4 md:gap-3">
+      {/* Phone: four small tiles in a row, icon over label. Tablet and desktop: wider tiles across the top. */}
+      <div className="grid grid-cols-4 gap-2 md:order-first md:col-span-2 md:gap-3">
         {QUICK.map(({ label, href, Icon }) => (
           <Link
             key={label}
             href={href}
-            className="bg-soft rounded-button text-caption md:rounded-card md:text-meta md:hover:bg-blue-soft flex items-center gap-1.5 px-1.5 py-2.5 font-bold md:gap-3 md:px-4 md:py-3.5"
+            className="bg-soft rounded-button text-caption md:rounded-card md:text-meta md:hover:bg-blue-soft flex min-w-0 flex-col items-center gap-1 px-1 py-2.5 text-center font-bold md:flex-row md:gap-3 md:px-4 md:py-3.5 md:text-left"
           >
-            <Icon className="md:text-blue size-4 shrink-0 md:size-7" />
-            <span className="whitespace-nowrap">{t(label)}</span>
+            <Icon className="text-blue size-5 shrink-0 md:size-7" />
+            <span className="max-w-full leading-tight md:whitespace-nowrap">
+              {t(label)}
+            </span>
           </Link>
         ))}
       </div>

@@ -1,6 +1,7 @@
 // Owner: Jia Hong · Design: screen 16 "Attendance recorded"
 import { IconCheck } from "@tabler/icons-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { getT } from "~/shared/i18n/server";
 export default async function AttendanceRecordedPage({
@@ -11,6 +12,8 @@ export default async function AttendanceRecordedPage({
   const t = await getT();
 
   const { course, code, section } = await searchParams;
+  // Only reached straight after a scan, which passes the course. Without it there's nothing to confirm.
+  if (!course && !code) redirect("/scan");
   return (
     <section className="flex min-h-[calc(100dvh-7rem)] flex-col pt-12">
       <div className="flex flex-1 flex-col items-center">
@@ -31,7 +34,7 @@ export default async function AttendanceRecordedPage({
           }).format(new Date())}
         </p>
 
-        <dl className="border-rule rounded-card mt-6 w-full divide-y border px-4">
+        <dl className="border-rule rounded-card divide-rule mt-6 w-full divide-y border px-4">
           <div className="flex min-h-11 items-center justify-between gap-4">
             <dt className="text-caption text-muted">{t("Course")}</dt>
             <dd className="text-caption text-right font-bold">

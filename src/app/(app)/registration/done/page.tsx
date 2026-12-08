@@ -1,6 +1,7 @@
 // Owner: Jia Hong · Design: screen 19 "Registration · done"
 import { IconCheck, IconX } from "@tabler/icons-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { getRegistrationOptions } from "~/shared/data";
 
@@ -17,6 +18,8 @@ export default async function RegistrationDonePage() {
   const t = await getT();
 
   const data = await getRegistrationOptions();
+  // Nothing saved yet (opened from a bookmark or the back button): don't say "You're registered".
+  if (data.registered.length === 0) redirect("/registration");
   const credits = data.registered.reduce(
     (sum, course) => sum + course.credits,
     0,

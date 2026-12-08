@@ -204,6 +204,7 @@ export const ms: Record<string, string> = {
   "% · class average": "% · purata kelas",
   "Final exam ·": "Peperiksaan akhir ·",
   "Class average {classAverage}": "Purata kelas {classAverage}",
+  "Your mark": "Markah anda",
   "Due {due}": "Tarikh akhir {due}",
   "Not marked yet": "Belum ditanda",
   "Final exam needed for": "Peperiksaan akhir diperlukan untuk",

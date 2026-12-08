@@ -147,7 +147,7 @@ function JoinButton({ disabled }: { disabled: boolean }) {
     <button
       type="submit"
       disabled={disabled || pending}
-      className="rounded-button bg-blue text-meta disabled:bg-rule h-12 shrink-0 px-6 font-bold text-white"
+      className="rounded-button bg-blue text-meta disabled:bg-rule disabled:text-muted h-12 shrink-0 px-6 font-bold text-white transition-[scale,background-color] enabled:active:scale-[.97]"
     >
       {pending ? t("Joining…") : t("Join group")}
     </button>

@@ -156,7 +156,9 @@ export default async function CoursesPage() {
                       : ""
                   }`}
                 >
-                  {course.attendancePercent ?? "–"}%
+                  {course.attendancePercent == null
+                    ? "–"
+                    : `${course.attendancePercent}%`}
                 </p>
                 <p className="text-caption text-muted">{t("attended")}</p>
               </div>

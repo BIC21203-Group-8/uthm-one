@@ -54,7 +54,7 @@ export function ReplyForm({ postId }: { postId: string }) {
           type="submit"
           disabled={pending}
           aria-label={t("Send reply")}
-          className="bg-blue disabled:bg-rule flex size-9 shrink-0 items-center justify-center rounded-full text-white"
+          className="bg-blue disabled:bg-rule disabled:text-muted flex size-9 shrink-0 items-center justify-center rounded-full text-white transition-[scale,background-color] enabled:active:scale-90"
         >
           <IconSend className="size-4" />
         </button>

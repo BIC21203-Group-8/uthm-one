@@ -137,7 +137,7 @@ export function StickerForm() {
           error={errors.plateNo}
         />
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[360px]:grid-cols-2">
           <TextField
             label={t("Model")}
             name="model"
@@ -154,7 +154,7 @@ export function StickerForm() {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[360px]:grid-cols-2">
           <TextField
             label={t("Owner")}
             name="owner"

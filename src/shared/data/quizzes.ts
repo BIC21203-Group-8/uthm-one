@@ -117,6 +117,11 @@ export async function getQuiz(id: string) {
     },
   });
   const mark = marks.find((m) => key(m.title) === key(quiz.title));
+  // Mark scores are in final-mark points; the quiz page shows raw marks.
+  const toRaw = (v: number | null | undefined) =>
+    mark && v != null && mark.outOf > 0
+      ? round1((v / mark.outOf) * quiz.totalMarks)
+      : null;
 
   const now = new Date();
   const state: "open" | "upcoming" | "closed" =
@@ -133,6 +138,8 @@ export async function getQuiz(id: string) {
     totalMarks: quiz.totalMarks,
     questionCount: quiz._count.questions,
     weight: mark ? mark.outOf : null,
+    score: toRaw(mark?.score), // from the coursework marks, for quizzes taken before this app
+    classAverage: toRaw(mark?.classAverage),
     state,
     minutesLeft:
       state === "open"
