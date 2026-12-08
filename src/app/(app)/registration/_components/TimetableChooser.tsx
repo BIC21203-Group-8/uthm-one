@@ -7,6 +7,8 @@ import {
 } from "@tabler/icons-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+
+import { Appear } from "~/shared/ui";
 import { useFormStatus } from "react-dom";
 
 import { registerCoursesAction } from "../actions";
@@ -175,14 +177,14 @@ export function TimetableChooser({
           {courses.length} {t("courses ·")} {credits} {t("credits")}
         </span>
       </div>
-      {errorText && (
+      <Appear show={!!errorText}>
         <p
           role="alert"
           className="text-caption text-red rounded-card bg-red-soft mb-3 p-3"
         >
           {errorText}
         </p>
-      )}
+      </Appear>
       {full ? (
         <div className="flex flex-1 items-center justify-center text-center">
           <div>

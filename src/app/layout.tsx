@@ -5,6 +5,7 @@ import { Albert_Sans } from "next/font/google";
 
 import { I18nProvider } from "~/shared/i18n/client";
 import { ms } from "~/shared/i18n/ms";
+import { MotionProvider } from "~/shared/motion/MotionProvider";
 import { getLang, getT } from "~/shared/i18n/server";
 import { getPrefs } from "~/shared/prefs";
 import { PrefsProvider } from "~/shared/prefs-client";
@@ -53,7 +54,9 @@ export default async function RootLayout({
           {t("Skip to main content")}
         </a>
         <I18nProvider lang={lang} dict={lang === "ms" ? ms : null}>
-          <PrefsProvider prefs={prefs}>{children}</PrefsProvider>
+          <PrefsProvider prefs={prefs}>
+            <MotionProvider>{children}</MotionProvider>
+          </PrefsProvider>
         </I18nProvider>
       </body>
     </html>

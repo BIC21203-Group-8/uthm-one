@@ -3,6 +3,8 @@
 import { IconSend } from "@tabler/icons-react";
 import { useActionState, useEffect, useRef } from "react";
 
+import { Appear } from "~/shared/ui";
+
 import { emptyFormState } from "~/shared/forms";
 import { postReplyAction } from "../actions";
 
@@ -33,11 +35,11 @@ export function ReplyForm({ postId }: { postId: string }) {
       className="border-rule sticky bottom-0 -mx-4 mt-auto border-t bg-white px-4 pt-3 pb-4"
     >
       <input type="hidden" name="postId" value={postId} />
-      {error && (
+      <Appear show={!!error}>
         <p role="alert" className="text-caption text-red mb-2 font-bold">
           {error}
         </p>
-      )}
+      </Appear>
       <div className="bg-soft flex h-12 items-center gap-2 rounded-full pr-1.5 pl-4">
         <input
           name="body"

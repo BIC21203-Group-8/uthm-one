@@ -44,7 +44,7 @@ export default async function RegistrationDonePage() {
         <span className="text-caption text-muted">{t("Step 3 of 3")}</span>
       </header>
       <div className="mb-7 flex flex-col items-center text-center">
-        <span className="bg-green-soft text-green mb-3 flex size-20 items-center justify-center rounded-full">
+        <span className="pop-in bg-green-soft text-green mb-3 flex size-20 items-center justify-center rounded-full">
           <IconCheck className="size-10" stroke={2.5} />
         </span>
         <h2 className="text-heading font-extrabold">

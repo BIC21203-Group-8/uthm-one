@@ -2,6 +2,8 @@
 
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useActionState, useState } from "react";
+
+import { Appear } from "~/shared/ui";
 import { useFormStatus } from "react-dom";
 
 import type { CourtWeek, SlotCell } from "~/shared/data";
@@ -167,18 +169,20 @@ export function SlotGrid({ data }: { data: CourtWeek }) {
         </ul>
       </div>
 
-      {shownMessage && (
-        <p
-          role="alert"
-          className="rounded-card bg-red-soft text-caption text-red mt-3 flex gap-2 p-3"
-        >
-          <IconAlertTriangle className="size-5 shrink-0" />
-          <span>
-            <b>{lead(shownMessage)}</b>{" "}
-            {shownMessage.slice(lead(shownMessage).length)}
-          </span>
-        </p>
-      )}
+      <Appear show={!!shownMessage}>
+        {shownMessage && (
+          <p
+            role="alert"
+            className="rounded-card bg-red-soft text-caption text-red mt-3 flex gap-2 p-3"
+          >
+            <IconAlertTriangle className="size-5 shrink-0" />
+            <span>
+              <b>{lead(shownMessage)}</b>{" "}
+              {shownMessage.slice(lead(shownMessage).length)}
+            </span>
+          </p>
+        )}
+      </Appear>
 
       <div className="min-h-4 flex-1" />
       {/* Pinned to the bottom: the bottom nav is hidden on this screen (31). */}

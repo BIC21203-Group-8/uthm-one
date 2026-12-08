@@ -1,6 +1,7 @@
 "use client"; // shows the server's errors under each field
 
 import { IconCircleCheck } from "@tabler/icons-react";
+import { m } from "motion/react";
 import { useActionState } from "react";
 
 import { emptyFormState } from "~/shared/forms";
@@ -50,9 +51,13 @@ export function PasswordForm() {
         className="text-caption text-green flex h-5 items-center justify-center gap-1.5 font-bold"
       >
         {state.ok && (
-          <>
+          <m.span
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-1.5"
+          >
             <IconCircleCheck className="size-4" /> {state.message}
-          </>
+          </m.span>
         )}
       </p>
     </form>

@@ -4,6 +4,8 @@ import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import { Appear } from "~/shared/ui";
+
 import { formatDate, formatTime } from "~/shared/dates";
 
 import { useT } from "~/shared/i18n/client";
@@ -240,7 +242,7 @@ export function RegistrationPicker({
       </div>
 
       <footer className="border-rule sticky bottom-0 -mx-4 border-t bg-white px-4 py-3">
-        {error && (
+        <Appear show={!!error}>
           <p
             role="alert"
             className="rounded-card bg-red-soft text-meta text-red mb-3 flex items-start gap-2 p-3 font-bold"
@@ -248,7 +250,7 @@ export function RegistrationPicker({
             <IconAlertTriangle className="size-5 shrink-0" />
             {error}
           </p>
-        )}
+        </Appear>
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-meta truncate font-extrabold">
