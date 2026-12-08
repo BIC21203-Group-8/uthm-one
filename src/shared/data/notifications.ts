@@ -34,9 +34,18 @@ export const EXAM_MINUTES = 180;
 
 const MY = "Asia/Kuala_Lumpur";
 const dayMonth = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: MY }).format(d);
+  new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: MY,
+  }).format(d);
 const dayMonthYear = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: MY }).format(d);
+  new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: MY,
+  }).format(d);
 const weekday = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: MY }).format(d);
 
@@ -125,11 +134,41 @@ export async function getNotifications(): Promise<NotificationItem[]> {
 
   const [posts, materials, activities, bookings, stickers, examRows] =
     await Promise.all([
-      db.post.findMany({ where: mine, include: { course: true }, orderBy: { createdAt: "desc" }, take: 20 }),
-      db.material.findMany({ where: mine, include: { course: true }, orderBy: { createdAt: "desc" }, take: 10 }),
-      db.activity.findMany({ where: { ...mine, dueAt: { gte: new Date() } }, include: { course: true }, orderBy: { dueAt: "asc" }, take: 5 }),
-      db.booking.findMany({ where: { studentId: student.id, status: "approved" }, take: 5 }),
-      db.vehicleApplication.findMany({ where: { studentId: student.id, status: "approved" }, take: 5 }),
+      db.post.findMany({
+        where: mine,
+        include: { course: true },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+      db.material.findMany({
+        where: mine,
+        include: { course: true },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+      }),
+      db.activity.findMany({
+        where: {
+          ...mine,
+          OR: [{ dueAt: { gte: new Date() } }, { dueAt: { lt: new Date() } }],
+        },
+        include: {
+          course: true,
+          submissions: {
+            where: { studentId: student.id, groupId: null },
+            select: { id: true },
+          },
+        },
+        orderBy: { dueAt: "asc" },
+        take: 30,
+      }),
+      db.booking.findMany({
+        where: { studentId: student.id, status: "approved" },
+        take: 5,
+      }),
+      db.vehicleApplication.findMany({
+        where: { studentId: student.id, status: "approved" },
+        take: 5,
+      }),
       loadExams(student.id),
     ]);
 
@@ -154,7 +193,10 @@ export async function getNotifications(): Promise<NotificationItem[]> {
         "The final examination timetable is now available. Check the date, time and venue of each of your papers, and report any clash to your faculty office.",
       ],
       facts: [
-        { label: "Exam period", value: `${dayMonth(first)} – ${dayMonthYear(last)}` },
+        {
+          label: "Exam period",
+          value: `${dayMonth(first)} – ${dayMonthYear(last)}`,
+        },
         { label: "Your papers", value: String(exams.length) },
       ],
       footnote:
@@ -182,26 +224,59 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       tag: { label: m.course.shortName, colour: "blue" },
       createdAt: m.createdAt,
       paragraphs: [`${m.title} has been added to Week ${m.week} materials.`],
-      attachment: { name: m.title, meta: `${m.kind.toUpperCase()} · Week ${m.week}`, url: m.url },
+      attachment: {
+        name: m.title,
+        meta: `${m.kind.toUpperCase()} · Week ${m.week}`,
+        url: m.url,
+      },
     });
   }
 
+  // Activities: due soon (within 2 days, not handed in) and expired (past due, not handed in)
+  const now = new Date();
+  const soon = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
+
   for (const a of activities) {
-    items.push({
-      id: `activity-${a.id}`,
-      group: "courses",
-      icon: "activity",
-      title: `${a.title} due ${weekday(a.dueAt)}`,
-      summary: `${a.isGroup ? "Group" : "Individual"} · due ${formatDateTime(a.dueAt)}.`,
-      source: `${a.course.code} ${a.course.name}`,
-      tag: { label: a.course.shortName, colour: "amber" },
-      createdAt: startOfToday,
-      paragraphs: [a.description],
-      facts: [
-        { label: "Due", value: formatDateTime(a.dueAt) },
-        { label: "Type", value: a.isGroup ? "Group" : "Individual" },
-      ],
-    });
+    const submitted = a.submissions.length > 0;
+    const isGroup = a.isGroup;
+
+    // Expired: past due and not handed in (group work is judged by group, not here)
+    if (a.dueAt < now) {
+      if (submitted || isGroup) continue;
+      items.push({
+        id: `expired-${a.id}`,
+        group: "courses",
+        icon: "activity",
+        title: `${a.title} has expired`,
+        summary: `The due date passed on ${formatDateTime(a.dueAt)}. No submission was made.`,
+        source: `${a.course.code} ${a.course.name}`,
+        tag: { label: "Expired", colour: "red" },
+        createdAt: a.dueAt,
+        paragraphs: [
+          `${a.title} was due on ${formatDateTime(a.dueAt)}. You did not submit a file, so the mark is 0 unless your lecturer allows a late submission.`,
+        ],
+      });
+      continue;
+    }
+
+    // Due soon: within 2 days and not yet handed in
+    if (a.dueAt <= soon && !submitted) {
+      items.push({
+        id: `soon-${a.id}`,
+        group: "courses",
+        icon: "activity",
+        title: `${a.title} due ${weekday(a.dueAt)}`,
+        summary: `Due ${formatDateTime(a.dueAt)}. You haven't submitted yet.`,
+        source: `${a.course.code} ${a.course.name}`,
+        tag: { label: "Due soon", colour: "amber" },
+        createdAt: now,
+        paragraphs: [a.description],
+        facts: [
+          { label: "Due", value: formatDateTime(a.dueAt) },
+          { label: "Type", value: isGroup ? "Group" : "Individual" },
+        ],
+      });
+    }
   }
 
   for (const p of posts) {
@@ -248,7 +323,9 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       source: "Security office",
       tag: { label: "Security", colour: "grey" },
       createdAt: v.createdAt,
-      paragraphs: [`Your sticker for ${v.plateNo} (${v.model}) is ready. Collect it at the Security office and bring your student ID.`],
+      paragraphs: [
+        `Your sticker for ${v.plateNo} (${v.model}) is ready. Collect it at the Security office and bring your student ID.`,
+      ],
     });
   }
 

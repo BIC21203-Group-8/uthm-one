@@ -201,6 +201,13 @@ export async function getActivity(id: string) {
           orderBy: { submittedAt: "desc" },
         });
 
+  const files = submission
+    ? await db.submissionFile.findMany({
+        where: { submissionId: submission.id },
+        orderBy: { uploadedAt: "asc" },
+      })
+    : [];
+
   const rules = submissionRules(activity, submission);
 
   return {
@@ -226,6 +233,13 @@ export async function getActivity(id: string) {
       uploadedBy:
         submission.student.id === student.id ? null : submission.student.name,
       downloadable: !!submission.fileUrl?.startsWith("uploads/"),
+      files: files.map((f) => ({
+        id: f.id,
+        fileName: f.fileName,
+        sizeBytes: f.sizeBytes,
+        uploadedAt: f.uploadedAt,
+        downloadable: f.fileUrl.startsWith("uploads/"),
+      })),
     },
     canUpload: rules.canUpload,
     canChange: rules.canChange,
@@ -307,8 +321,8 @@ export async function getUploadTarget(activityId: string): Promise<
   };
 }
 
-// Saves an uploaded file as the submission, replacing the old one. Returns the old file's key,
-// so the caller can delete it.
+// Saves an uploaded file. Each upload adds a file to the submission (up to 100 MB each).
+// The latest file also stays on the submission itself, so the older pages keep working.
 export async function saveSubmission(
   activityId: string,
   target: {
@@ -318,17 +332,40 @@ export async function saveSubmission(
   },
   file: { fileUrl: string; fileName: string; sizeBytes: number },
 ) {
-  const data = {
-    ...file,
+  const latest = {
+    fileUrl: file.fileUrl,
+    fileName: file.fileName,
+    sizeBytes: file.sizeBytes,
     studentId: target.studentId,
     submittedAt: new Date(),
   };
+
   if (target.existing) {
-    await db.submission.update({ where: { id: target.existing.id }, data });
-    return target.existing.fileUrl;
+    await db.submission.update({
+      where: { id: target.existing.id },
+      data: latest,
+    });
+    await db.submissionFile.create({
+      data: {
+        submissionId: target.existing.id,
+        fileUrl: file.fileUrl,
+        fileName: file.fileName,
+        sizeBytes: file.sizeBytes,
+      },
+    });
+    return null;
   }
-  await db.submission.create({
-    data: { ...data, activityId, groupId: target.groupId },
+
+  const created = await db.submission.create({
+    data: { ...latest, activityId, groupId: target.groupId },
+  });
+  await db.submissionFile.create({
+    data: {
+      submissionId: created.id,
+      fileUrl: file.fileUrl,
+      fileName: file.fileName,
+      sizeBytes: file.sizeBytes,
+    },
   });
   return null;
 }
@@ -440,7 +477,10 @@ export async function leaveGroup(activityId: string): Promise<Result> {
     });
     if (!activity) return { ok: false, error: "Activity not found." };
     if (new Date() > (activity.joinBy ?? activity.dueAt)) {
-      return { ok: false, error: "Joining has closed, so you can't leave now." };
+      return {
+        ok: false,
+        error: "Joining has closed, so you can't leave now.",
+      };
     }
 
     const group = await tx.group.findFirst({
@@ -453,7 +493,9 @@ export async function leaveGroup(activityId: string): Promise<Result> {
       .filter((m) => m.id !== student.id)
       .sort(byName);
     const nextLeader =
-      group.leaderId === student.id ? (remaining[0]?.id ?? null) : group.leaderId;
+      group.leaderId === student.id
+        ? (remaining[0]?.id ?? null)
+        : group.leaderId;
 
     await tx.group.update({
       where: { id: group.id },
@@ -464,4 +506,139 @@ export async function leaveGroup(activityId: string): Promise<Result> {
     });
     return { ok: true };
   });
+}
+// ── Group chat ───────────────────────────────────────────────────────────────────────
+
+export type ChatMessage = {
+  id: string;
+  body: string;
+  pinned: boolean;
+  createdAt: Date;
+  author: { id: string; name: string };
+  isTask: boolean;
+  done: boolean;
+  assignee: { id: string; name: string } | null;
+};
+
+// Messages in the student's own group for this activity, pinned first, then newest.
+export async function getGroupMessages(
+  activityId: string,
+): Promise<ChatMessage[] | null> {
+  const student = await getCurrentStudent();
+  const group = await db.group.findFirst({
+    where: { activityId, members: { some: { id: student.id } } },
+    select: { id: true },
+  });
+  if (!group) return null;
+
+  const messages = await db.groupMessage.findMany({
+    where: { groupId: group.id },
+    include: {
+      author: { select: { id: true, name: true } },
+      assignee: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+
+  return messages
+    .map((m) => ({
+      id: m.id,
+      body: m.body,
+      pinned: m.pinned,
+      createdAt: m.createdAt,
+      author: m.author,
+      isTask: m.isTask,
+      done: m.done,
+      assignee: m.assignee,
+    }))
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned));
+}
+
+// Post a message to the student's group. Returns false if they're not in a group.
+export async function postGroupMessage(
+  activityId: string,
+  body: string,
+  asTask: { assigneeId: string | null } | null,
+): Promise<Result> {
+  const student = await getCurrentStudent();
+  const group = await db.group.findFirst({
+    where: { activityId, members: { some: { id: student.id } } },
+    select: { id: true, members: { select: { id: true } } },
+  });
+  if (!group) return { ok: false, error: "Join a group first." };
+
+  const text = body.trim().slice(0, 500);
+  if (!text) return { ok: false, error: "Write something first." };
+
+  // A task can only be given to someone in this group.
+  const assigneeId = asTask?.assigneeId ?? null;
+  if (assigneeId && !group.members.some((m) => m.id === assigneeId)) {
+    return { ok: false, error: "That person isn't in your group." };
+  }
+
+  await db.groupMessage.create({
+    data: {
+      groupId: group.id,
+      authorId: student.id,
+      body: text,
+      isTask: asTask !== null,
+      assigneeId,
+    },
+  });
+  return { ok: true };
+}
+
+// Pin or unpin a message in the student's group.
+export async function setMessagePinned(
+  messageId: string,
+  pinned: boolean,
+): Promise<Result> {
+  const student = await getCurrentStudent();
+  const result = await db.groupMessage.updateMany({
+    where: { id: messageId, group: { members: { some: { id: student.id } } } },
+    data: { pinned },
+  });
+  return result.count
+    ? { ok: true }
+    : { ok: false, error: "Message not found." };
+}
+
+// Tick a task done or undo it. Any group member can do it.
+export async function setTaskDone(
+  messageId: string,
+  done: boolean,
+): Promise<Result> {
+  const student = await getCurrentStudent();
+  const result = await db.groupMessage.updateMany({
+    where: {
+      id: messageId,
+      isTask: true,
+      group: { members: { some: { id: student.id } } },
+    },
+    data: { done },
+  });
+  return result.count ? { ok: true } : { ok: false, error: "Task not found." };
+}
+
+// Removes one file from the student's submission. Returns its stored key, so the caller can delete it.
+export async function removeOneFile(
+  activityId: string,
+  fileId: string,
+): Promise<Result<{ fileUrl: string }>> {
+  const activity = await getActivity(activityId);
+  if (!activity?.submission) return { ok: false, error: "Nothing to remove." };
+  if (!activity.canChange) {
+    return {
+      ok: false,
+      error: `${activity.lockedReason}: you can't remove it now.`,
+    };
+  }
+  const file = await db.submissionFile.findFirst({
+    where: { id: fileId, submissionId: activity.submission.id },
+  });
+  if (!file) return { ok: false, error: "File not found." };
+
+  await db.submissionFile.delete({ where: { id: fileId } });
+  return { ok: true, fileUrl: file.fileUrl };
 }

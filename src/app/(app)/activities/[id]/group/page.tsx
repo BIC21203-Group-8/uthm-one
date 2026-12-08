@@ -2,7 +2,11 @@
 import { IconUsers } from "@tabler/icons-react";
 import { notFound, redirect } from "next/navigation";
 
-import { getActivity, getActivityGroups } from "~/shared/data";
+import {
+  getActivity,
+  getActivityGroups,
+  getGroupMessages,
+} from "~/shared/data";
 import { formatDate, formatDateTime } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { Avatar, Card, EmptyState, Tag } from "~/shared/ui";
@@ -11,7 +15,9 @@ import { DownloadButton, FileRow } from "../../_components/FileRow";
 import { FileUploader } from "../../_components/FileUploader";
 import { RemoveFileButton } from "../../_components/RemoveFileButton";
 import { GroupPicker } from "./_components/GroupPicker";
+import { GroupChat } from "./_components/GroupChat";
 import { LeaveGroupButton } from "./_components/LeaveGroupButton";
+
 type Activity = NonNullable<Awaited<ReturnType<typeof getActivity>>>;
 
 export default async function GroupPage({
@@ -73,8 +79,8 @@ async function ChooseGroup({ activity }: { activity: Activity }) {
   );
 }
 
-// Screen 24: the student's group, its file and the upload box.
-function GroupAssignment({
+// Screen 24: the student's group, its file, the chat and the upload box.
+async function GroupAssignment({
   activity,
   group,
 }: {
@@ -83,6 +89,7 @@ function GroupAssignment({
 }) {
   const { submission } = activity;
   const canLeave = (activity.joinBy ?? activity.dueAt) > new Date();
+  const messages = await getGroupMessages(activity.id);
 
   return (
     <>
@@ -188,6 +195,19 @@ function GroupAssignment({
             </p>
           )}
         </section>
+
+        {messages && (
+          <GroupChat
+            activityId={activity.id}
+            messages={messages.map((m) => ({
+              ...m,
+              createdAt: m.createdAt.toISOString(),
+            }))}
+            members={group.members}
+            me={activity.me}
+          />
+        )}
+
         {canLeave && (
           <LeaveGroupButton activityId={activity.id} groupName={group.name} />
         )}

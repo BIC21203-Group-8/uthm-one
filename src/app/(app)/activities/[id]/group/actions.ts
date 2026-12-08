@@ -2,7 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { joinGroup, leaveGroup } from "~/shared/data";
+import {
+  joinGroup,
+  leaveGroup,
+  postGroupMessage,
+  setMessagePinned,
+  setTaskDone,
+} from "~/shared/data";
 
 export type JoinState = { error?: string };
 
@@ -29,4 +35,37 @@ export async function leaveGroupAction(
   if (!result.ok) return { error: result.error };
   revalidatePath("/activities", "layout");
   return {};
+}
+
+// Chat: post a message, optionally as a task for one group member (screen 24's chat box).
+export async function postMessageAction(
+  activityId: string,
+  body: string,
+  task: { assigneeId: string | null } | null,
+): Promise<{ ok: boolean; error?: string }> {
+  const result = await postGroupMessage(activityId, body, task);
+  if (result.ok) revalidatePath(`/activities/${activityId}/group`);
+  return result;
+}
+
+// Pin or unpin a message.
+export async function setPinnedAction(
+  activityId: string,
+  messageId: string,
+  pinned: boolean,
+): Promise<{ ok: boolean; error?: string }> {
+  const result = await setMessagePinned(messageId, pinned);
+  if (result.ok) revalidatePath(`/activities/${activityId}/group`);
+  return result;
+}
+
+// Tick a task done or undo it.
+export async function setTaskDoneAction(
+  activityId: string,
+  messageId: string,
+  done: boolean,
+): Promise<{ ok: boolean; error?: string }> {
+  const result = await setTaskDone(messageId, done);
+  if (result.ok) revalidatePath(`/activities/${activityId}/group`);
+  return result;
 }
