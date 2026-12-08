@@ -37,7 +37,7 @@ export function TextField({
         {label}
       </label>
       <span
-        className={`rounded-field focus-within:border-blue mt-1 flex h-12 items-center gap-2 border-2 px-3 ${
+        className={`rounded-field focus-within:border-blue relative mt-1 flex h-12 items-center gap-2 border-2 px-3 ${
           error ? "border-red" : "border-rule"
         } ${readOnly ? "bg-soft" : "bg-white"}`}
       >

@@ -105,7 +105,7 @@ function RegisterButton({ disabled }: { disabled: boolean }) {
       type="submit"
       disabled={disabled || pending}
       aria-busy={pending}
-      className="rounded-button bg-blue text-caption disabled:bg-rule h-11 px-5 font-bold text-white"
+      className="rounded-button bg-blue text-caption disabled:bg-rule disabled:text-muted h-11 px-5 font-bold text-white transition-[scale,background-color] enabled:active:scale-[.97]"
     >
       {pending ? t("Registering…") : t("Register")}
     </button>

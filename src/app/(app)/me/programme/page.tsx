@@ -40,12 +40,10 @@ export default async function ProgrammePage() {
       </Card>
 
       <Card title={t("This semester")}>
+        {/* Only the student's own year and semester. The session ("Sem 2 · 2025/2026") counts the
+            university's semesters, not the student's, and read like a contradiction next to it. */}
         <ListRow
-          title={t("Session")}
-          right={current[0]?.session ?? t("Not registered")}
-        />
-        <ListRow
-          title={t("Year and semester")}
+          title={t("Semester")}
           right={t("Year {year} · Semester {semester}", {
             year: student.year,
             semester: student.semester,

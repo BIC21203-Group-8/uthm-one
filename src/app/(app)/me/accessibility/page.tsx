@@ -4,7 +4,7 @@ import { HERO_PHOTOS } from "~/app/(app)/home/_components/heroMedia";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { getT } from "~/shared/i18n/server";
 import { getPrefs, TEXT_SIZES } from "~/shared/prefs";
-import { SubmitButton } from "~/shared/ui";
+import { SubmitButton, Toggle } from "~/shared/ui";
 import { savePrefsAction } from "./actions";
 
 export default async function AccessibilityPage() {
@@ -56,7 +56,7 @@ export default async function AccessibilityPage() {
             {TEXT_SIZES.map((size) => (
               <label
                 key={size}
-                className="flex min-h-12 items-center gap-3 px-4 py-2"
+                className="has-checked:bg-blue-tint flex min-h-12 items-center gap-3 px-4 py-2 transition-colors"
               >
                 <input
                   type="radio"
@@ -87,23 +87,19 @@ export default async function AccessibilityPage() {
           </legend>
           <div className="rounded-card border-rule divide-rule divide-y overflow-hidden border">
             {switches.map((s) => (
-              <label
+              // Same on/off switch as Notifications on the Me page
+              <div
                 key={s.name}
-                className="flex min-h-14 items-start gap-3 px-4 py-3"
+                className="flex min-h-14 items-center gap-3 px-4 py-3"
               >
-                <input
-                  type="checkbox"
-                  name={s.name}
-                  defaultChecked={s.on}
-                  className="accent-blue mt-1 size-5 shrink-0"
-                />
-                <span>
+                <span className="min-w-0 flex-1">
                   <span className="text-meta block font-bold">{s.title}</span>
                   <span className="text-caption text-muted block">
                     {s.hint}
                   </span>
                 </span>
-              </label>
+                <Toggle name={s.name} label={s.title} defaultChecked={s.on} />
+              </div>
             ))}
           </div>
         </fieldset>

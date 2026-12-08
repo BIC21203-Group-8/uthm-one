@@ -1,5 +1,6 @@
 import { formatDate, formatTime } from "~/shared/dates";
 import type { Translator } from "~/shared/i18n/translate";
+import { venue as keepTogether } from "~/shared/venue";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 // The database only stores the start time, so we assume every class is 2 hours.
@@ -21,7 +22,8 @@ function toTime(minutes: number): string {
 
 // Turns a schedule like "Mon 2:00 PM, BK4" into the line shown on a course row.
 export function nextClass(schedule: string, t: Translator, now = new Date()) {
-  const [when = "", venue = ""] = schedule.split(", ");
+  const [when = "", room = ""] = schedule.split(", ");
+  const venue = keepTogether(room);
   const [day = "", ...rest] = when.split(" ");
   const time = rest.join(" ");
 
