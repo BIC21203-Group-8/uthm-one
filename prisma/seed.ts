@@ -3,11 +3,15 @@
 import bcrypt from "bcryptjs";
 import { createPrismaClient } from "../src/server/prisma-client";
 import { seedQuizQuestions } from "./quiz-questions";
+import { seedRegistrationCatalog } from "./registration-catalog";
 
 const db = createPrismaClient();
 
 const DAY = 24 * 60 * 60 * 1000;
 const MALAYSIA = 8 * 60 * 60 * 1000; // UTC+8, no daylight saving
+
+// `minutes` ago, for replies that should say "1h" or "40m".
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 
 // `days` from today at hour:minute Malaysia time, whatever timezone this computer is in.
 function fromNow(days: number, hour = 23, minute = 59) {
@@ -23,7 +27,9 @@ function fromNow(days: number, hour = 23, minute = 59) {
   );
 }
 
-const CURRENT = "Sem 1 · 2026/2027";
+// Ali is in Year 2 Sem 1 (2026/2027), registering now, so the courses he is still taking and has
+// not been graded for belong to his last semester. Registration for Sem 1 2026/2027 starts empty.
+const CURRENT = "Sem 2 · 2025/2026";
 
 // This semester. The first five match the designs.
 const CURRENT_COURSES = [
@@ -31,102 +37,88 @@ const CURRENT_COURSES = [
     code: "BIC21203",
     scanCode: "21203", // numeric-only 5-digit scan code for manual entry
     shortName: "WEB",
-    name: "Web Development",
+    name: "Pembangunan Web",
     credits: 3,
     section: 2,
-    lecturer: "Ts. Dr. Hafiz Rahman",
-    room: "Bilik 2-14, Blok A, FSKTM",
-    schedule: "Mon 2:00 PM, BK4",
-    exam: "2027-01-22T09:00:00+08:00",
+    lecturer: "Ahmad Tajudin bin Baharin",
+    room: "FSKTM",
+    schedule: "Thu 10:00 AM, I-B8-T1-GS",
+    exam: fromNow(46, 9, 0),
     venue: "DSI",
     markedItems: 0,
     percent: 0,
   },
   {
-    code: "BIC21303",
-    scanCode: "21303",
-    shortName: "DB",
-    name: "Database Systems",
+    code: "BIC20903",
+    scanCode: "20903",
+    shortName: "OOP",
+    name: "Pengaturcaraan Berorientasikan Objek",
     credits: 3,
-    section: 3,
-    lecturer: "Dr. Lim Wei Jie",
-    room: "Bilik 1-08, Blok A, FSKTM",
-    schedule: "Tue 9:00 AM, BK2",
-    exam: "2027-01-25T09:00:00+08:00",
+    section: 1,
+    lecturer: "Norfaradilla binti Wahid",
+    room: "FSKTM",
+    schedule: "Wed 2:00 PM, I-PERP-BT9-GS",
+    exam: fromNow(49, 9, 0),
     venue: "DSI",
     markedItems: 6,
     percent: 0.77,
   },
   {
-    code: "BIC21404",
-    scanCode: "21404",
-    shortName: "TST",
-    name: "Software Testing",
+    code: "BIE20103",
+    scanCode: "20103",
+    shortName: "KK",
+    name: "Kejuruteraan Keperluan",
     credits: 3,
     section: 1,
-    lecturer: "Pn. Rohana Idris",
-    room: "Bilik 3-02, Blok B, FSKTM",
-    schedule: "Tue 4:00 PM, Makmal 3",
-    exam: "2027-01-28T14:30:00+08:00",
+    lecturer: "Ruhaya binti Ab.aziz",
+    room: "FSKTM",
+    schedule: "Mon 2:00 PM, I-BT4",
+    exam: fromNow(52, 14, 30),
     venue: "DK1",
     markedItems: 5,
     percent: 0.73,
   },
   {
     code: "BIE20203",
-    shortName: "DS",
-    name: "Data Structures",
+    shortName: "RBP",
+    name: "Reka Bentuk Perisian",
     credits: 3,
     section: 1,
-    lecturer: "En. Faizal Hamid",
-    room: "Bilik 2-05, Blok B, FSKTM",
-    schedule: "Thu 9:00 AM, DK5",
-    exam: "2027-02-02T09:00:00+08:00",
+    lecturer: "Nur Liyana binti Sulaiman",
+    room: "FSKTM",
+    schedule: "Wed 10:00 AM, I-PERP-BT8-GS",
+    exam: fromNow(57, 9, 0),
     venue: "DSI",
     markedItems: 5,
     percent: 0.69,
   },
   {
-    code: "UHB20102",
-    shortName: "ENG",
-    name: "Academic Writing",
-    credits: 2,
+    code: "UQU10103",
+    shortName: "KEN",
+    name: "Kenegaraan",
+    credits: 3,
     section: 1,
-    lecturer: "Pn. Aisyah Karim",
-    room: "PBI 1-14",
-    schedule: "Wed 2:00 PM, BS1",
-    exam: "2027-01-26T09:00:00+08:00",
+    lecturer: "Shahidah binti Hamzah",
+    room: "FSKTM",
+    schedule: "Thu 11:00 AM, Q-DUMMY-DK1 INDUK",
+    exam: fromNow(50, 9, 0),
     venue: "BT3",
     markedItems: 6,
     percent: 0.84,
   },
   {
     code: "BIC21102",
-    shortName: "HCI",
-    name: "Human–Computer Interaction",
-    credits: 3,
-    section: 1,
-    lecturer: "Dr. Nurul Huda Ahmad",
-    room: "Bilik 1-11, Blok A, FSKTM",
-    schedule: "Wed 10:00 AM, Makmal 1",
-    exam: "2027-01-29T09:00:00+08:00",
+    shortName: "EPK",
+    name: "Etika Profesional dan Keselamatan Pekerjaan",
+    credits: 2,
+    section: 3,
+    lecturer: "Nur Ziadah binti Harun",
+    room: "FSKTM",
+    schedule: "Wed 8:00 AM, I-B8-T2-GS",
+    exam: fromNow(53, 9, 0),
     venue: "DK2",
     markedItems: 4,
     percent: 0.81,
-  },
-  {
-    code: "UQB20102",
-    shortName: "ETH",
-    name: "Ethnic Relations",
-    credits: 2,
-    section: 1,
-    lecturer: "En. Hafiz Omar",
-    room: "PPUK 2-03",
-    schedule: "Fri 8:00 AM, DSI",
-    exam: "2027-02-01T09:00:00+08:00",
-    venue: "DSI",
-    markedItems: 6,
-    percent: 0.79,
   },
 ];
 
@@ -134,99 +126,107 @@ const CURRENT_COURSES = [
 const PAST_COURSES = [
   {
     session: "Sem 1 · 2025/2026",
-    code: "BIC10204",
-    shortName: "PF",
-    name: "Programming Fundamentals",
-    credits: 4,
+    code: "BIC10203",
+    shortName: "AP",
+    name: "Algoritma dan Pengaturcaraan",
+    credits: 3,
     grade: "A-",
   },
   {
     session: "Sem 1 · 2025/2026",
-    code: "BIE10303",
-    shortName: "MC",
-    name: "Mathematics for Computing",
+    code: "BIC10003",
+    shortName: "MK",
+    name: "Fundamental Mathematics for Computer Science",
     credits: 3,
     grade: "B+",
   },
   {
     session: "Sem 1 · 2025/2026",
-    code: "BIC10103",
-    shortName: "IT",
-    name: "Introduction to IT",
-    credits: 3,
-    grade: "B+",
-  },
-  {
-    session: "Sem 1 · 2025/2026",
-    code: "BIC10403",
-    shortName: "DL",
-    name: "Digital Logic",
-    credits: 3,
-    grade: "B+",
-  },
-  {
-    session: "Sem 1 · 2025/2026",
-    code: "UHB10102",
-    shortName: "ENG",
-    name: "Academic English",
-    credits: 2,
-    grade: "A",
-  },
-  {
-    session: "Sem 1 · 2025/2026",
-    code: "UQB10102",
-    shortName: "TIT",
-    name: "Islamic and Asian Civilisation",
-    credits: 2,
-    grade: "A",
-  },
-  {
-    session: "Sem 2 · 2025/2026",
-    code: "BIC10303",
-    shortName: "OOP",
-    name: "Object-Oriented Programming",
-    credits: 3,
-    grade: "A",
-  },
-  {
-    session: "Sem 2 · 2025/2026",
     code: "BIE10103",
-    shortName: "DM",
-    name: "Discrete Mathematics",
+    shortName: "PKP",
+    name: "Prinsip Kejuruteraan Perisian",
+    credits: 3,
+    grade: "A",
+  },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "BIC10503",
+    shortName: "SK",
+    name: "Senibina Komputer",
+    credits: 3,
+    grade: "B+",
+  },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "UQI10102",
+    shortName: "PI",
+    name: "Pengajian Islam",
+    credits: 2,
+    grade: "A",
+  },
+  {
+    session: "Sem 1 · 2025/2026",
+    code: "UQU10303",
+    shortName: "PKM",
+    name: "Pengajian dan Kebudayaan Malaysia",
+    credits: 3,
+    grade: "A",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIC10403",
+    shortName: "SD",
+    name: "Data Structure",
+    credits: 3,
+    grade: "A",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIC21003",
+    shortName: "SAD",
+    name: "System Analysis and Design",
+    credits: 3,
+    grade: "A-",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIC31502",
+    shortName: "CI",
+    name: "Creativity and Innovation",
+    credits: 2,
+    grade: "A+",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIW20303",
+    shortName: "WD",
+    name: "Web Design",
+    credits: 3,
+    grade: "A+",
+  },
+  {
+    session: "Sem 2 · 2025/2026",
+    code: "BIW20503",
+    shortName: "DNP",
+    name: ".NET Programming",
     credits: 3,
     grade: "B+",
   },
   {
     session: "Sem 2 · 2025/2026",
-    code: "BIC10503",
-    shortName: "CA",
-    name: "Computer Architecture",
-    credits: 3,
-    grade: "A-",
+    code: "UHB10802",
+    shortName: "JC1",
+    name: "Japanese Communication 1",
+    credits: 2,
+    grade: "A+",
   },
   {
     session: "Sem 2 · 2025/2026",
-    code: "BIC10603",
-    shortName: "DC",
-    name: "Data Communication",
-    credits: 3,
-    grade: "A-",
-  },
-  {
-    session: "Sem 2 · 2025/2026",
-    code: "BIE10203",
-    shortName: "ST",
-    name: "Statistics",
-    credits: 3,
-    grade: "A-",
-  },
-  {
-    session: "Sem 2 · 2025/2026",
-    code: "UQB10203",
-    shortName: "MS",
-    name: "Malaysian Studies",
-    credits: 3,
-    grade: "A",
+    code: "UQI11202",
+    shortName: "PCI",
+    name: "Philosophy and Current Issues",
+    credits: 2,
+    grade: "A+",
   },
 ];
 
@@ -306,35 +306,30 @@ const TOPICS: Record<
     assignment: "Lab 7 report",
     project: "Project 2026",
   },
-  BIC21303: {
-    quiz: "SQL joins",
-    assignment: "ER diagram",
-    project: "Library database",
+  BIC20903: {
+    quiz: "Classes and objects",
+    assignment: "Inheritance exercise",
+    project: "Library system",
   },
-  BIC21404: {
-    quiz: "Unit testing",
-    assignment: "Test plan",
-    project: "Test automation suite",
+  BIE20103: {
+    quiz: "Requirements elicitation",
+    assignment: "Use case diagrams",
+    project: "Software requirements spec",
   },
   BIE20203: {
-    quiz: "Linked lists",
-    assignment: "Sorting algorithms",
-    project: "Route planner",
+    quiz: "UML class diagrams",
+    assignment: "Design patterns",
+    project: "System design document",
   },
-  UHB20102: {
-    quiz: "Citing sources",
+  UQU10103: {
+    quiz: "Federal constitution",
     assignment: "Essay draft",
     project: "Group presentation",
   },
   BIC21102: {
-    quiz: "Usability heuristics",
-    assignment: "Heuristic evaluation",
-    project: "App prototype",
-  },
-  UQB20102: {
-    quiz: "Malaysian society",
-    assignment: "Reflection essay",
-    project: "Community study",
+    quiz: "Professional codes of conduct",
+    assignment: "Case study",
+    project: "Safety awareness poster",
   },
 };
 
@@ -388,7 +383,7 @@ function quizzesFor(code: string) {
         },
       ];
     // No quizzes, for the empty state
-    case "UQB20102":
+    case "UQU10103":
       return [];
     default:
       return [quiz3(code)];
@@ -437,7 +432,7 @@ async function main() {
       name: "Ali bin Abu",
       email: "ai230145@student.uthm.edu.my",
       passwordHash: bcrypt.hashSync("password123", 10),
-      programme: "Bachelor of Computer Science (Software Engineering)",
+      programme: "Bachelor of Computer Science (Web Technology)",
       faculty: "Faculty of Computer Science and Information Technology",
       year: 2,
       semester: 1,
@@ -483,7 +478,7 @@ async function main() {
             lecturerEmail: `${c.code.toLowerCase()}@uthm.edu.my`,
             lecturerRoom: c.room,
             schedule: c.schedule,
-            finalExamAt: new Date(c.exam),
+            finalExamAt: c.exam,
             finalExamVenue: c.venue,
           },
         },
@@ -500,8 +495,31 @@ async function main() {
             {
               author: c.lecturer,
               title: "Room change",
-              body: "Labs move to Makmal 3 from Week 9.",
+              body: "Labs move to Makmal 3 from Week 9. Bring your laptop charger, the room has limited sockets.\n\nThe Week 9 lab is on form validation, so finish Lecture 8 before you come.",
               createdAt: i < 3 ? fromNow(-1, 13, 40) : fromNow(-10, 9, 0),
+              attachmentName: "Makmal 3 floor plan.pdf",
+              attachmentUrl: "#",
+              attachmentSizeBytes: 180_000,
+              replies: {
+                create: [
+                  {
+                    author: "Nurul Aqilah",
+                    body: "Is the Wednesday lab also moving?",
+                    createdAt: minutesAgo(60),
+                  },
+                  {
+                    author: c.lecturer,
+                    byLecturer: true,
+                    body: "Yes, both sections. Same time.",
+                    createdAt: minutesAgo(58),
+                  },
+                  {
+                    author: "Jun Teck",
+                    body: "Noted, thank you Dr.",
+                    createdAt: minutesAgo(40),
+                  },
+                ],
+              },
             },
           ],
         },
@@ -610,11 +628,17 @@ async function main() {
             submissions: {
               create: {
                 studentId: ali.id,
-                fileUrl: "#",
-                fileName: `lab${title.replace(/\D/g, "")}_report_ali.pdf`,
-                sizeBytes: 1_200_000,
                 score,
                 submittedAt: fromNow(-daysAgo, 22, 14),
+                files: {
+                  create: {
+                    studentId: ali.id,
+                    fileUrl: "#",
+                    fileName: `lab${title.replace(/\D/g, "")}_report_ali.pdf`,
+                    sizeBytes: 1_200_000,
+                    uploadedAt: fromNow(-daysAgo, 22, 14),
+                  },
+                },
               },
             },
           },
@@ -642,17 +666,43 @@ async function main() {
               activityId: project.id,
               studentId: hakim,
               groupId: group.id,
-              fileUrl: "#",
-              fileName: "proposal_v2.pdf",
-              sizeBytes: 840_000,
               submittedAt: fromNow(-4, 16, 20),
+              files: {
+                create: {
+                  studentId: hakim,
+                  fileUrl: "#",
+                  fileName: "proposal_v2.pdf",
+                  sizeBytes: 840_000,
+                  uploadedAt: fromNow(-4, 16, 20),
+                },
+              },
             },
+          });
+          // A few chat messages, one of them a pinned task
+          await db.groupMessage.createMany({
+            data: [
+              {
+                groupId: group.id,
+                authorId: hakim,
+                body: "Uploaded proposal_v2. Can someone check the references section?",
+                createdAt: fromNow(-4, 16, 25),
+              },
+              {
+                groupId: group.id,
+                authorId: ali.id,
+                body: "Draw the wireframes for the booking page",
+                isTask: true,
+                assigneeId: ids[2], // Tan Mei Ling
+                pinned: true,
+                createdAt: fromNow(-3, 10, 5),
+              },
+            ],
           });
         }
       }
     }
 
-    if (c.code === "BIC21303") {
+    if (c.code === "BIC20903") {
       // A group task due Friday with one file from the group (screen 20)
       const draft = await db.activity.create({
         data: {
@@ -678,9 +728,14 @@ async function main() {
           activityId: draft.id,
           studentId: hakim,
           groupId: draft.groups[0]!.id,
-          fileUrl: "#",
-          fileName: "draft_v1.docx",
-          sizeBytes: 312_000,
+          files: {
+            create: {
+              studentId: hakim,
+              fileUrl: "#",
+              fileName: "draft_v1.docx",
+              sizeBytes: 312_000,
+            },
+          },
         },
       });
     }
@@ -713,6 +768,8 @@ async function main() {
       },
     });
   }
+
+  await seedRegistrationCatalog(db);
 
   for (const c of PAST_COURSES) {
     const course = await db.course.create({

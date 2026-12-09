@@ -3,6 +3,7 @@ import { semesterWeek } from "~/shared/dates";
 import { getCurrentStudent } from "./student";
 import { getUnreadNotificationCount } from "./notifications";
 
+import { getLang, getT } from "~/shared/i18n/server";
 const MY = "Asia/Kuala_Lumpur";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CLASS_MINUTES = 120; // assumed length of one class
@@ -52,6 +53,8 @@ export async function getHomeHero() {
     getUnreadNotificationCount(),
   ]);
   const now = new Date();
+  const t = await getT();
+  const lang = await getLang();
   const hour =
     Number(
       new Intl.DateTimeFormat("en-GB", {
@@ -60,7 +63,7 @@ export async function getHomeHero() {
         timeZone: MY,
       }).format(now),
     ) % 24;
-  const day = new Intl.DateTimeFormat("en-GB", {
+  const day = new Intl.DateTimeFormat(lang === "ms" ? "ms-MY" : "en-GB", {
     weekday: "long",
     day: "numeric",
     month: "short",
@@ -72,17 +75,20 @@ export async function getHomeHero() {
     firstName: student.name.split(" ")[0] ?? student.name,
     greeting:
       hour < 12
-        ? "Good morning"
+        ? t("Good morning")
         : hour < 18
-          ? "Good afternoon"
-          : "Good evening",
-    dateLabel: week ? `${day} · Week ${week.week} of ${week.of}` : day, // "Monday 30 Nov · Week 8 of 14"
+          ? t("Good afternoon")
+          : t("Good evening"),
+    dateLabel: week
+      ? `${day} · ${t("Week {week} of {of}", { week: week.week, of: week.of })}`
+      : day, // "Monday 30 Nov · Week 8 of 14"
     unread,
   };
 }
 
 // Everything under the photo header on Home.
 export async function getHome() {
+  const t = await getT();
   const student = await getCurrentStudent();
   const now = new Date();
   const mine = {
@@ -120,8 +126,8 @@ export async function getHome() {
   ]);
 
   // Class now, or the next class this week
-  const t = myNow();
-  const nowMin = t.day * 1440 + t.minutes;
+  const clockNow = myNow();
+  const nowMin = clockNow.day * 1440 + clockNow.minutes;
   let best: {
     state: "now" | "next";
     diff: number;
@@ -148,8 +154,8 @@ export async function getHome() {
         code: e.section.course.code,
         name: e.section.course.name,
         venue: s.venue,
-        startLabel: `${DAYS[s.day]} ${clock(s.start)}`,
-        untilLabel: clock(s.start + CLASS_MINUTES),
+        startLabel: `${t.date(DAYS[s.day]!)} ${t.date(clock(s.start))}`,
+        untilLabel: t.date(clock(s.start + CLASS_MINUTES)),
       };
     }
   }

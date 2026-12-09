@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { scanAttendanceAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
 type Course = {
   code: string;
   name: string;
@@ -115,6 +116,8 @@ function CodeOtpInput({
   onChange: (next: string) => void;
   onComplete: (complete: string) => void;
 }) {
+  const t = useT();
+
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length }, (_, i) => value[i] ?? "");
 
@@ -145,7 +148,7 @@ function CodeOtpInput({
     <div
       className="flex items-center justify-center gap-2"
       role="group"
-      aria-label={`${length}-digit code`}
+      aria-label={t("{length}-digit code", { length })}
     >
       {digits.map((digit, index) => (
         <input
@@ -164,7 +167,7 @@ function CodeOtpInput({
           maxLength={1}
           disabled={disabled}
           value={digit}
-          aria-label={`Digit ${index + 1}`}
+          aria-label={t("Digit {v0}", { v0: index + 1 })}
           aria-invalid={invalid || undefined}
           onChange={(event) => {
             const digit = digitsOnly(event.target.value, 1);
@@ -220,6 +223,8 @@ function CodeOtpInput({
 }
 
 export function ScanCamera({ courses }: Props) {
+  const t = useT();
+
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
@@ -351,8 +356,8 @@ export function ScanCamera({ courses }: Props) {
   const dimmed = manual || state === "denied";
 
   const invalidMessage = invalidManual
-    ? "Code not recognised"
-    : "QR code not recognised";
+    ? t("Code not recognised")
+    : t("QR code not recognised");
 
   return (
     <section className="fixed inset-0 z-50 box-border flex h-dvh w-full flex-col overflow-hidden bg-[#11151f] text-white">
@@ -367,15 +372,15 @@ export function ScanCamera({ courses }: Props) {
       <header className="relative z-10 flex h-16 shrink-0 items-center justify-between px-7 pt-2">
         <Link
           href="/home"
-          aria-label="Close scanner"
+          aria-label={t("Close scanner")}
           className="flex size-9 items-center justify-center rounded-full bg-white/15"
         >
           <IconX className="size-5" />
         </Link>
-        <h1 className="text-meta font-extrabold">Scan attendance</h1>
+        <h1 className="text-meta font-extrabold">{t("Scan attendance")}</h1>
         <button
           type="button"
-          aria-label="Toggle flashlight"
+          aria-label={t("Toggle flashlight")}
           disabled={!scanning}
           onClick={async () => {
             const next = !flash;
@@ -394,10 +399,12 @@ export function ScanCamera({ courses }: Props) {
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-8 pb-32">
         {state === "wrong-class" ? (
-          <div className="text-center text-white/60">Scanning paused</div>
+          <div className="text-center text-white/60">
+            {t("Scanning paused")}
+          </div>
         ) : manual ? (
           <div className="w-full max-w-72 text-center">
-            <h2 className="text-meta font-extrabold">Enter code</h2>
+            <h2 className="text-meta font-extrabold">{t("Enter code")}</h2>
             <div className="mt-4">
               <CodeOtpInput
                 value={manualCode}
@@ -415,12 +422,12 @@ export function ScanCamera({ courses }: Props) {
             ) : null}
             {state === "error" ? (
               <p className="text-caption mt-3 font-bold text-red-300">
-                Couldn’t record attendance — try again.
+                {t("Couldn’t record attendance — try again.")}
               </p>
             ) : null}
             {state === "saving" ? (
               <p className="text-caption mt-3 text-white/60">
-                Recording attendance…
+                {t("Recording attendance…")}
               </p>
             ) : null}
           </div>
@@ -429,10 +436,13 @@ export function ScanCamera({ courses }: Props) {
             <span className="bg-blue/20 mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl text-blue-200">
               <IconCameraOff className="size-7" />
             </span>
-            <h2 className="text-meta font-extrabold">Camera access is off</h2>
+            <h2 className="text-meta font-extrabold">
+              {t("Camera access is off")}
+            </h2>
             <p className="text-caption mt-1 text-white/60">
-              Allow the camera for this site in your browser settings to scan
-              attendance.
+              {t(
+                "Allow the camera for this site in your browser settings to scan attendance.",
+              )}
             </p>
           </div>
         ) : state === "invalid" ? (
@@ -443,18 +453,18 @@ export function ScanCamera({ courses }: Props) {
               onClick={retry}
               className="text-caption mt-3 underline"
             >
-              Scan again
+              {t("Scan again")}
             </button>
           </div>
         ) : state === "error" ? (
           <div className="text-center">
-            <p className="font-bold">Couldn’t record attendance</p>
+            <p className="font-bold">{t("Couldn’t record attendance")}</p>
             <button
               type="button"
               onClick={retry}
               className="text-caption mt-3 underline"
             >
-              Try again
+              {t("Try again")}
             </button>
           </div>
         ) : scanning ? (
@@ -467,12 +477,14 @@ export function ScanCamera({ courses }: Props) {
               <div className="absolute inset-x-1 top-1/2 h-0.5 animate-pulse bg-white shadow-[0_0_12px_3px_rgba(255,255,255,0.7)]" />
             </div>
             <p className="text-caption mt-6 text-white/70">
-              Point at the QR code on the lecturer’s screen
+              {t("Point at the QR code on the lecturer’s screen")}
             </p>
           </>
         ) : (
           // saving: not scanning, no indicator; focus on status
-          <p className="text-caption text-white/70">Recording attendance…</p>
+          <p className="text-caption text-white/70">
+            {t("Recording attendance…")}
+          </p>
         )}
       </div>
 
@@ -481,12 +493,12 @@ export function ScanCamera({ courses }: Props) {
           <div className="space-y-4">
             <div>
               <p className="text-meta font-extrabold">
-                This code is for another class
+                {t("This code is for another class")}
               </p>
               <p className="text-caption text-muted mt-1">
-                {wrongCourse?.code ?? "Unknown course"}
-                {wrongCourse?.name ? ` ${wrongCourse.name}` : ""}. You’re not
-                registered in it.
+                {wrongCourse?.code ?? t("Unknown course")}
+                {wrongCourse?.name ? ` ${wrongCourse.name}` : ""}
+                {t(". You’re not registered in it.")}
               </p>
             </div>
             <button
@@ -494,7 +506,7 @@ export function ScanCamera({ courses }: Props) {
               onClick={retry}
               className="rounded-button bg-blue text-caption h-11 w-full font-bold text-white"
             >
-              Scan again
+              {t("Scan again")}
             </button>
           </div>
         ) : (
@@ -506,18 +518,19 @@ export function ScanCamera({ courses }: Props) {
                     {course.name}
                   </p>
                   <p className="text-caption text-muted truncate">
-                    Class {course.schedule} · Sec. {course.sectionNumber}
+                    {t("Class")} {course.schedule} {t("· Sec.")}{" "}
+                    {course.sectionNumber}
                   </p>
                 </div>
                 <span className="bg-blue/10 text-caption text-blue rounded-lg px-2 py-1 font-bold">
                   {course.latestAttendance === "present"
-                    ? "Recorded"
-                    : "Expected"}
+                    ? t("Recorded")
+                    : t("Expected")}
                 </span>
               </div>
             ) : (
               <p className="text-caption text-muted mb-3">
-                No current course registration found.
+                {t("No current course registration found.")}
               </p>
             )}
             {manual ? (
@@ -526,7 +539,7 @@ export function ScanCamera({ courses }: Props) {
                 onClick={closeManual}
                 className="rounded-button border-rule text-caption h-11 w-full border font-bold"
               >
-                Scan QR instead
+                {t("Scan QR instead")}
               </button>
             ) : state === "denied" ? (
               <>
@@ -535,7 +548,7 @@ export function ScanCamera({ courses }: Props) {
                   onClick={() => void startCamera()}
                   className="rounded-button bg-blue text-caption mb-2 h-11 w-full font-bold text-white"
                 >
-                  Allow camera
+                  {t("Allow camera")}
                 </button>
                 <button
                   type="button"
@@ -543,7 +556,7 @@ export function ScanCamera({ courses }: Props) {
                   className="rounded-button border-rule text-caption h-11 w-full border font-bold"
                 >
                   <IconKeyboard className="mr-2 inline size-4" />
-                  Enter code instead
+                  {t("Enter code instead")}
                 </button>
               </>
             ) : (
@@ -553,7 +566,7 @@ export function ScanCamera({ courses }: Props) {
                 className="rounded-button border-rule text-caption h-11 w-full border font-bold"
               >
                 <IconKeyboard className="mr-2 inline size-4" />
-                Enter code
+                {t("Enter code")}
               </button>
             )}
           </>

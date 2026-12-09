@@ -1,4 +1,5 @@
 import { SegmentedLinks } from "./SegmentedLinks";
+import { SegmentedRadios } from "./SegmentedRadios";
 
 // Grey bar of options where one is picked: "All · Courses · University" (screen 04),
 // "To do · Submitted · Graded" (20), "Car · Motorcycle" (34).
@@ -28,48 +29,30 @@ type SegmentedControlProps = {
 };
 
 const base =
-  "flex h-9 flex-1 items-center justify-center rounded-[8px] text-caption font-bold transition";
-const picked = "bg-white text-ink shadow-sm";
-const notPicked = "text-muted";
+  "relative isolate flex h-9 flex-1 items-center justify-center rounded-[8px] text-caption font-bold transition-colors";
 
 export function SegmentedControl({
   options,
   value,
   name,
 }: SegmentedControlProps) {
-  const label = (o: Option) =>
-    o.count === undefined ? o.label : `${o.label} · ${o.count}`;
+  const labelled = options.map((o) => ({
+    value: o.value,
+    label: o.count === undefined ? o.label : `${o.label} · ${o.count}`,
+    href: o.href ?? "?",
+  }));
 
   return (
     <div className="rounded-field bg-soft flex gap-1 p-1">
       {name ? (
-        options.map((o) => (
-          <label
-            key={o.value}
-            className={`${base} cursor-pointer ${notPicked} has-checked:text-ink has-checked:bg-white has-checked:shadow-sm`}
-          >
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              defaultChecked={o.value === value}
-              className="sr-only"
-            />
-            {label(o)}
-          </label>
-        ))
-      ) : (
-        <SegmentedLinks
-          options={options.map((o) => ({
-            value: o.value,
-            label: label(o),
-            href: o.href ?? "?",
-          }))}
+        <SegmentedRadios
+          options={labelled}
           value={value}
-          className={base}
-          picked={picked}
-          notPicked={notPicked}
+          name={name}
+          className={`${base} cursor-pointer`}
         />
+      ) : (
+        <SegmentedLinks options={labelled} value={value} className={base} />
       )}
     </div>
   );

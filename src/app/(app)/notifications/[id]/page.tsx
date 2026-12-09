@@ -1,5 +1,9 @@
 // Owner: Huey Lym · Design: screen 05 "Announcement"
-import { IconCalendar, IconDownload, IconFileTypePdf } from "@tabler/icons-react";
+import {
+  IconCalendar,
+  IconDownload,
+  IconFileTypePdf,
+} from "@tabler/icons-react";
 import { notFound } from "next/navigation";
 
 import { getNotification } from "~/shared/data";
@@ -9,9 +13,12 @@ import { Tag } from "~/shared/ui";
 
 import { ShareButton } from "../_components/ShareButton";
 
+import { getT } from "~/shared/i18n/server";
 type Props = { params: Promise<{ id: string }> };
 
 export default async function AnnouncementPage({ params }: Props) {
+  const t = await getT();
+
   const { id } = await params;
   const item = await getNotification(id);
   if (!item) notFound();
@@ -19,27 +26,31 @@ export default async function AnnouncementPage({ params }: Props) {
   return (
     <div>
       <PageHeader
-        title="Announcement"
+        title={t("Announcement")}
         backHref="/notifications"
         right={<ShareButton title={item.title} text={item.summary} />}
       />
 
-      <div className="space-y-3 px-4 pb-6">
+      <div className="space-y-3 pb-6">
         <h1 className="text-heading font-extrabold">{item.title}</h1>
         <div className="flex items-center gap-2">
           <Tag colour={item.tag.colour}>{item.tag.label}</Tag>
-          <span className="text-meta text-muted">{formatDateTime(item.createdAt)}</span>
+          <span className="text-meta text-muted">
+            {t.date(formatDateTime(item.createdAt))}
+          </span>
         </div>
 
         {item.paragraphs.map((p, n) => (
-          <p key={n} className="whitespace-pre-line text-body">{p}</p>
+          <p key={n} className="text-body whitespace-pre-line">
+            {p}
+          </p>
         ))}
 
         {item.facts && (
-          <dl className="space-y-2 rounded-card bg-soft p-4">
+          <dl className="rounded-card bg-soft space-y-2 p-4">
             {item.facts.map((f) => (
-              <div key={f.label} className="flex gap-4 text-meta">
-                <dt className="w-28 shrink-0 text-muted">{f.label}</dt>
+              <div key={f.label} className="text-meta flex gap-4">
+                <dt className="text-muted w-20 shrink-0 sm:w-28">{f.label}</dt>
                 <dd className="font-bold">{f.value}</dd>
               </div>
             ))}
@@ -48,15 +59,15 @@ export default async function AnnouncementPage({ params }: Props) {
 
         {item.exams && (
           <section className="space-y-2">
-            <h2 className="text-body font-bold">Paper schedule</h2>
-            <ul className="divide-y divide-rule rounded-card border border-rule">
+            <h2 className="text-body font-bold">{t("Paper schedule")}</h2>
+            <ul className="divide-rule rounded-card border-rule divide-y border">
               {item.exams.map((e) => (
                 <li key={e.code} className="space-y-0.5 p-3">
                   <p className="text-meta font-bold">
                     {e.code} {e.name}
                   </p>
                   <p className="text-caption text-muted">
-                    {formatDateTime(e.startsAt)} · {e.venue}
+                    {t.date(formatDateTime(e.startsAt))} · {e.venue}
                   </p>
                 </li>
               ))}
@@ -68,29 +79,33 @@ export default async function AnnouncementPage({ params }: Props) {
 
         {item.attachment && (
           <div className="space-y-2">
-            <h2 className="text-body font-bold">Attachment</h2>
+            <h2 className="text-body font-bold">{t("Attachment")}</h2>
             <a
               href={item.attachment.url}
               download={item.attachment.download ? "" : undefined}
-              className="flex items-center gap-3 rounded-card border border-rule p-3"
+              className="rounded-card border-rule flex items-center gap-3 border p-3"
             >
-              <IconFileTypePdf className="size-8 shrink-0 text-red" />
+              <IconFileTypePdf className="text-red size-8 shrink-0" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-meta font-bold">{item.attachment.name}</span>
-                <span className="block text-caption text-muted">{item.attachment.meta}</span>
+                <span className="text-meta block truncate font-bold">
+                  {item.attachment.name}
+                </span>
+                <span className="text-caption text-muted block">
+                  {item.attachment.meta}
+                </span>
               </span>
-              <IconDownload className="size-5 text-muted" />
+              <IconDownload className="text-muted size-5" />
             </a>
           </div>
         )}
       </div>
 
       {item.calendarUrl && item.calendarLabel && (
-        <div className="sticky bottom-0 border-t border-rule bg-white px-4 py-3">
+        <div className="border-rule sticky bottom-0 border-t bg-white px-4 py-3">
           <a
             href={item.calendarUrl}
             download=""
-            className="flex items-center justify-center gap-2 rounded-button bg-blue py-3 text-body font-bold text-white"
+            className="rounded-button bg-blue text-body flex items-center justify-center gap-2 py-3 font-bold text-white"
           >
             <IconCalendar className="size-5" />
             {item.calendarLabel}

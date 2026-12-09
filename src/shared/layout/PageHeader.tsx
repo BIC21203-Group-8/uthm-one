@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { getUnreadNotificationCount } from "~/shared/data";
+import { getT } from "~/shared/i18n/server";
 import { BellButton } from "~/shared/ui/BellButton";
 import { PageHeaderBar } from "./PageHeaderBar";
 
@@ -10,9 +11,11 @@ type PageHeaderProps = {
   right?: React.ReactNode; // optional action on the right of an inner page, e.g. "Mark all read"
 };
 
-export function PageHeader({ title, backHref, right }: PageHeaderProps) {
+export async function PageHeader({ title, backHref, right }: PageHeaderProps) {
+  const t = await getT();
   return (
     <PageHeaderBar
+      backLabel={t("Back")}
       title={title}
       backHref={backHref}
       right={right}

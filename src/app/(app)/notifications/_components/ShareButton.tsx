@@ -3,7 +3,10 @@
 import { IconCheck, IconUpload } from "@tabler/icons-react";
 import { useState } from "react";
 
+import { useT } from "~/shared/i18n/client";
 export function ShareButton({ title, text }: { title: string; text: string }) {
+  const t = useT();
+
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -29,10 +32,14 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
     <button
       type="button"
       onClick={share}
-      aria-label="Share"
+      aria-label={t("Share")}
       className="flex size-10 items-center justify-center rounded-full"
     >
-      {copied ? <IconCheck className="size-5 text-green" /> : <IconUpload className="size-5" />}
+      {copied ? (
+        <IconCheck className="text-green size-5" />
+      ) : (
+        <IconUpload className="size-5" />
+      )}
     </button>
   );
 }

@@ -18,6 +18,7 @@ import {
 } from "~/shared/dates";
 import { Tag } from "~/shared/ui";
 
+import { getT } from "~/shared/i18n/server";
 type Props = {
   item: ActivityItem;
   // "all" (screen 20) names the course: "Individual · BIC21203".
@@ -32,7 +33,8 @@ const TYPE_ICON = {
 };
 const TYPE_LABEL = { individual: "Individual", group: "Group", quiz: "Quiz" };
 
-export function ActivityCard({ item, context = "all" }: Props) {
+export async function ActivityCard({ item, context = "all" }: Props) {
+  const t = await getT();
   const TypeIcon = TYPE_ICON[item.type];
   const openQuiz = item.quizState === "open" && item.tab === "todo";
   const kind = item.kind.charAt(0).toUpperCase() + item.kind.slice(1);
@@ -52,8 +54,8 @@ export function ActivityCard({ item, context = "all" }: Props) {
       <p className="text-caption text-muted mt-1 flex items-center gap-1 font-semibold">
         <TypeIcon className="size-4 shrink-0" />
         {context === "all"
-          ? `${TYPE_LABEL[item.type]} · ${item.courseCode}`
-          : `${kind}${item.outOf != null ? ` · ${item.outOf}%` : ""}`}
+          ? `${t(TYPE_LABEL[item.type])} · ${item.courseCode}`
+          : `${t(kind)}${item.outOf != null ? ` · ${item.outOf}%` : ""}`}
       </p>
 
       <p className="text-caption text-muted mt-1 flex items-center gap-1">
@@ -62,16 +64,18 @@ export function ActivityCard({ item, context = "all" }: Props) {
         ) : (
           <IconCheck className="size-4 shrink-0" />
         )}
-        <span className="truncate">{whenText(item)}</span>
-        {statusText(item) && (
-          <span className="ml-3 truncate">{statusText(item)}</span>
+        <span className="truncate">{whenText(item, t)}</span>
+        {statusText(item, t) && (
+          <span className="ml-3 truncate">{statusText(item, t)}</span>
         )}
       </p>
     </Link>
   );
 }
 
-function ItemTag({ item }: { item: ActivityItem }) {
+async function ItemTag({ item }: { item: ActivityItem }) {
+  const t = await getT();
+
   if (item.tab === "graded" && item.score != null) {
     const outOf = item.type === "quiz" ? item.totalMarks : item.outOf;
     return (
@@ -83,42 +87,51 @@ function ItemTag({ item }: { item: ActivityItem }) {
   }
   if (item.tab !== "todo") {
     return item.late ? (
-      <Tag colour="amber">Late</Tag>
+      <Tag colour="amber">{t("Late")}</Tag>
     ) : (
-      <Tag colour="green">Submitted</Tag>
+      <Tag colour="green">{t("Submitted")}</Tag>
     );
   }
-  if (item.quizState === "open") return <Tag colour="blue">Open</Tag>;
-  if (item.quizState === "upcoming") return <Tag colour="blue">Upcoming</Tag>;
-  if (item.dueAt < new Date()) return <Tag colour="red">Overdue</Tag>;
+  if (item.quizState === "open") return <Tag colour="blue">{t("Open")}</Tag>;
+  if (item.quizState === "upcoming")
+    return <Tag colour="blue">{t("Upcoming")}</Tag>;
+  if (item.dueAt < new Date()) return <Tag colour="red">{t("Overdue")}</Tag>;
   const due = dueTag(item.dueAt);
-  return <Tag colour={due.colour}>{due.label}</Tag>;
+  return <Tag colour={due.colour}>{t.date(due.label)}</Tag>;
 }
 
+type T = Awaited<ReturnType<typeof getT>>;
+
 // "Tue 1 Dec, 11:59 PM", "Closes 3:30 PM", "Submitted 23 Nov, 10:14 PM"
-function whenText(item: ActivityItem) {
+function whenText(item: ActivityItem, t: T) {
   if (item.tab !== "todo") {
     const at = item.submittedAt ?? item.dueAt;
-    return `${item.type === "quiz" ? "Taken" : "Submitted"} ${formatDate(at)}, ${formatTime(at)}`;
+    const when = t.date(`${formatDate(at)}, ${formatTime(at)}`);
+    return item.type === "quiz"
+      ? t("Taken {when}", { when })
+      : t("Submitted {when}", { when });
   }
   if (item.quizState === "upcoming" && item.opensAt) {
-    return `Opens ${formatDateTime(item.opensAt)}`;
+    return t("Opens {when}", { when: t.date(formatDateTime(item.opensAt)) });
   }
   if (item.quizState === "open") {
     return daysFromToday(item.dueAt) === 0
-      ? `Closes ${formatTime(item.dueAt)}`
-      : `Closes ${formatDateTime(item.dueAt)}`;
+      ? t("Closes {when}", { when: t.date(formatTime(item.dueAt)) })
+      : t("Closes {when}", { when: t.date(formatDateTime(item.dueAt)) });
   }
-  return formatDateTime(item.dueAt);
+  return t.date(formatDateTime(item.dueAt));
 }
 
 // "Not submitted", "1 file from your group", "Group 4", "20 min"
-function statusText(item: ActivityItem) {
+function statusText(item: ActivityItem, t: T) {
   if (item.tab !== "todo") return null;
-  if (item.type === "quiz") return `${item.durationMin} min`;
-  if (item.type === "individual") return "Not submitted";
+  if (item.type === "quiz")
+    return t("{minutes} min", { minutes: item.durationMin });
+  if (item.type === "individual") return t("Not submitted");
   if (item.groupFiles > 0) {
-    return `${item.groupFiles} ${item.groupFiles === 1 ? "file" : "files"} from your group`;
+    return item.groupFiles === 1
+      ? t("1 file from your group")
+      : t("{count} files from your group", { count: item.groupFiles });
   }
-  return item.groupName ?? "No group yet";
+  return item.groupName ?? t("No group yet");
 }

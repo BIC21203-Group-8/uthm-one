@@ -26,7 +26,10 @@ export function ListRow({ title, subtitle, icon, right, href }: ListRowProps) {
   );
 
   return href ? (
-    <Link href={href} className="block">
+    <Link
+      href={href}
+      className="active:bg-soft block transition-colors duration-150"
+    >
       {content}
     </Link>
   ) : (

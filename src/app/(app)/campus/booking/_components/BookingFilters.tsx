@@ -4,6 +4,8 @@ import { IconChevronDown } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
+import { useT } from "~/shared/i18n/client";
+import { facilityLabel } from "~/shared/i18n/translate";
 type Props = {
   sports: { slug: string; name: string }[];
   sport: string;
@@ -39,6 +41,8 @@ function Select({
 }
 
 export function BookingFilters({ sports, sport, courts, court, week }: Props) {
+  const t = useT();
+
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -55,25 +59,25 @@ export function BookingFilters({ sports, sport, courts, court, week }: Props) {
       className={`grid grid-cols-2 gap-2 transition-opacity ${pending ? "opacity-60" : ""}`}
     >
       <Select
-        label="Sport"
+        label={t("Sport")}
         value={sport}
         onChange={(s) => go({ sport: s, court: "" })}
       >
         {sports.map((s) => (
           <option key={s.slug} value={s.slug}>
-            {s.name}
+            {facilityLabel(s.name, t)}
           </option>
         ))}
       </Select>
       <Select
-        label="Court"
+        label={t("Court")}
         value={court ?? ""}
         onChange={(c) => go({ sport, court: c })}
       >
-        <option value="">Any court</option>
+        <option value="">{t("Any court")}</option>
         {courts.map((c) => (
           <option key={c} value={c}>
-            {c}
+            {facilityLabel(c, t)}
           </option>
         ))}
       </Select>

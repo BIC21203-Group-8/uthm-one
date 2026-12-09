@@ -4,6 +4,8 @@ import { db } from "~/server/db";
 import { formatDateTime } from "~/shared/dates";
 import { getCurrentStudent } from "./student";
 
+import { getT } from "~/shared/i18n/server";
+import { facilityLabel } from "~/shared/i18n/translate";
 export type ExamEntry = {
   code: string;
   name: string;
@@ -33,6 +35,7 @@ export type NotificationItem = {
 export const EXAM_MINUTES = 180;
 
 const MY = "Asia/Kuala_Lumpur";
+const DAY = 24 * 60 * 60 * 1000;
 const dayMonth = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
@@ -123,6 +126,8 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 // Builds the whole feed from existing tables. Own data only.
 export async function getNotifications(): Promise<NotificationItem[]> {
+  const t = await getT();
+
   const student = await getCurrentStudent();
   const mine = {
     course: {
@@ -131,6 +136,8 @@ export async function getNotifications(): Promise<NotificationItem[]> {
   };
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
+  const now = new Date();
+  const weekAgo = new Date(now.getTime() - 7 * DAY);
 
   const [posts, materials, activities, bookings, stickers, examRows] =
     await Promise.all([
@@ -147,19 +154,22 @@ export async function getNotifications(): Promise<NotificationItem[]> {
         take: 10,
       }),
       db.activity.findMany({
-        where: {
-          ...mine,
-          OR: [{ dueAt: { gte: new Date() } }, { dueAt: { lt: new Date() } }],
-        },
+        // Upcoming work, plus anything that went past due in the last week
+        where: { ...mine, dueAt: { gte: weekAgo } },
         include: {
           course: true,
+          // Your own hand-in, or your group's for group work
           submissions: {
-            where: { studentId: student.id, groupId: null },
+            where: {
+              OR: [
+                { studentId: student.id, groupId: null },
+                { group: { members: { some: { id: student.id } } } },
+              ],
+            },
             select: { id: true },
           },
         },
         orderBy: { dueAt: "asc" },
-        take: 30,
       }),
       db.booking.findMany({
         where: { studentId: student.id, status: "approved" },
@@ -184,31 +194,39 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: "exam",
       group: "university",
       icon: "exam",
-      title: "Final exam timetable released",
-      summary: `Final exams run from ${dayMonth(first)} to ${dayMonth(last)}. Check your venue and seat number.`,
+      title: t("Final exam timetable released"),
+      summary: t(
+        "Final exams run from {v0} to {v1}. Check your venue and seat number.",
+        { v0: t.date(dayMonth(first)), v1: t.date(dayMonth(last)) },
+      ),
       source: "Registrar",
-      tag: { label: "Registrar", colour: "red" },
+      tag: { label: t("Registrar"), colour: "red" },
       createdAt: startOfToday,
       paragraphs: [
-        "The final examination timetable is now available. Check the date, time and venue of each of your papers, and report any clash to your faculty office.",
+        t(
+          "The final examination timetable is now available. Check the date, time and venue of each of your papers, and report any clash to your faculty office.",
+        ),
       ],
       facts: [
         {
-          label: "Exam period",
-          value: `${dayMonth(first)} – ${dayMonthYear(last)}`,
+          label: t("Exam period"),
+          value: `${t.date(dayMonth(first))} – ${t.date(dayMonthYear(last))}`,
         },
-        { label: "Your papers", value: String(exams.length) },
+        { label: t("Your papers"), value: String(exams.length) },
       ],
-      footnote:
+      footnote: t(
         "Bring your student ID card to every paper. Students without an ID will not be allowed into the hall.",
+      ),
       exams,
       attachment: {
-        name: `Final exam timetable${session ? `, ${session}` : ""}`,
-        meta: `PDF · ${exams.length} papers`,
+        name: `${t("Final exam timetable")}${session ? `, ${session}` : ""}`,
+        meta: t("PDF · {count} papers", { count: exams.length }),
         url: "/notifications/exam/timetable",
         download: true,
       },
-      calendarLabel: `Add my ${exams.length} exams to calendar`,
+      calendarLabel: t("Add my {count} exams to calendar", {
+        count: exams.length,
+      }),
       calendarUrl: "/notifications/exam/calendar",
     });
   }
@@ -218,12 +236,17 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: `material-${m.id}`,
       group: "courses",
       icon: "material",
-      title: `${m.title} uploaded`,
-      summary: `Added to Week ${m.week} materials.`,
+      title: t("{title} uploaded", { title: m.title }),
+      summary: t("Added to Week {week} materials.", { week: m.week }),
       source: `${m.course.code} ${m.course.name}`,
       tag: { label: m.course.shortName, colour: "blue" },
       createdAt: m.createdAt,
-      paragraphs: [`${m.title} has been added to Week ${m.week} materials.`],
+      paragraphs: [
+        t("{title} has been added to Week {week} materials.", {
+          title: m.title,
+          week: m.week,
+        }),
+      ],
       attachment: {
         name: m.title,
         meta: `${m.kind.toUpperCase()} · Week ${m.week}`,
@@ -232,51 +255,59 @@ export async function getNotifications(): Promise<NotificationItem[]> {
     });
   }
 
-  // Activities: due soon (within 2 days, not handed in) and expired (past due, not handed in)
-  const now = new Date();
-  const soon = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
+  // Up to five upcoming activities, as before, plus any that went past due last week with nothing handed in
+  const upcoming = activities.filter((a) => a.dueAt >= now).slice(0, 5);
+  const missed = activities.filter(
+    (a) => a.dueAt < now && a.submissions.length === 0,
+  );
 
-  for (const a of activities) {
-    const submitted = a.submissions.length > 0;
-    const isGroup = a.isGroup;
+  for (const a of missed) {
+    items.push({
+      id: `expired-${a.id}`,
+      group: "courses",
+      icon: "activity",
+      title: t("{title} has expired", { title: a.title }),
+      summary: t("Was due {when}. Nothing was handed in.", {
+        when: t.date(formatDateTime(a.dueAt)),
+      }),
+      source: `${a.course.code} ${a.course.name}`,
+      tag: { label: t("Expired"), colour: "red" },
+      createdAt: a.dueAt,
+      paragraphs: [
+        t(
+          "{title} was due {when} and nothing was handed in. Ask your lecturer if a late submission is still allowed.",
+          { title: a.title, when: t.date(formatDateTime(a.dueAt)) },
+        ),
+      ],
+      facts: [
+        { label: t("Due"), value: t.date(formatDateTime(a.dueAt)) },
+        { label: t("Type"), value: a.isGroup ? t("Group") : t("Individual") },
+      ],
+    });
+  }
 
-    // Expired: past due and not handed in (group work is judged by group, not here)
-    if (a.dueAt < now) {
-      if (submitted || isGroup) continue;
-      items.push({
-        id: `expired-${a.id}`,
-        group: "courses",
-        icon: "activity",
-        title: `${a.title} has expired`,
-        summary: `The due date passed on ${formatDateTime(a.dueAt)}. No submission was made.`,
-        source: `${a.course.code} ${a.course.name}`,
-        tag: { label: "Expired", colour: "red" },
-        createdAt: a.dueAt,
-        paragraphs: [
-          `${a.title} was due on ${formatDateTime(a.dueAt)}. You did not submit a file, so the mark is 0 unless your lecturer allows a late submission.`,
-        ],
-      });
-      continue;
-    }
-
-    // Due soon: within 2 days and not yet handed in
-    if (a.dueAt <= soon && !submitted) {
-      items.push({
-        id: `soon-${a.id}`,
-        group: "courses",
-        icon: "activity",
-        title: `${a.title} due ${weekday(a.dueAt)}`,
-        summary: `Due ${formatDateTime(a.dueAt)}. You haven't submitted yet.`,
-        source: `${a.course.code} ${a.course.name}`,
-        tag: { label: "Due soon", colour: "amber" },
-        createdAt: now,
-        paragraphs: [a.description],
-        facts: [
-          { label: "Due", value: formatDateTime(a.dueAt) },
-          { label: "Type", value: isGroup ? "Group" : "Individual" },
-        ],
-      });
-    }
+  for (const a of upcoming) {
+    items.push({
+      id: `activity-${a.id}`,
+      group: "courses",
+      icon: "activity",
+      title: t("{title} due {v1}", {
+        title: a.title,
+        v1: t.date(weekday(a.dueAt)),
+      }),
+      summary: t("{kind} · due {when}.", {
+        kind: a.isGroup ? t("Group") : t("Individual"),
+        when: t.date(formatDateTime(a.dueAt)),
+      }),
+      source: `${a.course.code} ${a.course.name}`,
+      tag: { label: a.course.shortName, colour: "amber" },
+      createdAt: startOfToday,
+      paragraphs: [a.description],
+      facts: [
+        { label: t("Due"), value: t.date(formatDateTime(a.dueAt)) },
+        { label: t("Type"), value: a.isGroup ? t("Group") : t("Individual") },
+      ],
+    });
   }
 
   for (const p of posts) {
@@ -290,7 +321,7 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       tag: { label: p.course.shortName, colour: "blue" },
       createdAt: p.createdAt,
       paragraphs: [p.body],
-      footnote: `Posted by ${p.author}`,
+      footnote: t("Posted by {author}", { author: p.author }),
     });
   }
 
@@ -299,16 +330,20 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: `booking-${b.id}`,
       group: "university",
       icon: "booking",
-      title: "Booking confirmed",
-      summary: `${b.facility}, ${formatDateTime(b.startsAt)}.`,
-      source: "Facilities",
-      tag: { label: "Facilities", colour: "green" },
+      title: t("Booking confirmed"),
+      summary: `${facilityLabel(b.facility, t)}, ${t.date(formatDateTime(b.startsAt))}.`,
+      source: t("Facilities"),
+      tag: { label: t("Facilities"), colour: "green" },
       createdAt: startOfToday,
-      paragraphs: [`Your booking for ${b.facility} is confirmed.`],
+      paragraphs: [
+        t("Your booking for {facility} is confirmed.", {
+          facility: facilityLabel(b.facility, t),
+        }),
+      ],
       facts: [
-        { label: "Where", value: b.facility },
-        { label: "Starts", value: formatDateTime(b.startsAt) },
-        { label: "Ends", value: formatDateTime(b.endsAt) },
+        { label: t("Where"), value: facilityLabel(b.facility, t) },
+        { label: t("Starts"), value: t.date(formatDateTime(b.startsAt)) },
+        { label: t("Ends"), value: t.date(formatDateTime(b.endsAt)) },
       ],
     });
   }
@@ -318,13 +353,18 @@ export async function getNotifications(): Promise<NotificationItem[]> {
       id: `sticker-${v.id}`,
       group: "university",
       icon: "sticker",
-      title: "Vehicle sticker ready",
-      summary: `Collect the ${v.plateNo} sticker at the Security office.`,
+      title: t("Vehicle sticker ready"),
+      summary: t("Collect the {plateNo} sticker at the Security office.", {
+        plateNo: v.plateNo,
+      }),
       source: "Security office",
-      tag: { label: "Security", colour: "grey" },
+      tag: { label: t("Security"), colour: "grey" },
       createdAt: v.createdAt,
       paragraphs: [
-        `Your sticker for ${v.plateNo} (${v.model}) is ready. Collect it at the Security office and bring your student ID.`,
+        t(
+          "Your sticker for {plateNo} ({model}) is ready. Collect it at the Security office and bring your student ID.",
+          { plateNo: v.plateNo, model: v.model },
+        ),
       ],
     });
   }

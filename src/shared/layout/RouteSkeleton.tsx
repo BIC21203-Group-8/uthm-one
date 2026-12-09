@@ -1,7 +1,6 @@
 "use client"; // reads the URL being opened, to draw that page's placeholders
 
 import { IconChevronLeft } from "@tabler/icons-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -10,15 +9,33 @@ import { HomeSheet } from "~/app/(app)/home/_components/HomeSheet";
 import { HomeSkeleton } from "~/app/(app)/home/_components/HomeSkeleton";
 import { COURSE_TABS } from "~/shared/course-tabs";
 import { BellButton } from "~/shared/ui/BellButton";
+import { Photo } from "~/shared/ui/Photo";
 import { Bone, SkeletonRows, SkeletonSectionTitle } from "~/shared/ui/Skeleton";
 import { PageHeaderBar } from "./PageHeaderBar";
 
+import { useT } from "~/shared/i18n/client";
+import type { Translator } from "~/shared/i18n/translate";
 // What you see the moment you tap a link, while the page loads on the server.
 // Everything that never changes (titles, back buttons, tabs, the photo headers) is drawn for real,
 // so only the data itself is grey. Every loading.tsx in the app renders this.
 //
 // inCourse: rendered under a course's photo header and tabs (switching tabs), so draw only the tab's content.
 export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
+  const [section, id] = usePathname().split("/").filter(Boolean);
+  // The pages that use the wider desktop column (data-wide) get it while loading too,
+  // so the layout doesn't jump when the real page arrives.
+  const wide =
+    section === "home" ||
+    section === "results" ||
+    section === "courses" ||
+    (!id && ["campus", "activities", "me"].includes(section ?? ""));
+  const body = <SkeletonBody inCourse={inCourse} />;
+  return wide ? <div data-wide>{body}</div> : body;
+}
+
+function SkeletonBody({ inCourse }: { inCourse: boolean }) {
+  const t = useT();
+
   const path = usePathname();
   const query = useSearchParams();
   const [section, id, sub] = path.split("/").filter(Boolean);
@@ -42,7 +59,7 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
     case "results":
       return (
         <Pulse>
-          <PageHeaderBar title="Results" backHref="/courses" />
+          <PageHeaderBar title={t("Results")} backHref="/courses" />
           <div className="rounded-card bg-blue/15 h-32" />
           <SkeletonSectionTitle link={false} />
           <SkeletonRows count={5} />
@@ -50,10 +67,10 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
       );
 
     case "campus":
-      return campus(id, sub);
+      return campus(id, sub, t);
 
     case "me":
-      return me(id);
+      return me(id, t);
 
     case "activities":
       if (!id) return <ActivitiesScreen query={query} />;
@@ -61,7 +78,11 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
         <Pulse hideNav={sub === "group"}>
           <PageHeaderBar
             title={
-              sub === "group" ? "Choose a group" : <Bone className="h-5 w-48" />
+              sub === "group" ? (
+                t("Choose a group")
+              ) : (
+                <Bone className="h-5 w-48" />
+              )
             }
             backHref="/activities"
           />
@@ -73,7 +94,7 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
       if (!id) return <NotificationsScreen query={query} />;
       return (
         <Pulse>
-          <PageHeaderBar title="Announcement" backHref="/notifications" />
+          <PageHeaderBar title={t("Announcement")} backHref="/notifications" />
           <DetailBody />
         </Pulse>
       );
@@ -91,7 +112,7 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
             </div>
           ) : (
             <>
-              <PageHeaderBar title="Quiz" backHref="/courses" />
+              <PageHeaderBar title={t("Quiz")} backHref="/courses" />
               <DetailBody />
             </>
           )}
@@ -109,7 +130,7 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
     case "posts":
       return (
         <Pulse>
-          <PageHeaderBar title="Post" backHref="/courses" />
+          <PageHeaderBar title={t("Post")} backHref="/courses" />
           <DetailBody />
         </Pulse>
       );
@@ -117,7 +138,7 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
     case "materials":
       return (
         <Pulse>
-          <PageHeaderBar title="Lecture recording" backHref="/courses" />
+          <PageHeaderBar title={t("Lecture recording")} backHref="/courses" />
           <div className="rounded-card bg-rule aspect-video" />
           <DetailBody />
         </Pulse>
@@ -128,7 +149,9 @@ export function RouteSkeleton({ inCourse = false }: { inCourse?: boolean }) {
         <Pulse>
           <PageHeaderBar
             title={
-              id === "timetable" ? "Your timetable" : "Course registration"
+              id === "timetable"
+                ? t("Your timetable")
+                : t("Course registration")
             }
             backHref={id ? "/registration" : "/home"}
           />
@@ -186,6 +209,7 @@ function DetailBody() {
 
 // The grey bar of options, with the one being opened already picked.
 function Segments({ labels, picked }: { labels: string[]; picked: number }) {
+  const t = useT();
   return (
     <div className="rounded-field bg-soft flex gap-1 p-1">
       {labels.map((label, i) => (
@@ -195,7 +219,7 @@ function Segments({ labels, picked }: { labels: string[]; picked: number }) {
             i === picked ? "text-ink bg-white shadow-sm" : "text-muted"
           }`}
         >
-          {label}
+          {t(label)}
         </span>
       ))}
     </div>
@@ -205,9 +229,11 @@ function Segments({ labels, picked }: { labels: string[]; picked: number }) {
 // ── Screens ────────────────────────────────────────────────────────────────────────────
 
 function CoursesScreen() {
+  const t = useT();
+
   return (
     <Pulse>
-      <PageHeaderBar title="Courses" />
+      <PageHeaderBar title={t("Courses")} />
       <div className="flex items-center justify-between">
         <Bone className="h-8 w-32" />
         <Bone className="h-3.5 w-36" />
@@ -226,10 +252,12 @@ function CourseScreen({
   code: string;
   tab?: string;
 }) {
+  const t = useT();
+
   return (
     <div data-skeleton aria-busy>
-      <header className="relative -mx-4 -mt-3 h-44 text-white">
-        <Image
+      <header className="bg-blue relative -mx-4 -mt-3 h-44 text-white lg:mx-0 lg:mt-0 lg:overflow-hidden lg:rounded-3xl">
+        <Photo
           src="/images/campus.jpg"
           alt=""
           fill
@@ -240,7 +268,7 @@ function CourseScreen({
         <div className="absolute inset-x-4 top-4 flex justify-between">
           <Link
             href="/courses"
-            aria-label="Back"
+            aria-label={t("Back")}
             className="flex size-10 items-center justify-center rounded-full bg-white/20"
           >
             <IconChevronLeft className="size-5" />
@@ -254,17 +282,17 @@ function CourseScreen({
           </p>
         </div>
       </header>
-      <nav className="border-rule -mx-4 flex [scrollbar-width:none] gap-5 overflow-x-auto border-b px-4">
-        {COURSE_TABS.map((t) => (
+      <nav className="border-rule -mx-4 flex [scrollbar-width:none] gap-5 overflow-x-auto border-b px-4 lg:mx-0 lg:px-0">
+        {COURSE_TABS.map((x) => (
           <span
-            key={t.segment}
+            key={x.segment}
             className={`text-meta border-b-2 py-3 whitespace-nowrap ${
-              t.segment === tab
+              x.segment === tab
                 ? "border-blue text-ink font-bold"
                 : "text-muted border-transparent"
             }`}
           >
-            {t.label}
+            {t(x.label)}
           </span>
         ))}
       </nav>
@@ -313,11 +341,15 @@ function courseTab(tab: string | undefined) {
   }
 }
 
-function campus(id: string | undefined, sub: string | undefined) {
+function campus(
+  id: string | undefined,
+  sub: string | undefined,
+  t: Translator,
+) {
   if (id === "booking") {
     return (
       <Pulse hideNav>
-        <PageHeaderBar title="Book a court" backHref="/campus" />
+        <PageHeaderBar title={t("Book a court")} backHref="/campus" />
         <div className="flex gap-2">
           {[0, 1, 2, 3].map((i) => (
             <Bone key={i} className="h-9 flex-1" />
@@ -334,7 +366,10 @@ function campus(id: string | undefined, sub: string | undefined) {
   if (id === "sticker") {
     return sub === "new" ? (
       <Pulse hideNav>
-        <PageHeaderBar title="New sticker application" backHref="/campus" />
+        <PageHeaderBar
+          title={t("New sticker application")}
+          backHref="/campus"
+        />
         {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} className="space-y-2">
             <Bone className="h-3 w-24" />
@@ -344,7 +379,7 @@ function campus(id: string | undefined, sub: string | undefined) {
       </Pulse>
     ) : (
       <Pulse>
-        <PageHeaderBar title="Vehicle sticker" backHref="/campus" />
+        <PageHeaderBar title={t("Vehicle sticker")} backHref="/campus" />
         <div className="rounded-card bg-rule h-36" />
         <SkeletonRows count={4} icon="size-8 rounded-full" />
       </Pulse>
@@ -353,7 +388,7 @@ function campus(id: string | undefined, sub: string | undefined) {
   if (id === "bookings") {
     return (
       <Pulse>
-        <PageHeaderBar title="My booking" backHref="/campus" />
+        <PageHeaderBar title={t("My booking")} backHref="/campus" />
         <div className="rounded-card bg-rule mx-auto size-56" />
         <SkeletonRows count={3} boxed icon="hidden" />
       </Pulse>
@@ -362,13 +397,13 @@ function campus(id: string | undefined, sub: string | undefined) {
 
   return (
     <Pulse>
-      <PageHeaderBar title="Campus" />
+      <PageHeaderBar title={t("Campus")} />
       <section>
-        <SkeletonSectionTitle title="Your bookings" />
+        <SkeletonSectionTitle title={t("Your bookings")} />
         <SkeletonRows count={2} boxed />
       </section>
       <section>
-        <SkeletonSectionTitle title="Book a court" />
+        <SkeletonSectionTitle title={t("Book a court")} />
         <div className="grid grid-cols-3 gap-2">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="rounded-card bg-rule h-24" />
@@ -376,7 +411,7 @@ function campus(id: string | undefined, sub: string | undefined) {
         </div>
       </section>
       <section>
-        <SkeletonSectionTitle title="Vehicle sticker" />
+        <SkeletonSectionTitle title={t("Vehicle sticker")} />
         <SkeletonRows count={1} boxed />
       </section>
     </Pulse>
@@ -390,12 +425,13 @@ const ME_PAGES: Record<string, string> = {
   security: "Password and security",
 };
 
-function me(id: string | undefined) {
+function me(id: string | undefined, t: Translator) {
   if (id) {
     return (
       <Pulse>
         <PageHeaderBar
-          title={ME_PAGES[id] ?? <Bone className="h-5 w-40" />}
+          title={ME_PAGES[id] ? t(ME_PAGES[id]) : <Bone className="h-5 w-40" />}
+          backLabel={t("Back")}
           backHref="/me"
         />
         {[0, 1, 2, 3].map((i) => (
@@ -410,10 +446,10 @@ function me(id: string | undefined) {
 
   const rows = (titles: string[]) => (
     <div className="divide-rule rounded-card border-rule divide-y border">
-      {titles.map((t) => (
-        <div key={t} className="flex min-h-11 items-center gap-3 px-4 py-2">
+      {titles.map((title) => (
+        <div key={title} className="flex min-h-11 items-center gap-3 px-4 py-2">
           <div className="bg-blue-soft size-5 rounded" />
-          <p className="text-meta flex-1 font-semibold">{t}</p>
+          <p className="text-meta flex-1 font-semibold">{t(title)}</p>
           <Bone className="h-3 w-8" />
         </div>
       ))}
@@ -422,10 +458,10 @@ function me(id: string | undefined) {
 
   return (
     <Pulse>
-      <PageHeaderBar title="Me" />
+      <PageHeaderBar title={t("Me")} />
       <div className="rounded-card bg-blue/15 h-38" />
       <section>
-        <h2 className="text-caption mb-2 font-bold">Account</h2>
+        <h2 className="text-caption mb-2 font-bold">{t("Account")}</h2>
         {rows([
           "Personal details",
           "Programme and semester",
@@ -433,7 +469,7 @@ function me(id: string | undefined) {
         ])}
       </section>
       <section>
-        <h2 className="text-caption mb-2 font-bold">Preferences</h2>
+        <h2 className="text-caption mb-2 font-bold">{t("Preferences")}</h2>
         {rows(["Notifications", "Language"])}
       </section>
     </Pulse>
@@ -444,6 +480,8 @@ const ACTIVITY_TABS = ["todo", "submitted", "graded"];
 const ACTIVITY_FILTERS = ["all", "individual", "group", "quiz"];
 
 function ActivitiesScreen({ query }: { query: URLSearchParams }) {
+  const t = useT();
+
   const tab = Math.max(0, ACTIVITY_TABS.indexOf(query.get("tab") ?? ""));
   const filter = Math.max(
     0,
@@ -451,7 +489,7 @@ function ActivitiesScreen({ query }: { query: URLSearchParams }) {
   );
   return (
     <Pulse>
-      <PageHeaderBar title="Activities" backHref="/home" />
+      <PageHeaderBar title={t("Activities")} backHref="/home" />
       <Segments labels={["To do", "Submitted", "Graded"]} picked={tab} />
       <div className="-mx-4 flex gap-1.5 overflow-x-hidden px-4">
         {["All", "Individual", "Group", "Quizzes"].map((label, i) => (
@@ -463,7 +501,7 @@ function ActivitiesScreen({ query }: { query: URLSearchParams }) {
                 : "border-rule text-ink"
             }`}
           >
-            {label}
+            {t(label)}
           </span>
         ))}
       </div>
@@ -477,15 +515,17 @@ function ActivitiesScreen({ query }: { query: URLSearchParams }) {
 const NOTIFICATION_TABS = ["all", "courses", "university"];
 
 function NotificationsScreen({ query }: { query: URLSearchParams }) {
+  const t = useT();
+
   const tab = Math.max(0, NOTIFICATION_TABS.indexOf(query.get("tab") ?? ""));
   return (
     <Pulse>
       <PageHeaderBar
-        title="Notifications"
+        title={t("Notifications")}
         backHref="/home"
         right={
           <span className="text-caption text-muted font-bold">
-            Mark all read
+            {t("Mark all read")}
           </span>
         }
       />
