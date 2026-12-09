@@ -147,6 +147,38 @@ const WEB_MATERIALS = [
   })),
 ];
 
+// The other courses: the course outline, then slides and a tutorial for every week so far.
+function otherMaterials() {
+  return [
+    {
+      title: "Course outline",
+      kind: "pdf",
+      url: "#",
+      week: 1,
+      sizeBytes: 412_000,
+      createdAt: inWeek(1, 0, 9),
+    },
+    ...Array.from({ length: WEEK }, (_, i) => i + 1).flatMap((week) => [
+      {
+        title: `Lecture ${week} slides`,
+        kind: "slides",
+        url: "#",
+        week,
+        sizeBytes: 2_400_000,
+        createdAt: inWeek(week, 0, 11),
+      },
+      {
+        title: `Tutorial ${week}`,
+        kind: "pdf",
+        url: "#",
+        week,
+        sizeBytes: 220_000,
+        createdAt: inWeek(week, 1, 16),
+      },
+    ]),
+  ];
+}
+
 // Ali is in Year 2 Sem 1 (2026/2027), registering now, so the courses he is still taking and has
 // not been graded for belong to his last semester. Registration for Sem 1 2026/2027 starts empty.
 const CURRENT = "Sem 2 · 2025/2026";
@@ -176,7 +208,7 @@ const CURRENT_COURSES = [
     credits: 3,
     section: 1,
     lecturer: "Norfaradilla binti Wahid",
-    room: "FSKTM",
+    room: "Bilik 2-08, Blok A, FSKTM",
     schedule: "Wed 2:00 PM, I-PERP-BT9-GS",
     exam: fromNow(49, 9, 0),
     venue: "DSI",
@@ -191,7 +223,7 @@ const CURRENT_COURSES = [
     credits: 3,
     section: 1,
     lecturer: "Ruhaya binti Ab.aziz",
-    room: "FSKTM",
+    room: "Bilik 3-11, Blok B, FSKTM",
     schedule: "Mon 2:00 PM, I-BT4",
     exam: fromNow(52, 14, 30),
     venue: "DK1",
@@ -205,7 +237,7 @@ const CURRENT_COURSES = [
     credits: 3,
     section: 1,
     lecturer: "Nur Liyana binti Sulaiman",
-    room: "FSKTM",
+    room: "Bilik 3-05, Blok B, FSKTM",
     schedule: "Wed 10:00 AM, I-PERP-BT8-GS",
     exam: fromNow(57, 9, 0),
     venue: "DSI",
@@ -219,7 +251,7 @@ const CURRENT_COURSES = [
     credits: 3,
     section: 1,
     lecturer: "Shahidah binti Hamzah",
-    room: "FSKTM",
+    room: "Bilik 1-02, Pusat Pengajian Umum",
     schedule: "Thu 11:00 AM, Q-DUMMY-DK1 INDUK",
     exam: fromNow(50, 9, 0),
     venue: "BT3",
@@ -233,7 +265,7 @@ const CURRENT_COURSES = [
     credits: 2,
     section: 3,
     lecturer: "Nur Ziadah binti Harun",
-    room: "FSKTM",
+    room: "Bilik 2-21, Blok A, FSKTM",
     schedule: "Wed 8:00 AM, I-B8-T2-GS",
     exam: fromNow(53, 9, 0),
     venue: "DK2",
@@ -242,31 +274,62 @@ const CURRENT_COURSES = [
   },
 ];
 
-// The Lecturer tab (screen 12). Web Development has the design's details; the others show
-// fewer, so the page is seen without a phone number or consultation hours too.
+// The Lecturer tab (screen 12). Web Development has the design's details; the rest are made up
+// in the same style so every course's tab is filled in.
+const walkIn = "walk-in";
+const emailFirst = "email";
 const LECTURER_DETAILS: Record<
   string,
   {
-    position?: string;
-    phone?: string;
-    hours?: { day: number; start: number; end: number; booking: string }[];
+    position: string;
+    phone: string;
+    hours: { day: number; start: number; end: number; booking: string }[];
   }
 > = {
   BIC21203: {
     position: "Senior Lecturer · Software Engineering, FSKTM",
     phone: "07-453 3721",
     hours: [
-      { day: 1, start: 10 * 60, end: 12 * 60, booking: "walk-in" },
-      { day: 3, start: 14 * 60, end: 16 * 60, booking: "email" },
+      { day: 1, start: 10 * 60, end: 12 * 60, booking: walkIn },
+      { day: 3, start: 14 * 60, end: 16 * 60, booking: emailFirst },
     ],
   },
   BIC20903: {
-    position: "Lecturer · Software Engineering, FSKTM",
-    hours: [{ day: 0, start: 9 * 60, end: 11 * 60, booking: "walk-in" }],
+    position: "Senior Lecturer · Software Engineering, FSKTM",
+    phone: "07-453 3654",
+    hours: [
+      { day: 0, start: 9 * 60, end: 11 * 60, booking: walkIn },
+      { day: 3, start: 15 * 60, end: 17 * 60, booking: emailFirst },
+    ],
   },
   BIE20103: {
     position: "Lecturer · Software Engineering, FSKTM",
-    hours: [{ day: 2, start: 14 * 60, end: 16 * 60, booking: "email" }],
+    phone: "07-453 3689",
+    hours: [
+      { day: 1, start: 14 * 60, end: 16 * 60, booking: walkIn },
+      { day: 4, start: 9 * 60, end: 10 * 60, booking: emailFirst },
+    ],
+  },
+  BIE20203: {
+    position: "Lecturer · Software Engineering, FSKTM",
+    phone: "07-453 3702",
+    hours: [
+      { day: 0, start: 14 * 60, end: 16 * 60, booking: emailFirst },
+      { day: 2, start: 10 * 60, end: 12 * 60, booking: walkIn },
+    ],
+  },
+  UQU10103: {
+    position: "Lecturer · Centre for General Studies",
+    phone: "07-453 3910",
+    hours: [{ day: 2, start: 9 * 60, end: 11 * 60, booking: walkIn }],
+  },
+  BIC21102: {
+    position: "Senior Lecturer · Information Security, FSKTM",
+    phone: "07-453 3745",
+    hours: [
+      { day: 1, start: 9 * 60, end: 11 * 60, booking: emailFirst },
+      { day: 3, start: 10 * 60, end: 12 * 60, booking: walkIn },
+    ],
   },
 };
 
@@ -530,9 +593,6 @@ function quizzesFor(code: string) {
           totalMarks: 10,
         },
       ];
-    // No quizzes, for the empty state
-    case "UQU10103":
-      return [];
     default:
       return [quiz3(code)];
   }
@@ -632,8 +692,8 @@ async function main() {
             lecturerName: c.lecturer,
             lecturerEmail: `${c.code.toLowerCase()}@uthm.edu.my`,
             lecturerRoom: c.room,
-            lecturerPosition: LECTURER_DETAILS[c.code]?.position,
-            lecturerPhone: LECTURER_DETAILS[c.code]?.phone,
+            lecturerPosition: LECTURER_DETAILS[c.code]?.position ?? null,
+            lecturerPhone: LECTURER_DETAILS[c.code]?.phone ?? null,
             consultationHours: {
               create: (LECTURER_DETAILS[c.code]?.hours ?? []).map((h) => ({
                 day: h.day,
@@ -689,25 +749,7 @@ async function main() {
           ],
         },
         materials: {
-          create:
-            c.code === "BIC21203"
-              ? WEB_MATERIALS
-              : [
-                  {
-                    title: "Course outline",
-                    kind: "pdf",
-                    url: "#",
-                    week: 1,
-                    sizeBytes: 412_000,
-                  },
-                  {
-                    title: "Lecture 8 slides",
-                    kind: "slides",
-                    url: "#",
-                    week: 8,
-                    sizeBytes: 2_400_000,
-                  },
-                ],
+          create: c.code === "BIC21203" ? WEB_MATERIALS : otherMaterials(),
         },
         // Web Development has the activities from the designs (screens 20 to 24); the other
         // courses get a plain assignment and group project, so the lists don't repeat one title.
