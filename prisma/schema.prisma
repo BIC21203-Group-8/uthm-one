@@ -36,6 +36,9 @@ model Student {
   vehicleApplications VehicleApplication[]
   attempts            Attempt[]
   replies             Reply[]
+  messagesSent        GroupMessage[]       @relation("MessageAuthor")
+  tasksAssigned       GroupMessage[]       @relation("MessageAssignee")
+  uploadedFiles       SubmissionFile[]
 }
 
 model Course {
@@ -88,24 +91,25 @@ model Enrollment {
 }
 
 model RegistrationPeriod {
-  id         String               @id @default(cuid())
-  session    String               @unique
+  id         String   @id @default(cuid())
+  session    String   @unique
   closesAt   DateTime
-  maxCredits Int                  @default(20)
-  options    RegistrationOption[]
+  maxCredits Int      @default(20)
 }
 
 // A section offered for a specific registration semester, with its available seats.
 model RegistrationOption {
   id         String @id @default(cuid())
   sectionId  String
-  session    String // e.g. "Sem 2 · 2026/2027"
+  // The RegistrationPeriod's session, e.g. "Sem 2 · 2026/2027". Deliberately not a foreign key:
+  // Turso rejects a foreign key that points at a unique column instead of the id
+  // ("foreign key mismatch"), which broke the Vercel seed.
+  session    String
   category   String // "core" | "elective" | "co-curricular"
   capacity   Int
   seatsTaken Int    @default(0)
 
-  section Section            @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  period  RegistrationPeriod @relation(fields: [session], references: [session], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
 
   @@unique([sectionId, session])
 }
@@ -200,27 +204,26 @@ model Activity {
 }
 
 model Group {
-  id         String @id @default(cuid())
+  id         String  @id @default(cuid())
   activityId String
   name       String
   leaderId   String? // the student shown as "Leader" (screen 24): whoever joined an empty group first
 
-  activity    Activity     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  activity    Activity       @relation(fields: [activityId], references: [id], onDelete: Cascade)
   members     Student[]
   submissions Submission[]
+  messages    GroupMessage[]
 }
 
 model Submission {
-  id          String   @id @default(cuid())
+  id          String           @id @default(cuid())
   activityId  String
   studentId   String
   groupId     String?
-  fileUrl     String? // where the file is stored: "uploads/<random>.pdf" (see src/server/uploads.ts)
-  fileName    String? // the name the student uploaded it as, e.g. "lab7_report_ali.pdf"
-  sizeBytes   Int?
   note        String? // "Note to lecturer" (screen 22)
   score       Float?
-  submittedAt DateTime @default(now())
+  submittedAt DateTime         @default(now()) // the last upload
+  files       SubmissionFile[]
 
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
   student  Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
@@ -236,7 +239,7 @@ model Quiz {
   durationMin Int
   totalMarks  Int
 
-  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
   questions Question[]
   attempts  Attempt[]
 }
@@ -327,8 +330,8 @@ model Booking {
 }
 
 model VehicleApplication {
-  id        String   @id @default(cuid())
-  studentId String
+  id            String    @id @default(cuid())
+  studentId     String
   plateNo       String // "JTX 4821"
   model         String
   colour        String
@@ -345,4 +348,37 @@ model VehicleApplication {
   readyAt       DateTime? // sticker printed, ready to collect
 
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+// Group chat (screen 24's chat box). One message per row.
+model GroupMessage {
+  id        String   @id @default(cuid())
+  groupId   String
+  authorId  String
+  body      String
+  pinned    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // A message can be a task: assignee is a group member, done is ticked off.
+  isTask     Boolean @default(false)
+  assigneeId String?
+  done       Boolean @default(false)
+
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author   Student  @relation("MessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  assignee Student? @relation("MessageAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+}
+
+// The files in a submission ("Your files" on screen 22, "Group files" on 24). One row per file.
+model SubmissionFile {
+  id           String   @id @default(cuid())
+  submissionId String
+  studentId    String // who uploaded it: "by Hakim, 26 Nov" (screen 24)
+  fileUrl      String // where the file is stored: "uploads/<random>.pdf" (see src/server/uploads.ts)
+  fileName     String // the name the student uploaded it as, e.g. "lab7_report_ali.pdf"
+  sizeBytes    Int
+  uploadedAt   DateTime @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }

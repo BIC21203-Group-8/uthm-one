@@ -4,15 +4,16 @@
 import { revalidatePath } from "next/cache";
 
 import { deleteUpload } from "~/server/uploads";
-import { removeMySubmission, saveMySubmissionNote } from "~/shared/data";
+import { removeMySubmissionFile, saveMySubmissionNote } from "~/shared/data";
 
 export type ActionResult = { ok: boolean; error?: string };
 
 // The ✕ on a submitted file (screens 22 and 24).
-export async function removeSubmissionAction(
+export async function removeFileAction(
   activityId: string,
+  fileId: string,
 ): Promise<ActionResult> {
-  const result = await removeMySubmission(activityId);
+  const result = await removeMySubmissionFile(activityId, fileId);
   if (!result.ok) return result;
   await deleteUpload(result.fileUrl);
   revalidatePath("/activities", "layout");

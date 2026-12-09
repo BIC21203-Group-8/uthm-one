@@ -35,6 +35,7 @@ export type NotificationItem = {
 export const EXAM_MINUTES = 180;
 
 const MY = "Asia/Kuala_Lumpur";
+const DAY = 24 * 60 * 60 * 1000;
 const dayMonth = (d: Date) =>
   new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
@@ -135,6 +136,8 @@ export async function getNotifications(): Promise<NotificationItem[]> {
   };
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
+  const now = new Date();
+  const weekAgo = new Date(now.getTime() - 7 * DAY);
 
   const [posts, materials, activities, bookings, stickers, examRows] =
     await Promise.all([
@@ -151,10 +154,22 @@ export async function getNotifications(): Promise<NotificationItem[]> {
         take: 10,
       }),
       db.activity.findMany({
-        where: { ...mine, dueAt: { gte: new Date() } },
-        include: { course: true },
+        // Upcoming work, plus anything that went past due in the last week
+        where: { ...mine, dueAt: { gte: weekAgo } },
+        include: {
+          course: true,
+          // Your own hand-in, or your group's for group work
+          submissions: {
+            where: {
+              OR: [
+                { studentId: student.id, groupId: null },
+                { group: { members: { some: { id: student.id } } } },
+              ],
+            },
+            select: { id: true },
+          },
+        },
         orderBy: { dueAt: "asc" },
-        take: 5,
       }),
       db.booking.findMany({
         where: { studentId: student.id, status: "approved" },
@@ -240,7 +255,38 @@ export async function getNotifications(): Promise<NotificationItem[]> {
     });
   }
 
-  for (const a of activities) {
+  // Up to five upcoming activities, as before, plus any that went past due last week with nothing handed in
+  const upcoming = activities.filter((a) => a.dueAt >= now).slice(0, 5);
+  const missed = activities.filter(
+    (a) => a.dueAt < now && a.submissions.length === 0,
+  );
+
+  for (const a of missed) {
+    items.push({
+      id: `expired-${a.id}`,
+      group: "courses",
+      icon: "activity",
+      title: t("{title} has expired", { title: a.title }),
+      summary: t("Was due {when}. Nothing was handed in.", {
+        when: t.date(formatDateTime(a.dueAt)),
+      }),
+      source: `${a.course.code} ${a.course.name}`,
+      tag: { label: t("Expired"), colour: "red" },
+      createdAt: a.dueAt,
+      paragraphs: [
+        t(
+          "{title} was due {when} and nothing was handed in. Ask your lecturer if a late submission is still allowed.",
+          { title: a.title, when: t.date(formatDateTime(a.dueAt)) },
+        ),
+      ],
+      facts: [
+        { label: t("Due"), value: t.date(formatDateTime(a.dueAt)) },
+        { label: t("Type"), value: a.isGroup ? t("Group") : t("Individual") },
+      ],
+    });
+  }
+
+  for (const a of upcoming) {
     items.push({
       id: `activity-${a.id}`,
       group: "courses",

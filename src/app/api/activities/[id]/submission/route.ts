@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "~/server/auth";
 import { getT } from "~/shared/i18n/server";
 import { deleteUpload, MAX_UPLOAD_BYTES, saveUpload } from "~/server/uploads";
-import { getUploadTarget, saveSubmission } from "~/shared/data";
+import { getUploadTarget, saveSubmissionFile } from "~/shared/data";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -32,12 +32,16 @@ export async function POST(request: Request, { params }: Context) {
   }
 
   const fileUrl = await saveUpload(file);
-  const old = await saveSubmission(id, target, {
-    fileUrl,
-    fileName: file.name.slice(0, 200),
-    sizeBytes: file.size,
-  });
-  await deleteUpload(old);
+  try {
+    await saveSubmissionFile(id, target, {
+      fileUrl,
+      fileName: file.name.slice(0, 200),
+      sizeBytes: file.size,
+    });
+  } catch (e) {
+    await deleteUpload(fileUrl); // don't keep a file nothing points to
+    throw e;
+  }
 
   revalidatePath("/activities", "layout");
   return Response.json({ ok: true });
