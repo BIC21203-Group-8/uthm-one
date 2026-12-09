@@ -628,11 +628,17 @@ async function main() {
             submissions: {
               create: {
                 studentId: ali.id,
-                fileUrl: "#",
-                fileName: `lab${title.replace(/\D/g, "")}_report_ali.pdf`,
-                sizeBytes: 1_200_000,
                 score,
                 submittedAt: fromNow(-daysAgo, 22, 14),
+                files: {
+                  create: {
+                    studentId: ali.id,
+                    fileUrl: "#",
+                    fileName: `lab${title.replace(/\D/g, "")}_report_ali.pdf`,
+                    sizeBytes: 1_200_000,
+                    uploadedAt: fromNow(-daysAgo, 22, 14),
+                  },
+                },
               },
             },
           },
@@ -660,11 +666,37 @@ async function main() {
               activityId: project.id,
               studentId: hakim,
               groupId: group.id,
-              fileUrl: "#",
-              fileName: "proposal_v2.pdf",
-              sizeBytes: 840_000,
               submittedAt: fromNow(-4, 16, 20),
+              files: {
+                create: {
+                  studentId: hakim,
+                  fileUrl: "#",
+                  fileName: "proposal_v2.pdf",
+                  sizeBytes: 840_000,
+                  uploadedAt: fromNow(-4, 16, 20),
+                },
+              },
             },
+          });
+          // A few chat messages, one of them a pinned task
+          await db.groupMessage.createMany({
+            data: [
+              {
+                groupId: group.id,
+                authorId: hakim,
+                body: "Uploaded proposal_v2. Can someone check the references section?",
+                createdAt: fromNow(-4, 16, 25),
+              },
+              {
+                groupId: group.id,
+                authorId: ali.id,
+                body: "Draw the wireframes for the booking page",
+                isTask: true,
+                assigneeId: ids[2], // Tan Mei Ling
+                pinned: true,
+                createdAt: fromNow(-3, 10, 5),
+              },
+            ],
           });
         }
       }
@@ -696,9 +728,14 @@ async function main() {
           activityId: draft.id,
           studentId: hakim,
           groupId: draft.groups[0]!.id,
-          fileUrl: "#",
-          fileName: "draft_v1.docx",
-          sizeBytes: 312_000,
+          files: {
+            create: {
+              studentId: hakim,
+              fileUrl: "#",
+              fileName: "draft_v1.docx",
+              sizeBytes: 312_000,
+            },
+          },
         },
       });
     }
