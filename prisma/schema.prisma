@@ -48,6 +48,7 @@ model Course {
   shortName String // e.g. "WEB", shown in the coloured badge
   name      String
   credits   Int
+  faculty   String? // e.g. "FSKTM", in the course header. Null for university-wide courses
 
   sections   Section[]
   materials  Material[]
@@ -57,22 +58,38 @@ model Course {
 }
 
 model Section {
-  id             String    @id @default(cuid())
-  courseId       String
-  number         Int
-  lecturerName   String
-  lecturerEmail  String
-  lecturerRoom   String
-  schedule       String // e.g. "Mon 2:00 PM, BK4"
-  finalExamAt    DateTime?
-  finalExamVenue String?
+  id               String    @id @default(cuid())
+  courseId         String
+  number           Int
+  lecturerName     String
+  lecturerEmail    String
+  lecturerRoom     String
+  // Lecturer tab (screen 12). Optional: the page leaves out what isn't set.
+  lecturerPosition String? // e.g. "Senior Lecturer · Software Engineering, FSKTM"
+  lecturerPhone    String? // office phone, e.g. "07-453 3721"
+  schedule         String // e.g. "Mon 2:00 PM, BK4"
+  finalExamAt      DateTime?
+  finalExamVenue   String?
 
   course              Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
   enrollments         Enrollment[]
   attendance          Attendance[]
   registrationOptions RegistrationOption[]
+  consultationHours   ConsultationHour[]
 
   @@unique([courseId, number])
+}
+
+// When the section's lecturer sees students ("Consultation hours" on screen 12).
+model ConsultationHour {
+  id        String @id @default(cuid())
+  sectionId String
+  day       Int // 0 = Mon ... 6 = Sun
+  startMin  Int // minutes after midnight: 600 = 10:00 AM
+  endMin    Int
+  booking   String // "walk-in" | "email": just come, or email first
+
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
 }
 
 model Enrollment {

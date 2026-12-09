@@ -81,3 +81,24 @@ export async function getMyCourseList() {
     }),
   );
 }
+
+// The Lecturer tab (screen 12): the student's section's lecturer, with consultation hours by day.
+// Null if the student isn't taking the course.
+export async function getCourseLecturer(code: string) {
+  const course = await getCourse(code);
+  if (!course) return null;
+
+  const hours = await db.consultationHour.findMany({
+    where: { sectionId: course.section.id },
+    orderBy: [{ day: "asc" }, { startMin: "asc" }],
+  });
+  const s = course.section;
+  return {
+    name: s.lecturerName,
+    position: s.lecturerPosition,
+    email: s.lecturerEmail,
+    office: s.lecturerRoom,
+    phone: s.lecturerPhone,
+    hours,
+  };
+}
