@@ -2,7 +2,6 @@
 // Numbers match the design PDF where it shows them. Dates are relative to today.
 import bcrypt from "bcryptjs";
 import { createPrismaClient } from "../src/server/prisma-client";
-import { weekStart } from "../src/shared/dates";
 import { seedQuizQuestions } from "./quiz-questions";
 import { seedRegistrationCatalog } from "./registration-catalog";
 
@@ -28,14 +27,17 @@ function fromNow(days: number, hour = 23, minute = 59) {
   );
 }
 
-// The teaching week today, 1 to 14, so the files below match "Week 10 of 14" on Home.
-const WEEK = Math.min(
-  14,
-  Math.max(
-    1,
-    Math.floor((Date.now() - weekStart(1).getTime()) / (7 * DAY)) + 1,
-  ),
-);
+// Today is in teaching week 8, as in the designs ("Week 8 of 14" on Home, Lab 7 due tomorrow,
+// Quiz 3 on forms and validation open today). So week 1 started on the Monday 7 weeks before this one.
+const WEEK = 8;
+const SEMESTER_START = (() => {
+  const sinceMonday = (new Date(Date.now() + MALAYSIA).getUTCDay() + 6) % 7;
+  return fromNow(-(sinceMonday + (WEEK - 1) * 7), 0, 0);
+})();
+
+function weekStart(week: number) {
+  return new Date(SEMESTER_START.getTime() + (week - 1) * 7 * DAY);
+}
 
 // A time in teaching week `week`: `day` days after its Monday, at hour:minute Malaysia time.
 // Never later than a few minutes ago, so this week's files are never in the future.
@@ -113,7 +115,7 @@ const WEB_MATERIALS = [
     sizeBytes: 412_000,
     createdAt: inWeek(1, 0, 9),
   },
-  // extras, once their week has come
+  // extras
   ...[
     { title: "Flexbox cheat sheet", kind: "pdf", week: 5, sizeBytes: 140_000 },
     {
@@ -128,14 +130,12 @@ const WEB_MATERIALS = [
       week: 7,
       sizeBytes: 160_000,
     },
-  ]
-    .filter((f) => f.week <= WEEK)
-    .map((f) => ({
-      url: "#",
-      ...f,
-      topic: WEB_TOPICS[f.week - 1],
-      createdAt: inWeek(f.week, 2, 14),
-    })),
+  ].map((f) => ({
+    url: "#",
+    ...f,
+    topic: WEB_TOPICS[f.week - 1],
+    createdAt: inWeek(f.week, 2, 14),
+  })),
   ...[2023, 2024, 2025].map((year) => ({
     title: `Final exam ${year}`,
     kind: "pdf",
@@ -545,6 +545,11 @@ async function main() {
   // Start from an empty database so the seed can be run again.
   await db.course.deleteMany();
   await db.student.deleteMany();
+  await db.semester.deleteMany();
+
+  await db.semester.create({
+    data: { session: CURRENT, startsOn: SEMESTER_START, weeks: 14 },
+  });
 
   const ali = await db.student.create({
     data: {
@@ -656,10 +661,10 @@ async function main() {
                     sizeBytes: 412_000,
                   },
                   {
-                    title: `Lecture ${WEEK} slides`,
+                    title: "Lecture 8 slides",
                     kind: "slides",
                     url: "#",
-                    week: WEEK,
+                    week: 8,
                     sizeBytes: 2_400_000,
                   },
                 ],

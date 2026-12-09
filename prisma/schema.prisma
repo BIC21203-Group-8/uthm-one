@@ -90,6 +90,15 @@ model Enrollment {
   @@unique([studentId, sectionId, session])
 }
 
+// A semester's teaching weeks, for "Week 8 of 14" on Home and "This week" on Materials.
+// The seed starts it so that today is in week 8, as in the designs.
+model Semester {
+  id       String   @id @default(cuid())
+  session  String   @unique // e.g. "Sem 2 · 2025/2026"
+  startsOn DateTime // midnight, Malaysia time, on the Monday of week 1
+  weeks    Int      @default(14)
+}
+
 model RegistrationPeriod {
   id         String   @id @default(cuid())
   session    String   @unique

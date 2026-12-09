@@ -14,10 +14,11 @@ import { notFound } from "next/navigation";
 import type { CourseTabPageProps } from "~/shared/course-tabs";
 import {
   getCourseMaterials,
+  getTeachingWeek,
   type MaterialFile,
   type MaterialGroup,
 } from "~/shared/data";
-import { formatDate, semesterWeek } from "~/shared/dates";
+import { formatDate } from "~/shared/dates";
 import { getT } from "~/shared/i18n/server";
 import type { Translator } from "~/shared/i18n/translate";
 import { EmptyState, Tag } from "~/shared/ui";
@@ -35,7 +36,10 @@ type Props = CourseTabPageProps & {
 export default async function MaterialsTab({ params, searchParams }: Props) {
   const t = await getT();
   const [{ code }, { q = "" }] = await Promise.all([params, searchParams]);
-  const result = await getCourseMaterials(code, q);
+  const [result, teachingWeek] = await Promise.all([
+    getCourseMaterials(code, q),
+    getTeachingWeek(),
+  ]);
   if (!result) notFound();
 
   // 10b: the course has no files at all
@@ -50,7 +54,7 @@ export default async function MaterialsTab({ params, searchParams }: Props) {
   }
 
   const searching = q.trim() !== "";
-  const thisWeek = semesterWeek()?.week;
+  const thisWeek = teachingWeek?.week;
 
   return (
     <SelectFiles>
