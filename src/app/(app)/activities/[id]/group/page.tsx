@@ -6,19 +6,21 @@ import {
   getActivity,
   getActivityGroups,
   getGroupMessages,
+  MESSAGE_MAX,
 } from "~/shared/data";
-import { formatDate, formatDateTime } from "~/shared/dates";
+import { formatDate, formatDateTime, timeAgo } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { Avatar, Card, EmptyState, Tag } from "~/shared/ui";
 import { DueBox } from "../../_components/DueBox";
 import { DownloadButton, FileRow } from "../../_components/FileRow";
 import { FileUploader } from "../../_components/FileUploader";
 import { RemoveFileButton } from "../../_components/RemoveFileButton";
-import { GroupPicker } from "./_components/GroupPicker";
 import { GroupChat } from "./_components/GroupChat";
+import { GroupPicker } from "./_components/GroupPicker";
 import { LeaveGroupButton } from "./_components/LeaveGroupButton";
 
 import { getT } from "~/shared/i18n/server";
+
 type Activity = NonNullable<Awaited<ReturnType<typeof getActivity>>>;
 
 export default async function GroupPage({
@@ -165,30 +167,34 @@ async function GroupAssignment({
           </div>
 
           {submission ? (
-            <FileRow
-              name={submission.fileName}
-              sizeBytes={submission.sizeBytes}
-              detail={t("by {who}, {date}", {
-                who: submission.uploadedBy?.split(" ")[0] ?? t("you"),
-                date: t.date(formatDate(submission.submittedAt)),
-              })}
-              action={
-                <div className="flex gap-2">
-                  {submission.downloadable && (
-                    <DownloadButton
-                      href={`/api/submissions/${submission.id}`}
-                      label={submission.fileName}
-                    />
-                  )}
-                  {activity.canChange && (
-                    <RemoveFileButton
-                      activityId={activity.id}
-                      fileName={submission.fileName}
-                    />
-                  )}
-                </div>
-              }
-            />
+            submission.files.map((f) => (
+              <FileRow
+                key={f.id}
+                name={f.name}
+                sizeBytes={f.sizeBytes}
+                detail={t("by {who}, {date}", {
+                  who: f.uploadedBy?.split(" ")[0] ?? t("you"),
+                  date: t.date(formatDate(f.uploadedAt)),
+                })}
+                action={
+                  <div className="flex gap-2">
+                    {f.downloadable && (
+                      <DownloadButton
+                        href={`/api/activities/${activity.id}/files/${f.id}`}
+                        label={t("Download {name}", { name: f.name })}
+                      />
+                    )}
+                    {activity.canChange && (
+                      <RemoveFileButton
+                        activityId={activity.id}
+                        fileId={f.id}
+                        fileName={f.name}
+                      />
+                    )}
+                  </div>
+                }
+              />
+            ))
           ) : (
             <p className="text-caption text-muted">
               {t("No file uploaded yet.")}
@@ -207,7 +213,7 @@ async function GroupAssignment({
             />
           ) : (
             <p className="text-caption text-muted">
-              {activity.lockedReason}
+              {t(activity.lockedReason ?? "")}
               {t(": files can no longer be changed.")}
             </p>
           )}
@@ -216,12 +222,13 @@ async function GroupAssignment({
         {messages && (
           <GroupChat
             activityId={activity.id}
-            messages={messages.map((m) => ({
+            messages={messages.map(({ createdAt, ...m }) => ({
               ...m,
-              createdAt: m.createdAt.toISOString(),
+              when: t.date(timeAgo(createdAt)),
             }))}
-            members={group.members}
+            members={group.members.map(({ id, name }) => ({ id, name }))}
             me={activity.me}
+            maxLength={MESSAGE_MAX}
           />
         )}
 

@@ -12,6 +12,7 @@ import { NoteToLecturer } from "../_components/NoteToLecturer";
 import { RemoveFileButton } from "../_components/RemoveFileButton";
 
 import { getT } from "~/shared/i18n/server";
+
 export default async function AssignmentPage({
   params,
 }: {
@@ -65,31 +66,33 @@ export default async function AssignmentPage({
             <Status activity={activity} />
           </div>
 
-          {submission && (
+          {submission?.files.map((f) => (
             <FileRow
-              name={submission.fileName}
-              sizeBytes={submission.sizeBytes}
+              key={f.id}
+              name={f.name}
+              sizeBytes={f.sizeBytes}
               detail={t("uploaded {v0}, {v1}", {
-                v0: t.date(formatDate(submission.submittedAt)),
-                v1: t.date(formatTime(submission.submittedAt)),
+                v0: t.date(formatDate(f.uploadedAt)),
+                v1: t.date(formatTime(f.uploadedAt)),
               })}
               action={
                 activity.canChange ? (
                   <RemoveFileButton
                     activityId={id}
-                    fileName={submission.fileName}
+                    fileId={f.id}
+                    fileName={f.name}
                   />
                 ) : (
-                  submission.downloadable && (
+                  f.downloadable && (
                     <DownloadButton
-                      href={`/api/submissions/${submission.id}`}
-                      label={submission.fileName}
+                      href={`/api/activities/${id}/files/${f.id}`}
+                      label={t("Download {name}", { name: f.name })}
                     />
                   )
                 )
               }
             />
-          )}
+          ))}
 
           {activity.canUpload ? (
             <FileUploader
@@ -105,7 +108,7 @@ export default async function AssignmentPage({
             />
           ) : (
             <p className="text-caption text-muted">
-              {activity.lockedReason}
+              {t(activity.lockedReason ?? "")}
               {t(": files can no longer be changed.")}
             </p>
           )}

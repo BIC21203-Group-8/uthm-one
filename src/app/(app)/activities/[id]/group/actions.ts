@@ -11,6 +11,7 @@ import {
 } from "~/shared/data";
 
 import { getT } from "~/shared/i18n/server";
+
 export type JoinState = { error?: string };
 
 // "Join group" (screen 23). The form sends the picked group as groupId.
@@ -57,7 +58,7 @@ export async function setPinnedAction(
   messageId: string,
   pinned: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-  const result = await setMessagePinned(messageId, pinned);
+  const result = await setMessagePinned(activityId, messageId, pinned);
   if (result.ok) revalidatePath(`/activities/${activityId}/group`);
   return result;
 }
@@ -68,7 +69,7 @@ export async function setTaskDoneAction(
   messageId: string,
   done: boolean,
 ): Promise<{ ok: boolean; error?: string }> {
-  const result = await setTaskDone(messageId, done);
+  const result = await setTaskDone(activityId, messageId, done);
   if (result.ok) revalidatePath(`/activities/${activityId}/group`);
   return result;
 }

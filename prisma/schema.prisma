@@ -38,6 +38,7 @@ model Student {
   replies             Reply[]
   messagesSent        GroupMessage[]       @relation("MessageAuthor")
   tasksAssigned       GroupMessage[]       @relation("MessageAssignee")
+  uploadedFiles       SubmissionFile[]
 }
 
 model Course {
@@ -214,12 +215,9 @@ model Submission {
   activityId  String
   studentId   String
   groupId     String?
-  fileUrl     String? // where the file is stored: "uploads/<random>.pdf" (see src/server/uploads.ts)
-  fileName    String? // the name the student uploaded it as, e.g. "lab7_report_ali.pdf"
-  sizeBytes   Int?
   note        String? // "Note to lecturer" (screen 22)
   score       Float?
-  submittedAt DateTime         @default(now())
+  submittedAt DateTime         @default(now()) // the last upload
   files       SubmissionFile[]
 
   activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
@@ -366,14 +364,16 @@ model GroupMessage {
   assignee Student? @relation("MessageAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
 }
 
-// Every file in a submission (screens 22 and 24 show a list). One row per file.
+// The files in a submission ("Your files" on screen 22, "Group files" on 24). One row per file.
 model SubmissionFile {
   id           String   @id @default(cuid())
   submissionId String
-  fileUrl      String // "uploads/<random>.pdf"
-  fileName     String // the name the student uploaded it as
+  studentId    String // who uploaded it: "by Hakim, 26 Nov" (screen 24)
+  fileUrl      String // where the file is stored: "uploads/<random>.pdf" (see src/server/uploads.ts)
+  fileName     String // the name the student uploaded it as, e.g. "lab7_report_ali.pdf"
   sizeBytes    Int
   uploadedAt   DateTime @default(now())
 
   submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }
