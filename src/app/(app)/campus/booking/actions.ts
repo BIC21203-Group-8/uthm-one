@@ -31,7 +31,8 @@ export async function bookCourtAction(
     startsAt: new Date(parsed.data.startsAt),
   });
 
-  revalidatePath("/campus", "layout"); // the grid and the Campus page both change
+  // A refused booking changes nothing, so only the message goes back
   if (!result.ok) return { message: result.message };
+  revalidatePath("/campus", "layout"); // the grid and the Campus page both change
   redirect(`/campus/bookings/${result.id}`);
 }
