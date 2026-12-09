@@ -11,3 +11,5 @@ export * from "./attempts";
 export * from "./campus";
 export * from "./activities";
 export * from "./posts";
+export * from "./materials";
+export * from "./semester";

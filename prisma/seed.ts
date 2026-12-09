@@ -27,6 +27,126 @@ function fromNow(days: number, hour = 23, minute = 59) {
   );
 }
 
+// Today is in teaching week 8, as in the designs ("Week 8 of 14" on Home, Lab 7 due tomorrow,
+// Quiz 3 on forms and validation open today). So week 1 started on the Monday 7 weeks before this one.
+const WEEK = 8;
+const SEMESTER_START = (() => {
+  const sinceMonday = (new Date(Date.now() + MALAYSIA).getUTCDay() + 6) % 7;
+  return fromNow(-(sinceMonday + (WEEK - 1) * 7), 0, 0);
+})();
+
+function weekStart(week: number) {
+  return new Date(SEMESTER_START.getTime() + (week - 1) * 7 * DAY);
+}
+
+// A time in teaching week `week`: `day` days after its Monday, at hour:minute Malaysia time.
+// Never later than a few minutes ago, so this week's files are never in the future.
+function inWeek(week: number, day: number, hour: number, minute = 0) {
+  const at = new Date(
+    weekStart(week).getTime() + day * DAY + (hour * 60 + minute) * 60_000,
+  );
+  return new Date(Math.min(at.getTime(), Date.now() - 5 * 60_000));
+}
+
+// Web Development's weekly topics. Week 8's recording is the one with a real video (public/videos).
+const WEB_TOPICS = [
+  "Introduction to the web",
+  "HTML basics",
+  "CSS basics",
+  "Box model",
+  "Responsive layout",
+  "JavaScript basics",
+  "DOM events",
+  "Forms and validation",
+  "Fetch and JSON",
+  "Server-side basics",
+  "Databases on the web",
+  "Sessions and security",
+  "Deployment",
+  "Revision",
+];
+
+// Web Development files, by week, as on screen 10: slides, lab files and a recording for every week
+// so far, a few extras, and the past papers ("week 0"). Files other than the Lecture 8 recording
+// link to "#".
+const WEB_MATERIALS = [
+  ...WEB_TOPICS.slice(0, WEEK).flatMap((topic, i) => {
+    const week = i + 1;
+    const realVideo = week === 8;
+    return [
+      {
+        title: `Lecture ${week} slides`,
+        kind: "pdf",
+        url: "#",
+        week,
+        topic,
+        sizeBytes: 2_400_000,
+        createdAt: inWeek(week, 2, 13, 40),
+      },
+      {
+        title: `Lab ${week} starter files`,
+        kind: "zip",
+        url: "#",
+        week,
+        topic,
+        sizeBytes: 380_000,
+        createdAt: inWeek(week, 0, 16),
+      },
+      {
+        title: `Lecture ${week} recording`,
+        kind: "video",
+        url: realVideo ? "/videos/lecture-8.mp4" : "#",
+        week,
+        topic,
+        sizeBytes: realVideo ? 210_000_000 : 190_000_000,
+        durationMin: realVideo ? 48 : 45,
+        captions: "English",
+        captionsUrl: realVideo ? "/videos/lecture-8.vtt" : null,
+        createdAt: inWeek(week, 0, 15),
+      },
+    ];
+  }),
+  {
+    title: "Course outline",
+    kind: "pdf",
+    url: "#",
+    week: 1,
+    topic: WEB_TOPICS[0],
+    sizeBytes: 412_000,
+    createdAt: inWeek(1, 0, 9),
+  },
+  // extras
+  ...[
+    { title: "Flexbox cheat sheet", kind: "pdf", week: 5, sizeBytes: 140_000 },
+    {
+      title: "CSS grid reading",
+      kind: "link",
+      url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Grids",
+      week: 5,
+    },
+    {
+      title: "DOM events cheat sheet",
+      kind: "pdf",
+      week: 7,
+      sizeBytes: 160_000,
+    },
+  ].map((f) => ({
+    url: "#",
+    ...f,
+    topic: WEB_TOPICS[f.week - 1],
+    createdAt: inWeek(f.week, 2, 14),
+  })),
+  ...[2023, 2024, 2025].map((year) => ({
+    title: `Final exam ${year}`,
+    kind: "pdf",
+    url: "#",
+    week: 0,
+    topic: "Past papers",
+    sizeBytes: 520_000,
+    createdAt: fromNow(-120),
+  })),
+];
+
 // Ali is in Year 2 Sem 1 (2026/2027), registering now, so the courses he is still taking and has
 // not been graded for belong to his last semester. Registration for Sem 1 2026/2027 starts empty.
 const CURRENT = "Sem 2 · 2025/2026";
@@ -425,6 +545,11 @@ async function main() {
   // Start from an empty database so the seed can be run again.
   await db.course.deleteMany();
   await db.student.deleteMany();
+  await db.semester.deleteMany();
+
+  await db.semester.create({
+    data: { session: CURRENT, startsOn: SEMESTER_START, weeks: 14 },
+  });
 
   const ali = await db.student.create({
     data: {
@@ -524,22 +649,25 @@ async function main() {
           ],
         },
         materials: {
-          create: [
-            {
-              title: "Course outline",
-              kind: "pdf",
-              url: "#",
-              week: 1,
-              sizeBytes: 412_000,
-            },
-            {
-              title: "Lecture 8 slides",
-              kind: "slides",
-              url: "#",
-              week: 8,
-              sizeBytes: 2_400_000,
-            },
-          ],
+          create:
+            c.code === "BIC21203"
+              ? WEB_MATERIALS
+              : [
+                  {
+                    title: "Course outline",
+                    kind: "pdf",
+                    url: "#",
+                    week: 1,
+                    sizeBytes: 412_000,
+                  },
+                  {
+                    title: "Lecture 8 slides",
+                    kind: "slides",
+                    url: "#",
+                    week: 8,
+                    sizeBytes: 2_400_000,
+                  },
+                ],
         },
         // Web Development has the activities from the designs (screens 20 to 24); the other
         // courses get a plain assignment and group project, so the lists don't repeat one title.

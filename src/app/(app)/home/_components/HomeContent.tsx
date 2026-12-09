@@ -4,6 +4,7 @@ import {
   IconCar,
   IconChartBar,
   IconDownload,
+  IconPlayerPlay,
   IconQrcode,
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -98,7 +99,12 @@ export async function HomeContent() {
               </Link>
             </div>
             {h.materials.map((m) => (
-              <a key={m.id} href={m.url} className="flex items-center gap-3">
+              // a recording opens its player page (screen 11), other files download
+              <a
+                key={m.id}
+                href={m.kind === "video" ? `/materials/${m.id}` : m.url}
+                className="flex items-center gap-3"
+              >
                 <FileIcon type={m.kind} />
                 <span className="min-w-0 flex-1">
                   <span className="text-meta block truncate font-bold">
@@ -115,7 +121,11 @@ export async function HomeContent() {
                   </span>
                 </span>
                 <span className="bg-soft text-blue flex size-9 shrink-0 items-center justify-center rounded-full">
-                  <IconDownload className="size-5" />
+                  {m.kind === "video" ? (
+                    <IconPlayerPlay className="size-4 fill-current" />
+                  ) : (
+                    <IconDownload className="size-5" />
+                  )}
                 </span>
               </a>
             ))}

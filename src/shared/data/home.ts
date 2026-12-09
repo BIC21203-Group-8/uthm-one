@@ -1,7 +1,7 @@
 import { db } from "~/server/db";
-import { semesterWeek } from "~/shared/dates";
 import { getCurrentStudent } from "./student";
 import { getUnreadNotificationCount } from "./notifications";
+import { getTeachingWeek } from "./semester";
 
 import { getLang, getT } from "~/shared/i18n/server";
 const MY = "Asia/Kuala_Lumpur";
@@ -48,11 +48,12 @@ function clock(totalMinutes: number) {
 
 // The photo header on Home: quick to load, so it shows before the rest of the page.
 export async function getHomeHero() {
-  const [student, unread] = await Promise.all([
+  const now = new Date();
+  const [student, unread, week] = await Promise.all([
     getCurrentStudent(),
     getUnreadNotificationCount(),
+    getTeachingWeek(now),
   ]);
-  const now = new Date();
   const t = await getT();
   const lang = await getLang();
   const hour =
@@ -69,7 +70,6 @@ export async function getHomeHero() {
     month: "short",
     timeZone: MY,
   }).format(now);
-  const week = semesterWeek(now);
 
   return {
     firstName: student.name.split(" ")[0] ?? student.name,
