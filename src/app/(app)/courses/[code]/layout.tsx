@@ -51,6 +51,7 @@ export default async function CourseLayout({ children, params }: Props) {
           <h1 className="text-heading font-extrabold">{course.name}</h1>
           <p className="text-caption text-white/85">
             {course.code} {t("· Section")} {course.section.number} ·{" "}
+            {course.faculty && `${course.faculty} · `}
             {course.credits} {t("credits")}
           </p>
         </div>

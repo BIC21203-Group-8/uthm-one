@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import type { CourseTabPageProps } from "~/shared/course-tabs";
 import { getCourseQuizzes, QUIZ_ATTEMPTS, type QuizRow } from "~/shared/data";
 import { formatDate, formatDateTime } from "~/shared/dates";
-import { Tag, TintCard } from "~/shared/ui";
+import { EmptyState, Tag, TintCard } from "~/shared/ui";
 
 import { getT } from "~/shared/i18n/server";
 export default async function QuizzesTab({ params }: CourseTabPageProps) {
@@ -21,7 +21,13 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
 
   return (
     <div className="space-y-5 lg:max-w-3xl">
-      {empty && <p className="text-meta text-muted">{t("No quizzes yet.")}</p>}
+      {empty && (
+        <EmptyState
+          icon={<IconClipboardText className="size-6" />}
+          title={t("No quizzes yet")}
+          text={t("Quizzes your lecturer sets will show up here.")}
+        />
+      )}
 
       {data.open.map((q) => (
         <TintCard

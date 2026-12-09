@@ -161,7 +161,7 @@ const CURRENT_COURSES = [
     credits: 3,
     section: 2,
     lecturer: "Ahmad Tajudin bin Baharin",
-    room: "FSKTM",
+    room: "Bilik 2-14, Blok A, FSKTM",
     schedule: "Thu 10:00 AM, I-B8-T1-GS",
     exam: fromNow(46, 9, 0),
     venue: "DSI",
@@ -241,6 +241,34 @@ const CURRENT_COURSES = [
     percent: 0.81,
   },
 ];
+
+// The Lecturer tab (screen 12). Web Development has the design's details; the others show
+// fewer, so the page is seen without a phone number or consultation hours too.
+const LECTURER_DETAILS: Record<
+  string,
+  {
+    position?: string;
+    phone?: string;
+    hours?: { day: number; start: number; end: number; booking: string }[];
+  }
+> = {
+  BIC21203: {
+    position: "Senior Lecturer · Software Engineering, FSKTM",
+    phone: "07-453 3721",
+    hours: [
+      { day: 1, start: 10 * 60, end: 12 * 60, booking: "walk-in" },
+      { day: 3, start: 14 * 60, end: 16 * 60, booking: "email" },
+    ],
+  },
+  BIC20903: {
+    position: "Lecturer · Software Engineering, FSKTM",
+    hours: [{ day: 0, start: 9 * 60, end: 11 * 60, booking: "walk-in" }],
+  },
+  BIE20103: {
+    position: "Lecturer · Software Engineering, FSKTM",
+    hours: [{ day: 2, start: 14 * 60, end: 16 * 60, booking: "email" }],
+  },
+};
 
 // Past semesters, already graded.
 const PAST_COURSES = [
@@ -596,12 +624,24 @@ async function main() {
         shortName: c.shortName,
         name: c.name,
         credits: c.credits,
+        // UQU courses are run for the whole university, not by a faculty
+        faculty: c.code.startsWith("UQU") ? null : "FSKTM",
         sections: {
           create: {
             number: c.section,
             lecturerName: c.lecturer,
             lecturerEmail: `${c.code.toLowerCase()}@uthm.edu.my`,
             lecturerRoom: c.room,
+            lecturerPosition: LECTURER_DETAILS[c.code]?.position,
+            lecturerPhone: LECTURER_DETAILS[c.code]?.phone,
+            consultationHours: {
+              create: (LECTURER_DETAILS[c.code]?.hours ?? []).map((h) => ({
+                day: h.day,
+                startMin: h.start,
+                endMin: h.end,
+                booking: h.booking,
+              })),
+            },
             schedule: c.schedule,
             finalExamAt: c.exam,
             finalExamVenue: c.venue,

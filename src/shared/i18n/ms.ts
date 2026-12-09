@@ -230,7 +230,9 @@ export const ms: Record<string, string> = {
   reply: "balasan",
   replies: "balasan",
   "New material in Week": "Bahan baharu pada Minggu",
-  "No quizzes yet.": "Belum ada kuiz.",
+  "No quizzes yet": "Belum ada kuiz",
+  "Quizzes your lecturer sets will show up here.":
+    "Kuiz yang ditetapkan oleh pensyarah anda akan dipaparkan di sini.",
   "minutes ·": "minit ·",
   attempt: "percubaan",
   Completed: "Selesai",
@@ -798,4 +800,14 @@ export const ms: Record<string, string> = {
   "1 file isn't available to download yet.": "1 fail belum boleh dimuat turun.",
   "{n} files aren't available to download yet.":
     "{n} fail belum boleh dimuat turun.",
+  Email: "E-mel",
+  Office: "Pejabat",
+  Phone: "Telefon",
+  "Call office": "Hubungi pejabat",
+  "Consultation hours": "Waktu konsultasi",
+  "Walk in": "Datang terus",
+  "Email first": "E-mel dahulu",
+  "No consultation hours set": "Tiada waktu konsultasi ditetapkan",
+  "Email your lecturer to arrange a time.":
+    "E-mel pensyarah anda untuk menetapkan masa.",
 };
