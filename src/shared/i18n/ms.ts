@@ -790,4 +790,12 @@ export const ms: Record<string, string> = {
   Pause: "Jeda",
   Play: "Main",
   Seek: "Cari kedudukan",
+  Select: "Pilih",
+  "Select {name}": "Pilih {name}",
+  "{from} to {to}": "{from} hingga {to}",
+  "1 file selected": "1 fail dipilih",
+  "{n} files selected": "{n} fail dipilih",
+  "1 file isn't available to download yet.": "1 fail belum boleh dimuat turun.",
+  "{n} files aren't available to download yet.":
+    "{n} fail belum boleh dimuat turun.",
 };

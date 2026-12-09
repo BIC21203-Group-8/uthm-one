@@ -2,6 +2,7 @@
 // Numbers match the design PDF where it shows them. Dates are relative to today.
 import bcrypt from "bcryptjs";
 import { createPrismaClient } from "../src/server/prisma-client";
+import { weekStart } from "../src/shared/dates";
 import { seedQuizQuestions } from "./quiz-questions";
 import { seedRegistrationCatalog } from "./registration-catalog";
 
@@ -27,112 +28,114 @@ function fromNow(days: number, hour = 23, minute = 59) {
   );
 }
 
-// Web Development files, by week, as on screen 10. Week 8 is this week; "week 0" is the past papers.
-// Only the Lecture 8 recording has a real video (public/videos), the other files link to "#".
+// The teaching week today, 1 to 14, so the files below match "Week 10 of 14" on Home.
+const WEEK = Math.min(
+  14,
+  Math.max(
+    1,
+    Math.floor((Date.now() - weekStart(1).getTime()) / (7 * DAY)) + 1,
+  ),
+);
+
+// A time in teaching week `week`: `day` days after its Monday, at hour:minute Malaysia time.
+// Never later than a few minutes ago, so this week's files are never in the future.
+function inWeek(week: number, day: number, hour: number, minute = 0) {
+  const at = new Date(
+    weekStart(week).getTime() + day * DAY + (hour * 60 + minute) * 60_000,
+  );
+  return new Date(Math.min(at.getTime(), Date.now() - 5 * 60_000));
+}
+
+// Web Development's weekly topics. Week 8's recording is the one with a real video (public/videos).
+const WEB_TOPICS = [
+  "Introduction to the web",
+  "HTML basics",
+  "CSS basics",
+  "Box model",
+  "Responsive layout",
+  "JavaScript basics",
+  "DOM events",
+  "Forms and validation",
+  "Fetch and JSON",
+  "Server-side basics",
+  "Databases on the web",
+  "Sessions and security",
+  "Deployment",
+  "Revision",
+];
+
+// Web Development files, by week, as on screen 10: slides, lab files and a recording for every week
+// so far, a few extras, and the past papers ("week 0"). Files other than the Lecture 8 recording
+// link to "#".
 const WEB_MATERIALS = [
-  {
-    title: "Lecture 8 slides",
-    kind: "pdf",
-    url: "#",
-    week: 8,
-    topic: "Forms and validation",
-    sizeBytes: 2_400_000,
-    createdAt: fromNow(-1, 13, 40),
-  },
-  {
-    title: "Lab 8 starter files",
-    kind: "zip",
-    url: "#",
-    week: 8,
-    topic: "Forms and validation",
-    sizeBytes: 380_000,
-    createdAt: fromNow(-4, 16, 0),
-  },
-  {
-    title: "Lecture 8 recording",
-    kind: "video",
-    url: "/videos/lecture-8.mp4",
-    week: 8,
-    topic: "Forms and validation",
-    sizeBytes: 210_000_000,
-    durationMin: 48,
-    captions: "English",
-    captionsUrl: "/videos/lecture-8.vtt",
-    createdAt: fromNow(-4, 15, 0),
-  },
-  // Weeks 5 to 7 have the same three files. Their recordings have no video yet.
-  ...(
-    [
-      [7, "DOM events", -8],
-      [6, "JavaScript basics", -15],
-      [5, "Responsive layout", -22],
-    ] as const
-  ).flatMap(([week, topic, days]) => [
-    {
-      title: `Lecture ${week} slides`,
-      kind: "pdf",
-      url: "#",
-      week,
-      topic,
-      sizeBytes: 2_100_000,
-      createdAt: fromNow(days, 14, 0),
-    },
-    {
-      title: `Lab ${week} starter files`,
-      kind: "zip",
-      url: "#",
-      week,
-      topic,
-      sizeBytes: 350_000,
-      createdAt: fromNow(days, 14, 1),
-    },
-    {
-      title: `Lecture ${week} recording`,
-      kind: "video",
-      url: "#",
-      week,
-      topic,
-      sizeBytes: 190_000_000,
-      durationMin: 45,
-      captions: "English",
-      createdAt: fromNow(days, 14, 2),
-    },
-  ]),
-  {
-    title: "DOM events cheat sheet",
-    kind: "pdf",
-    url: "#",
-    week: 7,
-    topic: "DOM events",
-    sizeBytes: 160_000,
-    createdAt: fromNow(-8, 14, 5),
-  },
-  {
-    title: "Flexbox cheat sheet",
-    kind: "pdf",
-    url: "#",
-    week: 5,
-    topic: "Responsive layout",
-    sizeBytes: 140_000,
-    createdAt: fromNow(-22, 14, 5),
-  },
-  {
-    title: "CSS grid reading",
-    kind: "link",
-    url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Grids",
-    week: 5,
-    topic: "Responsive layout",
-    createdAt: fromNow(-22, 14, 6),
-  },
+  ...WEB_TOPICS.slice(0, WEEK).flatMap((topic, i) => {
+    const week = i + 1;
+    const realVideo = week === 8;
+    return [
+      {
+        title: `Lecture ${week} slides`,
+        kind: "pdf",
+        url: "#",
+        week,
+        topic,
+        sizeBytes: 2_400_000,
+        createdAt: inWeek(week, 2, 13, 40),
+      },
+      {
+        title: `Lab ${week} starter files`,
+        kind: "zip",
+        url: "#",
+        week,
+        topic,
+        sizeBytes: 380_000,
+        createdAt: inWeek(week, 0, 16),
+      },
+      {
+        title: `Lecture ${week} recording`,
+        kind: "video",
+        url: realVideo ? "/videos/lecture-8.mp4" : "#",
+        week,
+        topic,
+        sizeBytes: realVideo ? 210_000_000 : 190_000_000,
+        durationMin: realVideo ? 48 : 45,
+        captions: "English",
+        captionsUrl: realVideo ? "/videos/lecture-8.vtt" : null,
+        createdAt: inWeek(week, 0, 15),
+      },
+    ];
+  }),
   {
     title: "Course outline",
     kind: "pdf",
     url: "#",
     week: 1,
-    topic: "Introduction",
+    topic: WEB_TOPICS[0],
     sizeBytes: 412_000,
-    createdAt: fromNow(-50),
+    createdAt: inWeek(1, 0, 9),
   },
+  // extras, once their week has come
+  ...[
+    { title: "Flexbox cheat sheet", kind: "pdf", week: 5, sizeBytes: 140_000 },
+    {
+      title: "CSS grid reading",
+      kind: "link",
+      url: "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Grids",
+      week: 5,
+    },
+    {
+      title: "DOM events cheat sheet",
+      kind: "pdf",
+      week: 7,
+      sizeBytes: 160_000,
+    },
+  ]
+    .filter((f) => f.week <= WEEK)
+    .map((f) => ({
+      url: "#",
+      ...f,
+      topic: WEB_TOPICS[f.week - 1],
+      createdAt: inWeek(f.week, 2, 14),
+    })),
   ...[2023, 2024, 2025].map((year) => ({
     title: `Final exam ${year}`,
     kind: "pdf",
@@ -653,10 +656,10 @@ async function main() {
                     sizeBytes: 412_000,
                   },
                   {
-                    title: "Lecture 8 slides",
+                    title: `Lecture ${WEEK} slides`,
                     kind: "slides",
                     url: "#",
-                    week: 8,
+                    week: WEEK,
                     sizeBytes: 2_400_000,
                   },
                 ],

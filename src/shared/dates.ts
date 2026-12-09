@@ -15,6 +15,7 @@
 //   dueTag(d)              { label: "Tomorrow", colour: "red" }   (for <Tag>, see "Due soon" on Home)
 //   daysFromToday(d)       0 = today, 1 = tomorrow, -1 = yesterday
 //   semesterWeek()         { week: 9, of: 14 }, or null outside the teaching weeks
+//   weekStart(9)           midnight on the Monday of teaching week 9
 
 export const TIME_ZONE = "Asia/Kuala_Lumpur";
 
@@ -112,6 +113,12 @@ export function semesterWeek(
   return days >= 0 && week <= SEMESTER.weeks
     ? { week, of: SEMESTER.weeks }
     : null;
+}
+
+export function weekStart(week: number): Date {
+  return new Date(
+    Date.parse(`${SEMESTER.start}T00:00:00+08:00`) + (week - 1) * 7 * DAY,
+  );
 }
 
 export function dayLabel(date: Date, now = new Date()): string {
