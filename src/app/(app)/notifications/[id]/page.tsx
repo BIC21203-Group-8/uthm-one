@@ -2,14 +2,15 @@
 import {
   IconCalendar,
   IconDownload,
-  IconFileTypePdf,
+  IconExternalLink,
+  IconPlayerPlay,
 } from "@tabler/icons-react";
 import { notFound } from "next/navigation";
 
-import { getNotification } from "~/shared/data";
+import { getNotification, type NotificationItem } from "~/shared/data";
 import { formatDateTime } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
-import { Tag } from "~/shared/ui";
+import { FileIcon, Tag } from "~/shared/ui";
 
 import { ShareButton } from "../_components/ShareButton";
 
@@ -80,22 +81,20 @@ export default async function AnnouncementPage({ params }: Props) {
         {item.attachment && (
           <div className="space-y-2">
             <h2 className="text-body font-bold">{t("Attachment")}</h2>
-            <a
-              href={item.attachment.url}
-              download={item.attachment.download ? "" : undefined}
-              className="rounded-card border-rule flex items-center gap-3 border p-3"
-            >
-              <IconFileTypePdf className="text-red size-8 shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="text-meta block truncate font-bold">
-                  {item.attachment.name}
-                </span>
-                <span className="text-caption text-muted block">
-                  {item.attachment.meta}
-                </span>
-              </span>
-              <IconDownload className="text-muted size-5" />
-            </a>
+            {/* "#" is sample data with no file: a download link to it would save this page */}
+            {item.attachment.url === "#" ? (
+              <div className={attachmentStyle}>
+                <AttachmentContent attachment={item.attachment} />
+              </div>
+            ) : (
+              <a
+                href={item.attachment.url}
+                download={item.attachment.download ? "" : undefined}
+                className={attachmentStyle}
+              >
+                <AttachmentContent attachment={item.attachment} />
+              </a>
+            )}
           </div>
         )}
       </div>
@@ -113,5 +112,34 @@ export default async function AnnouncementPage({ params }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+const attachmentStyle =
+  "rounded-card border-rule flex items-center gap-3 border p-3";
+
+function AttachmentContent({
+  attachment,
+}: {
+  attachment: NonNullable<NotificationItem["attachment"]>;
+}) {
+  const type = attachment.type ?? "pdf";
+  return (
+    <>
+      <FileIcon type={type} />
+      <span className="min-w-0 flex-1">
+        <span className="text-meta block truncate font-bold">
+          {attachment.name}
+        </span>
+        <span className="text-caption text-muted block">{attachment.meta}</span>
+      </span>
+      {type === "video" ? (
+        <IconPlayerPlay className="text-muted size-5 fill-current" />
+      ) : type === "link" ? (
+        <IconExternalLink className="text-muted size-5" />
+      ) : (
+        <IconDownload className="text-muted size-5" />
+      )}
+    </>
   );
 }

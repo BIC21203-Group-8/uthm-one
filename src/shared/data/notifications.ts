@@ -2,6 +2,7 @@ import { cache } from "react";
 
 import { db } from "~/server/db";
 import { formatDateTime } from "~/shared/dates";
+import { fileLabel, fileSize } from "~/shared/ui/FileIcon";
 import { getCurrentStudent } from "./student";
 
 import { getT } from "~/shared/i18n/server";
@@ -25,7 +26,13 @@ export type NotificationItem = {
   paragraphs: string[];
   facts?: { label: string; value: string }[];
   footnote?: string;
-  attachment?: { name: string; meta: string; url: string; download?: boolean };
+  attachment?: {
+    name: string;
+    meta: string;
+    url: string;
+    download?: boolean;
+    type?: string; // file type for the icon, e.g. "pdf" or "video"; PDF when not set
+  };
   calendarLabel?: string;
   calendarUrl?: string;
   exams?: ExamEntry[];
@@ -247,10 +254,19 @@ export async function getNotifications(): Promise<NotificationItem[]> {
           week: m.week,
         }),
       ],
+      // A recording opens its player page; other files download. "#" is sample data with no file.
       attachment: {
         name: m.title,
-        meta: `${m.kind.toUpperCase()} · Week ${m.week}`,
-        url: m.url,
+        meta: [
+          m.kind === "link" ? t("Link") : fileLabel(m.kind),
+          m.sizeBytes ? fileSize(m.sizeBytes) : null,
+          t("Week {week}", { week: m.week }),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        url: m.kind === "video" ? `/materials/${m.id}` : m.url,
+        download: m.kind !== "video" && m.kind !== "link",
+        type: m.kind,
       },
     });
   }

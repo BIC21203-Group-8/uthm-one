@@ -312,16 +312,19 @@ function courseTab(tab: string | undefined) {
         </div>
       );
     case "lecturer":
+      // centred photo and name, Email and Call office, then the contact card (screen 12)
       return (
-        <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="bg-rule size-16 shrink-0 rounded-full" />
-            <div className="flex-1 space-y-2">
-              <Bone className="h-4 w-1/2" />
-              <Bone className="h-3 w-1/3" />
-            </div>
+        <div className="space-y-5">
+          <div className="flex flex-col items-center gap-2 pt-2">
+            <div className="bg-rule size-20 rounded-full" />
+            <Bone className="h-4 w-1/2" />
+            <Bone className="h-3 w-2/3" />
           </div>
-          <SkeletonRows count={3} boxed icon="size-8 rounded-lg" />
+          <div className="flex gap-3">
+            <div className="rounded-button bg-rule h-12 flex-1" />
+            <div className="rounded-button bg-rule h-12 flex-1" />
+          </div>
+          <SkeletonRows count={3} boxed icon="hidden" />
         </div>
       );
     case "overview":
