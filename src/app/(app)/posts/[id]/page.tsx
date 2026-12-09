@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { getPost } from "~/shared/data";
 import { formatDate, formatTime, timeAgo } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
-import { Avatar } from "~/shared/ui";
+import { Avatar, EmptyState } from "~/shared/ui";
 import { FileIcon, fileSize } from "~/shared/ui/FileIcon";
 import { ReplyForm } from "./_components/ReplyForm";
 
@@ -67,7 +67,17 @@ export default async function PostPage({ params }: Props) {
         <h2 className="text-caption text-muted font-bold">
           {count} {count === 1 ? t("reply") : t("replies")}
         </h2>
-        <div className="mt-3 space-y-3 pb-4">
+        {count === 0 && (
+          // nobody has replied yet
+          <div className="mt-3 pb-4">
+            <EmptyState
+              title={t("No replies yet")}
+              text={t("Be the first to reply.")}
+              boxed
+            />
+          </div>
+        )}
+        <div className={count > 0 ? "mt-3 space-y-3 pb-4" : "hidden"}>
           {post.replies.map((reply) => (
             <div key={reply.id} className="flex gap-3">
               <Avatar name={reply.author} size="sm" />
