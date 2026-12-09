@@ -76,8 +76,16 @@ export function VideoPlayer({ src, captionsSrc, captionsLabel }: Props) {
   }
 
   function toggleFullscreen() {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void box.current?.requestFullscreen?.();
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+    } else if (box.current?.requestFullscreen) {
+      void box.current.requestFullscreen();
+    } else {
+      // iPhone Safari can only put the <video> itself full screen, with its own controls
+      const v = video.current as
+        (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+      v?.webkitEnterFullscreen?.();
+    }
   }
 
   const button = "flex size-8 shrink-0 items-center justify-center";

@@ -49,7 +49,7 @@ export default async function MaterialsTab({ params, searchParams }: Props) {
   return (
     <div className="space-y-2 lg:max-w-3xl">
       <Form action={`/courses/${code}/materials`} role="search">
-        <label className="bg-soft rounded-field flex h-12 items-center gap-2 px-3">
+        <label className="bg-soft rounded-field focus-within:ring-blue/40 flex h-12 items-center gap-2 px-3 focus-within:ring-2">
           <IconSearch className="text-muted size-5 shrink-0" />
           <input
             type="search"
@@ -169,6 +169,12 @@ function FileRow({ file, t }: { file: MaterialFile; t: Translator }) {
         >
           <IconPlayerPlay className="size-4 fill-current" />
         </Link>
+      ) : file.url === "#" ? (
+        // Sample data with no real file behind it ("#"). A download link to "#" would save this page,
+        // so it only looks like the button, as the post attachments do.
+        <span aria-hidden className={buttonStyle}>
+          <IconDownload className="size-5" />
+        </span>
       ) : file.kind === "link" ? (
         <a
           href={file.url}

@@ -27,8 +27,6 @@ function fromNow(days: number, hour = 23, minute = 59) {
   );
 }
 
-// Ali is in Year 2 Sem 1 (2026/2027), registering now, so the courses he is still taking and has
-// not been graded for belong to his last semester. Registration for Sem 1 2026/2027 starts empty.
 // Web Development files, by week, as on screen 10. Week 8 is this week; "week 0" is the past papers.
 // Only the Lecture 8 recording has a real video (public/videos), the other files link to "#".
 const WEB_MATERIALS = [
@@ -62,44 +60,44 @@ const WEB_MATERIALS = [
     captionsUrl: "/videos/lecture-8.vtt",
     createdAt: fromNow(-4, 15, 0),
   },
-  ...[
-    [7, "DOM events", -8],
-    [6, "JavaScript basics", -15],
-    [5, "Responsive layout", -22],
-  ].flatMap(([week, topic, days]) => {
-    const w = week as number;
-    const t = topic as string;
-    const d = days as number;
-    return [
-      {
-        title: `Lecture ${w} slides`,
-        kind: "pdf",
-        sizeBytes: 2_100_000,
-        min: 0,
-      },
-      {
-        title: `Lab ${w} starter files`,
-        kind: "zip",
-        sizeBytes: 350_000,
-        min: 1,
-      },
-      {
-        title: `Lecture ${w} recording`,
-        kind: "video",
-        sizeBytes: 190_000_000,
-        min: 2,
-      },
-    ].map((f) => ({
-      title: f.title,
-      kind: f.kind,
+  // Weeks 5 to 7 have the same three files. Their recordings have no video yet.
+  ...(
+    [
+      [7, "DOM events", -8],
+      [6, "JavaScript basics", -15],
+      [5, "Responsive layout", -22],
+    ] as const
+  ).flatMap(([week, topic, days]) => [
+    {
+      title: `Lecture ${week} slides`,
+      kind: "pdf",
       url: "#",
-      week: w,
-      topic: t,
-      sizeBytes: f.sizeBytes,
-      ...(f.kind === "video" ? { durationMin: 45, captions: "English" } : {}),
-      createdAt: fromNow(d, 14, f.min),
-    }));
-  }),
+      week,
+      topic,
+      sizeBytes: 2_100_000,
+      createdAt: fromNow(days, 14, 0),
+    },
+    {
+      title: `Lab ${week} starter files`,
+      kind: "zip",
+      url: "#",
+      week,
+      topic,
+      sizeBytes: 350_000,
+      createdAt: fromNow(days, 14, 1),
+    },
+    {
+      title: `Lecture ${week} recording`,
+      kind: "video",
+      url: "#",
+      week,
+      topic,
+      sizeBytes: 190_000_000,
+      durationMin: 45,
+      captions: "English",
+      createdAt: fromNow(days, 14, 2),
+    },
+  ]),
   {
     title: "DOM events cheat sheet",
     kind: "pdf",
@@ -146,6 +144,8 @@ const WEB_MATERIALS = [
   })),
 ];
 
+// Ali is in Year 2 Sem 1 (2026/2027), registering now, so the courses he is still taking and has
+// not been graded for belong to his last semester. Registration for Sem 1 2026/2027 starts empty.
 const CURRENT = "Sem 2 · 2025/2026";
 
 // This semester. The first five match the designs.
