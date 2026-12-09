@@ -77,6 +77,9 @@ export async function recordScannedAttendance(
       if (typeof payload.courseCode === "string")
         courseCode = payload.courseCode;
       if (typeof payload.sectionId === "string") sectionId = payload.sectionId;
+    } else {
+      // A typed code like 21203 is valid JSON too (a number), so use it as it was typed
+      courseCode = value;
     }
   } catch {
     courseCode = value;

@@ -64,3 +64,15 @@ export async function changeMyPassword(
   });
   return true;
 }
+
+// The language saved on an account, looked up by matric number. Used right after signing in,
+// so Bahasa Melayu follows the student to a new phone. Null if there is no such student.
+export async function getLanguageForMatricNo(
+  matricNo: string,
+): Promise<string | null> {
+  const student = await db.student.findUnique({
+    where: { matricNo: matricNo.trim().toUpperCase() },
+    select: { language: true },
+  });
+  return student?.language ?? null;
+}

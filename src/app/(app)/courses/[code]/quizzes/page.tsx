@@ -8,7 +8,10 @@ import { getCourseQuizzes, QUIZ_ATTEMPTS, type QuizRow } from "~/shared/data";
 import { formatDate, formatDateTime } from "~/shared/dates";
 import { Tag, TintCard } from "~/shared/ui";
 
+import { getT } from "~/shared/i18n/server";
 export default async function QuizzesTab({ params }: CourseTabPageProps) {
+  const t = await getT();
+
   const { code } = await params;
   const data = await getCourseQuizzes(code);
   if (!data) notFound();
@@ -17,8 +20,8 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
     data.open.length + data.upcoming.length + data.completed.length === 0;
 
   return (
-    <div className="space-y-5">
-      {empty && <p className="text-meta text-muted">No quizzes yet.</p>}
+    <div className="space-y-5 lg:max-w-3xl">
+      {empty && <p className="text-meta text-muted">{t("No quizzes yet.")}</p>}
 
       {data.open.map((q) => (
         <TintCard
@@ -27,12 +30,12 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
         >
           <div className="min-w-0">
             <p className="text-caption text-blue font-bold">
-              Open now · closes {formatDateTime(q.closesAt)}
+              {t("Open now · closes")} {t.date(formatDateTime(q.closesAt))}
             </p>
             <p className="text-body font-bold">{q.title}</p>
             <p className="text-caption text-muted">
-              {q.questionCount} questions · {q.durationMin} minutes ·{" "}
-              {QUIZ_ATTEMPTS} attempt
+              {q.questionCount} {t("questions ·")} {q.durationMin}{" "}
+              {t("minutes ·")} {QUIZ_ATTEMPTS} {t("attempt")}
               {q.weight != null && ` · ${q.weight}%`}
             </p>
           </div>
@@ -40,18 +43,18 @@ export default async function QuizzesTab({ params }: CourseTabPageProps) {
             href={`/quizzes/${q.id}`}
             className="rounded-button bg-blue text-caption shrink-0 px-5 py-2 font-bold text-white"
           >
-            {q.attempt === "in_progress" ? "Continue" : "Start"}
+            {q.attempt === "in_progress" ? t("Continue") : t("Start")}
           </Link>
         </TintCard>
       ))}
 
-      <Group title="Upcoming" quizzes={data.upcoming} kind="upcoming" />
-      <Group title="Completed" quizzes={data.completed} kind="completed" />
+      <Group title={t("Upcoming")} quizzes={data.upcoming} kind="upcoming" />
+      <Group title={t("Completed")} quizzes={data.completed} kind="completed" />
     </div>
   );
 }
 
-function Group({
+async function Group({
   title,
   quizzes,
   kind,
@@ -60,6 +63,8 @@ function Group({
   quizzes: QuizRow[];
   kind: "upcoming" | "completed";
 }) {
+  const t = await getT();
+
   if (quizzes.length === 0) return null;
   return (
     <section className="space-y-2">
@@ -79,27 +84,31 @@ function Group({
                 {q.score} / {q.totalMarks}
               </Tag>
             ) : kind === "completed" && q.attempt === "submitted" ? (
-              <Tag colour="green">Submitted</Tag>
+              <Tag colour="green">{t("Submitted")}</Tag>
             ) : null}
           </div>
           <p className="text-caption text-muted flex items-center gap-1">
             <IconClipboardText className="size-4" />
             {kind === "upcoming"
-              ? `Opens ${formatDateTime(q.opensAt)}`
+              ? t("Opens {v0}", { v0: t.date(formatDateTime(q.opensAt)) })
               : q.takenAt
-                ? `Taken ${formatDate(q.takenAt)}`
-                : `Closed ${formatDateTime(q.closesAt)}`}
+                ? t("Taken {v0}", { v0: t.date(formatDate(q.takenAt)) })
+                : t("Closed {v0}", { v0: t.date(formatDateTime(q.closesAt)) })}
           </p>
           {kind === "upcoming" ? (
             <p className="text-caption text-muted flex items-center gap-1">
               <IconStopwatch className="size-4" />
-              {q.durationMin} min · {q.questionCount} questions
+              {q.durationMin} {t("min ·")} {q.questionCount} {t("questions")}
             </p>
           ) : (
             <p className="text-caption text-muted">
               {q.classAverage != null
-                ? `Class average ${q.classAverage}`
-                : `${q.questionCount} questions`}
+                ? t("Class average {classAverage}", {
+                    classAverage: q.classAverage,
+                  })
+                : t("{questionCount} questions", {
+                    questionCount: q.questionCount,
+                  })}
             </p>
           )}
         </div>

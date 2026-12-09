@@ -16,6 +16,7 @@ import { SegmentedControl, SubmitButton, TextField } from "~/shared/ui";
 import { applyForStickerAction } from "../actions";
 import { checkApplication, DOCUMENTS, MAX_FILE_MB } from "../rules";
 
+import { useT } from "~/shared/i18n/client";
 const ACCEPT = ["image/jpeg", "image/png", "application/pdf"];
 
 function fileSize(bytes: number): string {
@@ -25,6 +26,8 @@ function fileSize(bytes: number): string {
 }
 
 function DisabledSubmit() {
+  const t = useT();
+
   const { pending } = useFormStatus();
   return (
     <button
@@ -32,12 +35,14 @@ function DisabledSubmit() {
       disabled
       className="rounded-button bg-rule text-meta h-12 shrink-0 px-6 font-bold text-white"
     >
-      {pending ? "Sending…" : "Submit"}
+      {pending ? t("Sending…") : t("Submit")}
     </button>
   );
 }
 
 export function StickerForm() {
+  const t = useT();
+
   const [state, formAction] = useActionState(
     applyForStickerAction,
     emptyFormState,
@@ -56,7 +61,7 @@ export function StickerForm() {
   }
 
   const current = { ...values, ...docs };
-  const local = checkApplication(current);
+  const local = checkApplication(current, t);
   // A server-only error stays until that field is changed
   const fromServer = Object.fromEntries(
     Object.entries(state.errors ?? {}).filter(
@@ -71,9 +76,9 @@ export function StickerForm() {
   function pickFile(name: string, file: File | undefined) {
     if (!file) return;
     const problem = !ACCEPT.includes(file.type)
-      ? "Use a JPG, PNG or PDF."
+      ? t("Use a JPG, PNG or PDF.")
       : file.size > MAX_FILE_MB * 1024 * 1024
-        ? `Over ${MAX_FILE_MB} MB. Use a smaller file.`
+        ? t("Over {max} MB. Use a smaller file.", { max: MAX_FILE_MB })
         : null;
     setFileProblems((p) => {
       const next = { ...p };
@@ -105,7 +110,7 @@ export function StickerForm() {
         const now = formValues(new FormData(e.currentTarget));
         setValues(now);
         if (
-          Object.keys(checkApplication(now)).length > 0 ||
+          Object.keys(checkApplication(now, t)).length > 0 ||
           Object.keys(fileProblems).length > 0
         ) {
           e.preventDefault(); // nothing to send yet: show what to fix
@@ -119,46 +124,46 @@ export function StickerForm() {
           name="kind"
           value={state.values?.kind ?? "car"}
           options={[
-            { value: "car", label: "Car" },
-            { value: "motorcycle", label: "Motorcycle" },
+            { value: "car", label: t("Car") },
+            { value: "motorcycle", label: t("Motorcycle") },
           ]}
         />
 
         <TextField
-          label="Plate number"
+          label={t("Plate number")}
           name="plateNo"
-          placeholder="JTX 4821"
+          placeholder={t("JTX 4821")}
           defaultValue={state.values?.plateNo}
           error={errors.plateNo}
         />
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[360px]:grid-cols-2">
           <TextField
-            label="Model"
+            label={t("Model")}
             name="model"
-            placeholder="Honda City 1.5 V"
+            placeholder={t("Honda City 1.5 V")}
             defaultValue={state.values?.model}
             error={errors.model}
           />
           <TextField
-            label="Colour"
+            label={t("Colour")}
             name="colour"
-            placeholder="Platinum white"
+            placeholder={t("Platinum white")}
             defaultValue={state.values?.colour}
             error={errors.colour}
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[360px]:grid-cols-2">
           <TextField
-            label="Owner"
+            label={t("Owner")}
             name="owner"
-            placeholder="Self"
+            placeholder={t("Self")}
             defaultValue={state.values?.owner}
             error={errors.owner}
           />
           <TextField
-            label="Road tax expiry"
+            label={t("Road tax expiry")}
             name="roadTaxExpiry"
             type="date"
             icon={<IconCalendarEvent className="size-5" />}
@@ -175,7 +180,7 @@ export function StickerForm() {
         )}
 
         <section>
-          <h2 className="text-body mb-2 font-bold">Documents</h2>
+          <h2 className="text-body mb-2 font-bold">{t("Documents")}</h2>
           <ul className="divide-rule rounded-card border-rule divide-y border">
             {DOCUMENTS.map((doc) => {
               const file = docs[doc.name];
@@ -202,32 +207,36 @@ export function StickerForm() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="text-meta block font-bold">
-                      {doc.label}
+                      {t(doc.label)}
                     </span>
                     <span
                       className={`text-caption block truncate ${problem ? "text-red" : "text-muted"}`}
                     >
                       {problem ??
                         file ??
-                        `JPG, PNG or PDF, up to ${MAX_FILE_MB} MB`}
+                        t("JPG, PNG or PDF, up to {MAX_FILE_MB} MB", {
+                          MAX_FILE_MB,
+                        })}
                     </span>
                   </span>
                   {file ? (
                     <button
                       type="button"
                       onClick={() => removeFile(doc.name)}
-                      aria-label={`Remove ${doc.label}`}
+                      aria-label={t("Remove {label}", { label: t(doc.label) })}
                       className="text-muted flex size-9 items-center justify-center rounded-full"
                     >
                       <IconX className="size-5" />
                     </button>
                   ) : (
                     <label className="text-meta text-blue cursor-pointer px-2 py-1 font-bold focus-within:underline">
-                      Upload
+                      {t("Upload")}
                       <input
                         type="file"
                         accept={ACCEPT.join(",")}
-                        aria-label={`Upload ${doc.label}`}
+                        aria-label={t("Upload {label}", {
+                          label: t(doc.label),
+                        })}
                         className="sr-only"
                         onChange={(e) => {
                           pickFile(doc.name, e.target.files?.[0]);
@@ -250,14 +259,18 @@ export function StickerForm() {
           <div className="flex items-center gap-3" role="status">
             <div className="min-w-0 flex-1">
               <p className="text-meta text-red font-extrabold">
-                {count} {count === 1 ? "thing" : "things"} to fix
+                {count} {count === 1 ? t("thing") : t("things")} {t("to fix")}
               </p>
-              <p className="text-caption text-muted">Check the fields in red</p>
+              <p className="text-caption text-muted">
+                {t("Check the fields in red")}
+              </p>
             </div>
             <DisabledSubmit />
           </div>
         ) : (
-          <SubmitButton pendingText="Sending…">Submit application</SubmitButton>
+          <SubmitButton pendingText={t("Sending…")}>
+            {t("Submit application")}
+          </SubmitButton>
         )}
       </div>
     </form>

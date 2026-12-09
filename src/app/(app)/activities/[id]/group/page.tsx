@@ -18,6 +18,7 @@ import { GroupPicker } from "./_components/GroupPicker";
 import { GroupChat } from "./_components/GroupChat";
 import { LeaveGroupButton } from "./_components/LeaveGroupButton";
 
+import { getT } from "~/shared/i18n/server";
 type Activity = NonNullable<Awaited<ReturnType<typeof getActivity>>>;
 
 export default async function GroupPage({
@@ -39,13 +40,18 @@ export default async function GroupPage({
 
 // Screen 23: not in a group yet.
 async function ChooseGroup({ activity }: { activity: Activity }) {
+  const t = await getT();
+
   const groups = await getActivityGroups(activity.id);
   const joinBy = activity.joinBy ?? activity.dueAt;
   const closed = joinBy <= new Date();
 
   return (
-    <div data-hide-nav className="flex min-h-[calc(100dvh-0.75rem)] flex-col">
-      <PageHeader title="Choose a group" backHref="/activities" />
+    <div
+      data-hide-nav
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col"
+    >
+      <PageHeader title={t("Choose a group")} backHref="/activities" />
 
       <p className="text-caption text-muted -mt-3 mb-3">
         {activity.course.code} {activity.course.name} · {activity.title}
@@ -53,19 +59,22 @@ async function ChooseGroup({ activity }: { activity: Activity }) {
 
       <div className="rounded-card bg-soft mb-4 px-4 py-3">
         <p className="text-meta font-bold">
-          {closed ? "Joining closed" : "Join by"} {formatDateTime(joinBy)}
+          {closed ? t("Joining closed") : t("Join by")}{" "}
+          {t.date(formatDateTime(joinBy))}
         </p>
         <p className="text-caption text-muted">
-          {activity.groupSize} per group · {groups.length}{" "}
-          {groups.length === 1 ? "group" : "groups"}
+          {activity.groupSize} {t("per group ·")} {groups.length}{" "}
+          {groups.length === 1 ? t("group") : t("groups")}
         </p>
       </div>
 
       {groups.length === 0 ? (
         <EmptyState
           icon={<IconUsers className="size-6" />}
-          title="No groups yet"
-          text="Your lecturer hasn't set up groups for this activity. Check back later."
+          title={t("No groups yet")}
+          text={t(
+            "Your lecturer hasn't set up groups for this activity. Check back later.",
+          )}
         />
       ) : (
         <GroupPicker
@@ -87,6 +96,8 @@ async function GroupAssignment({
   activity: Activity;
   group: NonNullable<Activity["group"]>;
 }) {
+  const t = await getT();
+
   const { submission } = activity;
   const canLeave = (activity.joinBy ?? activity.dueAt) > new Date();
   const messages = await getGroupMessages(activity.id);
@@ -97,11 +108,11 @@ async function GroupAssignment({
 
       <div className="space-y-4">
         <p className="text-caption text-muted -mt-3">
-          {activity.course.code} {activity.course.name} · Group
+          {activity.course.code} {activity.course.name} {t("· Group")}
           {activity.outOf != null && ` · ${activity.outOf}%`}
         </p>
 
-        <DueBox dueAt={activity.dueAt} note="One submission per group" />
+        <DueBox dueAt={activity.dueAt} note={t("One submission per group")} />
 
         {activity.description && (
           <p className="text-meta">{activity.description}</p>
@@ -121,7 +132,7 @@ async function GroupAssignment({
                       {m.id === activity.me && (
                         <span className="text-caption text-muted font-medium">
                           {" "}
-                          · you
+                          {t("· you")}
                         </span>
                       )}
                     </p>
@@ -130,7 +141,7 @@ async function GroupAssignment({
                     )}
                   </div>
                   {leader ? (
-                    <Tag colour="blue">Leader</Tag>
+                    <Tag colour="blue">{t("Leader")}</Tag>
                   ) : (
                     <span className="text-caption text-muted">
                       {m.matricNo}
@@ -144,10 +155,10 @@ async function GroupAssignment({
 
         <section className="space-y-3 pt-1">
           <div className="flex items-center justify-between">
-            <h2 className="text-body font-bold">Group files</h2>
+            <h2 className="text-body font-bold">{t("Group files")}</h2>
             {submission?.score != null && (
               <span className="text-meta text-green font-bold">
-                Graded · {submission.score}
+                {t("Graded ·")} {submission.score}
                 {activity.outOf != null && ` / ${activity.outOf}`}
               </span>
             )}
@@ -157,7 +168,10 @@ async function GroupAssignment({
             <FileRow
               name={submission.fileName}
               sizeBytes={submission.sizeBytes}
-              detail={`by ${submission.uploadedBy?.split(" ")[0] ?? "you"}, ${formatDate(submission.submittedAt)}`}
+              detail={t("by {who}, {date}", {
+                who: submission.uploadedBy?.split(" ")[0] ?? t("you"),
+                date: t.date(formatDate(submission.submittedAt)),
+              })}
               action={
                 <div className="flex gap-2">
                   {submission.downloadable && (
@@ -176,22 +190,25 @@ async function GroupAssignment({
               }
             />
           ) : (
-            <p className="text-caption text-muted">No file uploaded yet.</p>
+            <p className="text-caption text-muted">
+              {t("No file uploaded yet.")}
+            </p>
           )}
 
           {activity.canUpload ? (
             <FileUploader
               activityId={activity.id}
-              label={`Upload for ${group.name}`}
+              label={t("Upload for {name}", { name: group.name })}
               hint={
                 activity.dueAt < new Date()
-                  ? "The due date has passed · this will be marked late"
-                  : "Everyone in the group sees and can replace files"
+                  ? t("The due date has passed · this will be marked late")
+                  : t("Everyone in the group sees and can replace files")
               }
             />
           ) : (
             <p className="text-caption text-muted">
-              {activity.lockedReason}: files can no longer be changed.
+              {activity.lockedReason}
+              {t(": files can no longer be changed.")}
             </p>
           )}
         </section>

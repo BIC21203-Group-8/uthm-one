@@ -6,12 +6,15 @@ import { PageHeader } from "~/shared/layout/PageHeader";
 import { setLanguageAction } from "./actions";
 import { LANGUAGES, type Language } from "./languages";
 
+import { getT } from "~/shared/i18n/server";
 export default async function LanguagePage() {
+  const t = await getT();
+
   const student = await getCurrentStudent();
 
   return (
     <>
-      <PageHeader title="Language" backHref="/me" />
+      <PageHeader title={t("Language")} backHref="/me" />
 
       {/* Each row is a submit button: tapping one saves it and goes back to Me. Works without any JavaScript. */}
       <form
@@ -37,8 +40,9 @@ export default async function LanguagePage() {
       </form>
 
       <p className="text-caption text-muted mt-3">
-        UTHM One is only in English for now. Your choice is saved for when
-        Bahasa Melayu is added.
+        {t(
+          "Names of courses, lecturers and posts are shown as they were written.",
+        )}
       </p>
     </>
   );

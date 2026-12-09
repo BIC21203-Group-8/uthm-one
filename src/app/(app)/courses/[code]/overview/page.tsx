@@ -8,7 +8,10 @@ import { dueTag, formatTime, timeAgo } from "~/shared/dates";
 import { courseworkPercent } from "~/shared/grades";
 import { Avatar, EmptyState, Tag, TintCard } from "~/shared/ui";
 
+import { getT } from "~/shared/i18n/server";
 export default async function OverviewTab({ params }: CourseTabPageProps) {
+  const t = await getT();
+
   const { code } = await params;
   const [overview, enrollment] = await Promise.all([
     getCourseOverview(code),
@@ -25,52 +28,56 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
 
   const stats = [
     {
-      label: "Attendance",
+      label: t("Attendance"),
       value: attendancePercent ?? "–",
       unit: attendancePercent === null ? "" : "%",
     },
     {
-      label: "Coursework",
+      label: t("Coursework"),
       value: coursework ?? "–",
       unit: coursework === null ? "" : "%",
     },
-    { label: "Next class", value: day, unit: formatClock(time.join(" ")) },
+    {
+      label: t("Next class"),
+      value: day,
+      unit: t.date(formatClock(time.join(" "))),
+    },
   ];
 
-  const ago = post && timeAgo(post.createdAt);
+  const ago = post && t.date(timeAgo(post.createdAt));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:space-y-0 lg:gap-x-8 lg:gap-y-6">
       {/* 1. Open quiz (only shown while a quiz is open) */}
       {quiz && (
-        <TintCard className="flex items-center gap-3 p-4">
+        <TintCard className="flex items-center gap-3 p-4 lg:col-span-2">
           <div className="min-w-0 flex-1">
             <p className="text-caption text-blue font-bold">
-              Open now · closes {formatTime(quiz.closesAt)}
+              {t("Open now · closes")} {t.date(formatTime(quiz.closesAt))}
             </p>
             <h2 className="text-body font-extrabold">{quiz.title}</h2>
             <p className="text-caption text-muted">
-              {quiz._count.questions} questions · {quiz.durationMin} minutes · 1
-              attempt
+              {quiz._count.questions} {t("questions ·")} {quiz.durationMin}{" "}
+              {t("minutes · 1 attempt")}
             </p>
           </div>
           <Link
             href={`/quizzes/${quiz.id}`}
             className="rounded-button bg-blue text-meta flex h-12 items-center px-5 font-bold text-white"
           >
-            {quiz.attempts.length > 0 ? "Continue" : "Start"}
+            {quiz.attempts.length > 0 ? t("Continue") : t("Start")}
           </Link>
         </TintCard>
       )}
 
       {/* 2. Three numbers */}
-      <section className="rounded-card border-rule divide-rule grid grid-cols-3 divide-x border">
+      <section className="rounded-card border-rule divide-rule grid grid-cols-3 divide-x border lg:col-span-2">
         {stats.map((stat) => (
           <div key={stat.label} className="p-3">
             <p className="text-caption text-muted">{stat.label}</p>
             <p className="text-card-title font-extrabold">
               {stat.value}
-              <span className="text-caption ml-0.5 font-extrabold">
+              <span className="text-caption ml-0.5 font-extrabold whitespace-nowrap">
                 {stat.unit}
               </span>
             </p>
@@ -81,8 +88,8 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
       {/* 3. Latest post */}
       <section>
         <SectionTitle
-          title="Latest post"
-          link="All posts"
+          title={t("Latest post")}
+          link={t("All posts")}
           href={`/courses/${code}/posts`}
         />
         {post ? (
@@ -92,22 +99,22 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
               <div className="flex justify-between gap-2">
                 <p className="text-meta font-bold">{post.author}</p>
                 <span className="text-caption text-muted">
-                  {ago && /\d[mh]$/.test(ago) ? `${ago} ago` : ago}
+                  {ago && /\d[mh]$/.test(ago) ? t("{ago} ago", { ago }) : ago}
                 </span>
               </div>
               <p className="text-meta">{post.body}</p>
             </div>
           </Link>
         ) : (
-          <EmptyState title="No posts yet" boxed />
+          <EmptyState title={t("No posts yet")} boxed />
         )}
       </section>
 
       {/* 4. Due soon */}
       <section>
         <SectionTitle
-          title="Due soon"
-          link="Activities"
+          title={t("Due soon")}
+          link={t("Activities")}
           href={`/courses/${code}/activities`}
         />
         {activities.length > 0 ? (
@@ -115,8 +122,8 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
             {activities.map((activity) => {
               const due = dueTag(activity.dueAt);
               const who = activity.isGroup
-                ? (activity.groups[0]?.name ?? "Group")
-                : "Individual";
+                ? (activity.groups[0]?.name ?? t("Group"))
+                : t("Individual");
               return (
                 <Link
                   key={activity.id}
@@ -126,16 +133,16 @@ export default async function OverviewTab({ params }: CourseTabPageProps) {
                   <div className="min-w-0 flex-1">
                     <p className="text-meta font-semibold">{activity.title}</p>
                     <p className="text-caption text-muted font-normal">
-                      {who} · {formatTime(activity.dueAt)}
+                      {who} · {t.date(formatTime(activity.dueAt))}
                     </p>
                   </div>
-                  <Tag colour={due.colour}>{due.label}</Tag>
+                  <Tag colour={due.colour}>{t.date(due.label)}</Tag>
                 </Link>
               );
             })}
           </div>
         ) : (
-          <EmptyState title="Nothing due" boxed />
+          <EmptyState title={t("Nothing due")} boxed />
         )}
       </section>
     </div>

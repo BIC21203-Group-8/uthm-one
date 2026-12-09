@@ -39,13 +39,13 @@ export function DownloadButton({
   label,
 }: {
   href: string;
-  label: string;
+  label: string; // read out by screen readers, e.g. "Download lab7.pdf" (translated by the page)
 }) {
   return (
     <a
       href={href}
       download
-      aria-label={`Download ${label}`}
+      aria-label={label}
       className="bg-soft text-blue flex size-10 shrink-0 items-center justify-center rounded-full"
     >
       <IconDownload className="size-5" />

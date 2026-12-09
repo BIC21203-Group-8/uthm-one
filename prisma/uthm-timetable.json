@@ -1,0 +1,1364 @@
+{
+  "source": "https://timetable.uthm.edu.my/index.php/site/course",
+  "fetchedAt": "2026-12-07T05:31:23.742Z",
+  "courses": [
+    {
+      "code": "BIC20803",
+      "name": "SISTEM PENGOPERASIAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "NAYEF ABDULWAHAB MOHAMMED ALDUAIS",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-PERP-BT6-GS"
+            },
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MFD-ARAS 2"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "NAYEF ABDULWAHAB MOHAMMED ALDUAIS",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-PERP-BT6-GS"
+            },
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MFD-ARAS 2"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "ISREDZA RAHMI BINTI A HAMID",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-BT1"
+            },
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-ARUBA-ARAS 2"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "TAY XIN HUI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-MP-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-PERP-BT5-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIC21203",
+      "name": "PEMBANGUNAN WEB",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "AHMAD TAJUDIN BIN BAHARIN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            },
+            {
+              "type": "A",
+              "day": "Fri",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MSK-ARAS 3"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "AHMAD TAJUDIN BIN BAHARIN",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MPI-ARAS 3"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "AHMAD TAJUDIN BIN BAHARIN",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MTW-ARAS 3"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "ROSMAMALMI BINTI MAT NAWI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MPI-ARAS 3"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "ROSMAMALMI BINTI MAT NAWI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MPI-ARAS 3"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "lecturer": "CIK FERESA BINTI MOHD FOOZY",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MPI-ARAS 3"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "lecturer": "CIK FERESA BINTI MOHD FOOZY",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MRM-ARAS 0"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            }
+          ]
+        },
+        {
+          "number": 8,
+          "lecturer": "CIK FERESA BINTI MOHD FOOZY",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-MPI-ARAS 3"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            }
+          ]
+        },
+        {
+          "number": 9,
+          "lecturer": "NUR ARIFFIN BIN MOHD ZIN",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MP-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-PERP-BT8-GS"
+            }
+          ]
+        },
+        {
+          "number": 10,
+          "lecturer": "NUR ARIFFIN BIN MOHD ZIN",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MP-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-PERP-BT8-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIC22003",
+      "name": "INTERAKSI MANUSIA KOMPUTER",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "HANAYANTI BINTI HAFIT",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-MRM-ARAS 0"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T2-GS"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "HANAYANTI BINTI HAFIT",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-MRM-ARAS 0"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T2-GS"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "CHE SAMIHAH BINTI CHE DALIM",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-PERP-BT6-GS"
+            },
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-MRM-ARAS 0"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "NOORHANIZA BINTI WAHID",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            },
+            {
+              "type": "A",
+              "day": "Fri",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MIM-ARAS 0"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "NOORHANIZA BINTI WAHID",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            },
+            {
+              "type": "A",
+              "day": "Fri",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MIM-ARAS 0"
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "lecturer": "HANAYANTI BINTI HAFIT",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MRM-ARAS 0"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T2-GS"
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "lecturer": "KHAIRUL AMIN BIN MOHAMAD SUKRI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-MPI-ARAS 3"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-PERP-BT9-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIC32203",
+      "name": "PEMBANGUNAN APLIKASI MUDAH ALIH",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "NORAZIAHTULHIDAYU BINTI KAMARUDIN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-PERP-BT9-GS"
+            },
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-MPI-ARAS 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIE20103",
+      "name": "KEJURUTERAAN KEPERLUAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "RUHAYA BINTI AB.AZIZ",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-BT4"
+            },
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MKP-ARAS 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIE20203",
+      "name": "REKA BENTUK PERISIAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "NUR LIYANA BINTI SULAIMAN",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MKP-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-PERP-BT8-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIE20303",
+      "name": "ALGORITMA DAN KEKOMPLEKSAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "ABD SAMAD BIN HASAN BASARI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-BT4"
+            },
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-BT3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIC21102",
+      "name": "ETIKA PROFESIONAL DAN KESELAMATAN PEKERJAAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "ROZANAWATI BINTI DARMAN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "ROZANAWATI BINTI DARMAN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "NUR ZIADAH BINTI HARUN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T2-GS"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "NUR ZIADAH BINTI HARUN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T2-GS"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "Noraisah binti Sudin",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-PERP-BT5-GS"
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "lecturer": "Noraisah binti Sudin",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-PERP-BT5-GS"
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "lecturer": "MOHD FARHAN BIN MD. FUDZEE",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        },
+        {
+          "number": 8,
+          "lecturer": "MOHD FARHAN BIN MD. FUDZEE",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        },
+        {
+          "number": 9,
+          "lecturer": "EZAK FADZRIN BIN AHMAD SHAUBARI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIS20503",
+      "name": "KESELAMATAN PERISIAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "NURUL HIDAYAH BINTI AB RAHMAN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            },
+            {
+              "type": "A",
+              "day": "Fri",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MFD-ARAS 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIC20903",
+      "name": "PENGATURCARAAN BERORIENTASIKAN OBJEK",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "NORFARADILLA BINTI WAHID",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MKP-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-PERP-BT9-GS"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "NORFARADILLA BINTI WAHID",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-MKP-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-PERP-BT9-GS"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "NURUL ASWA BINTI OMAR",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-MKP-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-PERP-BT6-GS"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "NURUL ASWA BINTI OMAR",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-MKP-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-PERP-BT6-GS"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "Yab Li Yu",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            },
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-ISYS-ARAS 1"
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "lecturer": "Yab Li Yu",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            },
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-ISYS-ARAS 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UQI11202",
+      "name": "FALSAFAH DAN ISU SEMASA",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "NORHAFIZAH BINTI AHMAD",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "PG-DK3-GS"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "HALIMI BINTI MOHD KHALID",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "Q-G3-DKC-GS"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "HALIMI BINTI MOHD KHALID",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 14,
+              "hours": 2,
+              "venue": "Q-B2-DK1-GS"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "NAJIAH ATHIRAH BINTI JAMALUDIN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "Q-G3-DKD-GS"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "MOHD HISYAM BIN ABDUL RAHIM",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 14,
+              "hours": 2,
+              "venue": "Q-G3-DKG-GS"
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "lecturer": "NIK KAMAL BIN WAN MUHAMMED",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 14,
+              "hours": 2,
+              "venue": "Q-B2-DK3-GS"
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "lecturer": "NAJIAH ATHIRAH BINTI JAMALUDIN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 14,
+              "hours": 2,
+              "venue": "Q-B2-DK2-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIE30803",
+      "name": "PENGUJIAN PERISIAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "NORAINI BINTI IBRAHIM",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-MPPER-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "NORAINI BINTI IBRAHIM",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Wed",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-ISYS-ARAS 1"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-FSKTM-BS1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIE33103",
+      "name": "PENGATURCARAAN DOTNET",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "MUHAMMAD NAZIM BIN RAZALI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            },
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MP-ARAS 1"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "MUHAMMAD NAZIM BIN RAZALI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 14,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            },
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MP-ARAS 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIM33103",
+      "name": "PEMBANGUNAN PERMAINAN KOMPUTER",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "MUHAMMAD FAKRI BIN OTHMAN",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-MRM-ARAS 0"
+            },
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-PERP-BT9-GS"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "MUHAMMAD FAKRI BIN OTHMAN",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-MRM-ARAS 0"
+            },
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 16,
+              "hours": 2,
+              "venue": "I-PERP-BT9-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UQU10103",
+      "name": "KENEGARAAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "SHAHIDAH BINTI HAMZAH",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 11,
+              "hours": 3,
+              "venue": "Q-DUMMY-DK1 INDUK"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UQU10903",
+      "name": "INTEGRITI DAN ANTI RASUAH",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "FAUZIAH BINTI ANI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 11,
+              "hours": 3,
+              "venue": "Q-G3-DKC-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "BIC10103",
+      "name": "STRUKTUR DISKRIT",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "SOFIA NAJWA BINTI RAMLI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-BT4"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "SOFIA NAJWA BINTI RAMLI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Tue",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-BT4"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "SOFIA NAJWA BINTI RAMLI",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-BT4"
+            },
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-B8-T1-GS"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "RADIAH BINTI MOHAMAD",
+          "slots": [
+            {
+              "type": "A",
+              "day": "Mon",
+              "start": 12,
+              "hours": 2,
+              "venue": "I-C12-101-GS"
+            },
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "RADIAH BINTI MOHAMAD",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Tue",
+              "start": 8,
+              "hours": 2,
+              "venue": "I-AUDITORIUM"
+            },
+            {
+              "type": "A",
+              "day": "Thu",
+              "start": 10,
+              "hours": 2,
+              "venue": "I-BT4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UHB23102",
+      "name": "ENGLISH FOR TECHNICAL COMMUNICATION",
+      "sections": [
+        {
+          "number": 42,
+          "lecturer": "NORYANI NENI BINTI AHMAD JAMAIN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 3,
+              "venue": "PG-SF-BA 6-GS"
+            }
+          ]
+        },
+        {
+          "number": 44,
+          "lecturer": "HAZILA BINTI KADIR @ SHAHAR",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Wed",
+              "start": 14,
+              "hours": 3,
+              "venue": "PG-SF-BA 2-GS"
+            }
+          ]
+        },
+        {
+          "number": 45,
+          "lecturer": "NAJAH BINTI RAMLAN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 3,
+              "venue": "PG-SF-BA 6-GS"
+            }
+          ]
+        },
+        {
+          "number": 46,
+          "lecturer": "NURZARINA BINTI ABDUL SAMAD",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 11,
+              "hours": 3,
+              "venue": "PG-SF-BA 4-GS"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "UQU10702",
+      "name": "PENGHAYATAN ETIKA DAN PERADABAN",
+      "sections": [
+        {
+          "number": 1,
+          "lecturer": "SHAHIDAH BINTI HAMZAH",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 2,
+              "venue": "PG-DUMMY-DK1 PAGOH"
+            },
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 2,
+              "venue": "PG-DK1-GS"
+            }
+          ]
+        },
+        {
+          "number": 2,
+          "lecturer": "NOR HAFIZAH MOHD FIZER",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 14,
+              "hours": 2,
+              "venue": "Q-G3-DKC-GS"
+            }
+          ]
+        },
+        {
+          "number": 3,
+          "lecturer": "NUR AZAH BINTI RAZALI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "Q-B2-DK2-GS"
+            }
+          ]
+        },
+        {
+          "number": 4,
+          "lecturer": "KU HASNAN BIN KU HALIM",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 14,
+              "hours": 2,
+              "venue": "Q-B2-DK1-GS"
+            }
+          ]
+        },
+        {
+          "number": 5,
+          "lecturer": "KU HASNAN BIN KU HALIM",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Thu",
+              "start": 8,
+              "hours": 2,
+              "venue": "Q-G3-DKC-GS"
+            }
+          ]
+        },
+        {
+          "number": 6,
+          "lecturer": "NAZREENA BINTI MOHAMED YASIN",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 2,
+              "venue": "Q-B2-DK1-GS"
+            }
+          ]
+        },
+        {
+          "number": 7,
+          "lecturer": "KHAIROL ANUAR BIN KAMRI",
+          "slots": [
+            {
+              "type": "K",
+              "day": "Mon",
+              "start": 11,
+              "hours": 2,
+              "venue": "Q-G3-DKC-GS"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
