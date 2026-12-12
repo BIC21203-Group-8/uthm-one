@@ -3,14 +3,17 @@
 import { IconX } from "@tabler/icons-react";
 import { useState, useTransition } from "react";
 
-import { removeSubmissionAction } from "../[id]/actions";
+import { removeOneFileAction, removeSubmissionAction } from "../[id]/actions";
 
 // The round ✕ on a submitted file (screens 22 and 24). Asks first: the file is deleted.
+// With fileId it removes that one file; without it, the whole submission (the old behaviour).
 export function RemoveFileButton({
   activityId,
+  fileId,
   fileName,
 }: {
   activityId: string;
+  fileId?: string;
   fileName: string;
 }) {
   const [pending, startTransition] = useTransition();
@@ -25,7 +28,9 @@ export function RemoveFileButton({
         onClick={() => {
           if (!window.confirm(`Remove ${fileName}?`)) return;
           startTransition(async () => {
-            const res = await removeSubmissionAction(activityId);
+            const res = fileId
+              ? await removeOneFileAction(activityId, fileId)
+              : await removeSubmissionAction(activityId);
             setError(
               res.ok ? null : (res.error ?? "Could not remove the file."),
             );

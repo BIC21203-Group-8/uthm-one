@@ -642,3 +642,21 @@ export async function removeOneFile(
   await db.submissionFile.delete({ where: { id: fileId } });
   return { ok: true, fileUrl: file.fileUrl };
 }
+
+// One stored file, only if it belongs to the student's own submission or their group's.
+export async function getMySubmissionFileById(fileId: string) {
+  const student = await getCurrentStudent();
+  return db.submissionFile.findFirst({
+    where: {
+      id: fileId,
+      submission: {
+        activity: inMyCourses(student.id),
+        OR: [
+          { studentId: student.id, groupId: null },
+          { group: { members: { some: { id: student.id } } } },
+        ],
+      },
+    },
+    select: { fileUrl: true, fileName: true },
+  });
+}

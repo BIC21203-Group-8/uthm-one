@@ -79,7 +79,7 @@ async function ChooseGroup({ activity }: { activity: Activity }) {
   );
 }
 
-// Screen 24: the student's group, its file, the chat and the upload box.
+// Screen 24: the student's group, its files, the chat and the upload box.
 async function GroupAssignment({
   activity,
   group,
@@ -153,28 +153,32 @@ async function GroupAssignment({
             )}
           </div>
 
-          {submission ? (
-            <FileRow
-              name={submission.fileName}
-              sizeBytes={submission.sizeBytes}
-              detail={`by ${submission.uploadedBy?.split(" ")[0] ?? "you"}, ${formatDate(submission.submittedAt)}`}
-              action={
-                <div className="flex gap-2">
-                  {submission.downloadable && (
-                    <DownloadButton
-                      href={`/api/submissions/${submission.id}`}
-                      label={submission.fileName}
-                    />
-                  )}
-                  {activity.canChange && (
-                    <RemoveFileButton
-                      activityId={activity.id}
-                      fileName={submission.fileName}
-                    />
-                  )}
-                </div>
-              }
-            />
+          {submission?.files.length ? (
+            submission.files.map((f) => (
+              <FileRow
+                key={f.id}
+                name={f.fileName}
+                sizeBytes={f.sizeBytes}
+                detail={`by ${submission.uploadedBy?.split(" ")[0] ?? "you"}, ${formatDate(f.uploadedAt)}`}
+                action={
+                  <div className="flex gap-2">
+                    {f.downloadable && (
+                      <DownloadButton
+                        href={`/api/submission-files/${f.id}`}
+                        label={f.fileName}
+                      />
+                    )}
+                    {activity.canChange && (
+                      <RemoveFileButton
+                        activityId={activity.id}
+                        fileId={f.id}
+                        fileName={f.fileName}
+                      />
+                    )}
+                  </div>
+                }
+              />
+            ))
           ) : (
             <p className="text-caption text-muted">No file uploaded yet.</p>
           )}
@@ -186,7 +190,7 @@ async function GroupAssignment({
               hint={
                 activity.dueAt < new Date()
                   ? "The due date has passed · this will be marked late"
-                  : "Everyone in the group sees and can replace files"
+                  : "Everyone in the group sees and can add more files"
               }
             />
           ) : (

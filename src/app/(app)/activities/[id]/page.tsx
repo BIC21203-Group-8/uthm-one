@@ -62,28 +62,30 @@ export default async function AssignmentPage({
             <Status activity={activity} />
           </div>
 
-          {submission && (
+          {submission?.files.map((f) => (
             <FileRow
-              name={submission.fileName}
-              sizeBytes={submission.sizeBytes}
-              detail={`uploaded ${formatDate(submission.submittedAt)}, ${formatTime(submission.submittedAt)}`}
+              key={f.id}
+              name={f.fileName}
+              sizeBytes={f.sizeBytes}
+              detail={`uploaded ${formatDate(f.uploadedAt)}, ${formatTime(f.uploadedAt)}`}
               action={
                 activity.canChange ? (
                   <RemoveFileButton
                     activityId={id}
-                    fileName={submission.fileName}
+                    fileId={f.id}
+                    fileName={f.fileName}
                   />
                 ) : (
-                  submission.downloadable && (
+                  f.downloadable && (
                     <DownloadButton
-                      href={`/api/submissions/${submission.id}`}
-                      label={submission.fileName}
+                      href={`/api/submission-files/${f.id}`}
+                      label={f.fileName}
                     />
                   )
                 )
               }
             />
-          )}
+          ))}
 
           {activity.canUpload ? (
             <FileUploader
@@ -92,7 +94,7 @@ export default async function AssignmentPage({
               hint={
                 activity.dueAt < new Date()
                   ? "Any file type · up to 100 MB · this will be marked late"
-                  : "Any file type · up to 100 MB · you can replace files until the due date"
+                  : "Any file type · up to 100 MB · you can add more files until the due date"
               }
             />
           ) : (
