@@ -164,7 +164,7 @@ async function GroupAssignment({
                   <div className="flex gap-2">
                     {f.downloadable && (
                       <DownloadButton
-                        href={`/api/submission-files/${f.id}`}
+                        href={`/api/submission-file/${f.id}`}
                         label={f.fileName}
                       />
                     )}
