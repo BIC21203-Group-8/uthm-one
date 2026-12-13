@@ -284,7 +284,6 @@ export const MAX_FILES = 10; // per submission
 export type UploadTarget = {
   studentId: string;
   groupId: string | null;
-  submissionId: string | null; // null until the first file is uploaded
 };
 
 // Where an upload for this activity goes: the student's own submission, or their group's.
@@ -320,7 +319,6 @@ export async function getUploadTarget(
     ok: true,
     studentId: activity.me,
     groupId: activity.group?.id ?? null,
-    submissionId: activity.submission?.id ?? null,
   };
 }
 
@@ -331,9 +329,18 @@ export async function saveSubmissionFile(
   file: { fileUrl: string; fileName: string; sizeBytes: number },
 ) {
   await db.$transaction(async (tx) => {
-    const { id } = target.submissionId
+    // Looked up again here, not taken from target: an upload can take minutes, and meanwhile a
+    // groupmate's first upload may have started the submission (two would hide one's files), or
+    // removing the last file may have deleted it.
+    const existing = await tx.submission.findFirst({
+      where: target.groupId
+        ? { activityId, groupId: target.groupId }
+        : { activityId, studentId: target.studentId, groupId: null },
+      select: { id: true },
+    });
+    const { id } = existing
       ? await tx.submission.update({
-          where: { id: target.submissionId },
+          where: { id: existing.id },
           data: { submittedAt: new Date() },
         })
       : await tx.submission.create({
