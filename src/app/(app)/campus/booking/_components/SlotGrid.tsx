@@ -2,12 +2,16 @@
 
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useActionState, useState } from "react";
+
+import { Appear } from "~/shared/ui";
 import { useFormStatus } from "react-dom";
 
 import type { CourtWeek, SlotCell } from "~/shared/data";
 
 import { bookCourtAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
+import { facilityLabel } from "~/shared/i18n/translate";
 type Picked = { day: number; row: number };
 
 const cellBase =
@@ -38,14 +42,16 @@ const LEGEND = [
 ];
 
 function BookButton({ disabled }: { disabled: boolean }) {
+  const t = useT();
+
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
       disabled={disabled || pending}
-      className="rounded-button bg-blue text-meta disabled:bg-rule h-12 shrink-0 px-8 font-bold text-white"
+      className="rounded-button bg-blue text-meta disabled:bg-rule disabled:text-muted h-12 shrink-0 px-8 font-bold text-white transition-[scale,background-color] enabled:active:scale-[.97]"
     >
-      {pending ? "Booking…" : "Book"}
+      {pending ? t("Booking…") : t("Book")}
     </button>
   );
 }
@@ -55,6 +61,8 @@ const lead = (message: string) =>
   /^.*?\.(?=\s|$)/.exec(message)?.[0] ?? message;
 
 export function SlotGrid({ data }: { data: CourtWeek }) {
+  const t = useT();
+
   const [state, formAction] = useActionState(bookCourtAction, {});
   const [picked, setPicked] = useState<Picked | null>(null);
   // The highlighted day: the picked slot's, else the first day that can be booked
@@ -76,7 +84,7 @@ export function SlotGrid({ data }: { data: CourtWeek }) {
     cell?.kind === "free" && picked
       ? { ...cell, row: data.rows[picked.row]!, day: data.days[picked.day]! }
       : null;
-  const what = data.court ?? "any court";
+  const what = data.court ? facilityLabel(data.court, t) : t("any court");
 
   function pick(d: number, r: number) {
     setPicked({ day: d, row: r });
@@ -139,7 +147,7 @@ export function SlotGrid({ data }: { data: CourtWeek }) {
                     key={d}
                     type="button"
                     aria-pressed={isPicked}
-                    aria-label={`${dayLabel}, ${row.time}, ${c.free} ${c.free === 1 ? "court" : "courts"} free`}
+                    aria-label={`${dayLabel}, ${row.time}, ${c.free === 1 ? t("1 court free") : t("{free} courts free", { free: c.free })}`}
                     onClick={() => pick(d, r)}
                     className={`${cellBase} ${cellClass(c, isPicked)}`}
                   >
@@ -153,26 +161,28 @@ export function SlotGrid({ data }: { data: CourtWeek }) {
 
         <ul className="text-muted mt-3 flex flex-wrap justify-between gap-x-3 gap-y-1 text-[11px]">
           {LEGEND.map((l) => (
-            <li key={l.label} className="flex items-center gap-1.5">
+            <li key={t(l.label)} className="flex items-center gap-1.5">
               <span className={`size-2.5 rounded-[3px] ${l.swatch}`} />
-              {l.label}
+              {t(l.label)}
             </li>
           ))}
         </ul>
       </div>
 
-      {shownMessage && (
-        <p
-          role="alert"
-          className="rounded-card bg-red-soft text-caption text-red mt-3 flex gap-2 p-3"
-        >
-          <IconAlertTriangle className="size-5 shrink-0" />
-          <span>
-            <b>{lead(shownMessage)}</b>{" "}
-            {shownMessage.slice(lead(shownMessage).length)}
-          </span>
-        </p>
-      )}
+      <Appear show={!!shownMessage}>
+        {shownMessage && (
+          <p
+            role="alert"
+            className="rounded-card bg-red-soft text-caption text-red mt-3 flex gap-2 p-3"
+          >
+            <IconAlertTriangle className="size-5 shrink-0" />
+            <span>
+              <b>{lead(shownMessage)}</b>{" "}
+              {shownMessage.slice(lead(shownMessage).length)}
+            </span>
+          </p>
+        )}
+      </Appear>
 
       <div className="min-h-4 flex-1" />
       {/* Pinned to the bottom: the bottom nav is hidden on this screen (31). */}
@@ -185,14 +195,16 @@ export function SlotGrid({ data }: { data: CourtWeek }) {
         <input type="hidden" name="startsAt" value={slot?.startsAt ?? ""} />
         <div className="min-w-0 flex-1" aria-live="polite">
           <p className="text-meta truncate font-extrabold">
-            {slot ? `${slot.day.label} · ${slot.row.time}` : "Pick a time"}
+            {slot ? `${slot.day.label} · ${slot.row.time}` : t("Pick a time")}
           </p>
           <p className="text-caption text-muted truncate">
-            {data.sport.name} ·{" "}
+            {facilityLabel(data.sport.name, t)} ·{" "}
             {slot
               ? data.court
-                ? data.court
-                : `${slot.free} ${slot.free === 1 ? "court" : "courts"} free`
+                ? facilityLabel(data.court, t)
+                : slot.free === 1
+                  ? t("1 court free")
+                  : t("{free} courts free", { free: slot.free })
               : what}
           </p>
         </div>

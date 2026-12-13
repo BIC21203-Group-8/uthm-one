@@ -9,29 +9,32 @@ import { Tag } from "~/shared/ui";
 import { CancelBooking } from "./_components/CancelBooking";
 import { QrCode } from "./_components/QrCode";
 
+import { getT } from "~/shared/i18n/server";
 type Props = { params: Promise<{ id: string }> };
 
 export default async function CampusBookingDetailPage({ params }: Props) {
+  const t = await getT();
+
   const { id } = await params;
   const booking = await getMyBooking(id);
   if (!booking) notFound();
 
   const rows = [
-    { label: "Booked", value: booking.bookedAt },
+    { label: t("Booked"), value: booking.bookedAt },
     ...(booking.bookAgainFrom
-      ? [{ label: "Book again from", value: booking.bookAgainFrom }]
+      ? [{ label: t("Book again from"), value: booking.bookAgainFrom }]
       : []),
   ];
 
   return (
     // Fills the screen so the button sits at the bottom, just above the nav (screen 32)
-    <div className="flex min-h-[calc(100dvh-6.75rem)] flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--page-chrome))] flex-col">
       <PageHeader
-        title="My booking"
+        title={t("My booking")}
         backHref="/campus"
         right={
           booking.isActive ? undefined : (
-            <Tag colour={booking.tag.colour}>{booking.tag.label}</Tag>
+            <Tag colour={booking.tag.colour}>{t(booking.tag.label)}</Tag>
           )
         }
       />
@@ -56,14 +59,14 @@ export default async function CampusBookingDetailPage({ params }: Props) {
                   className="text-ink size-28 shrink-0"
                 />
                 <p className="text-caption text-muted">
-                  Show at the court counter with your student ID
+                  {t("Show at the court counter with your student ID")}
                 </p>
               </>
             ) : (
               <p className="text-caption text-muted">
                 {booking.tag.label === "Cancelled"
-                  ? "This booking was cancelled, so there's no pass to show."
-                  : "This booking has ended."}
+                  ? t("This booking was cancelled, so there's no pass to show.")
+                  : t("This booking has ended.")}
               </p>
             )}
           </div>
@@ -91,7 +94,7 @@ export default async function CampusBookingDetailPage({ params }: Props) {
               href={`/campus/booking${booking.sport ? `?sport=${booking.sport.slug}` : ""}`}
               className="rounded-button bg-blue text-meta flex h-12 items-center justify-center font-bold text-white"
             >
-              Book another court
+              {t("Book another court")}
             </Link>
           )
         )}

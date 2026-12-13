@@ -15,6 +15,8 @@ import {
 } from "~/shared/dates";
 import { getCurrentStudent } from "./student";
 
+import { getT } from "~/shared/i18n/server";
+import { facilityLabel, type Translator } from "~/shared/i18n/translate";
 // ── Sports and courts ───────────────────────────────────────────────────────────────────
 
 export type Sport = { slug: string; name: string; courts: string[] };
@@ -214,6 +216,7 @@ export async function getCourtWeek(
   courtName: string | undefined,
   weekParam: string | undefined,
 ): Promise<CourtWeek> {
+  const t = await getT();
   const sport = getSport(sportSlug) ?? SPORTS[1]!;
   const court =
     courtName && sport.courts.includes(courtName) ? courtName : null;
@@ -252,7 +255,9 @@ export async function getCourtWeek(
         startsAt: slotStart(iso, hour).toISOString(),
       };
     });
-    const time = timeRange(slotStart(week, hour), slotStart(week, hour + 1));
+    const time = t.date(
+      timeRange(slotStart(week, hour), slotStart(week, hour + 1)),
+    );
     rows.push({ hour, label: hourLabel(hour), time, cells });
   }
 
@@ -268,23 +273,24 @@ export async function getCourtWeek(
     sport,
     court,
     week,
-    weekLabel:
+    weekLabel: t.date(
       first.getUTCMonth() === last.getUTCMonth()
         ? `${first.getUTCDate()} – ${last.getUTCDate()} ${month(last)}`
         : `${first.getUTCDate()} ${month(first)} – ${last.getUTCDate()} ${month(last)}`,
+    ),
     weekNote:
       weeksAway === 0
-        ? "This week"
+        ? t("This week")
         : weeksAway === 1
-          ? "Next week"
-          : `In ${weeksAway} weeks`,
+          ? t("Next week")
+          : t("In {weeks} weeks", { weeks: weeksAway }),
     prevWeek: week > thisWeek ? addDays(week, -7) : null,
     nextWeek: week < lastWeek ? addDays(week, 7) : null,
     days: isoDays.map((iso) => ({
       iso,
-      weekday: weekdayShort[weekday(iso)]!,
+      weekday: t.date(weekdayShort[weekday(iso)]!),
       date: dayStart(iso).getUTCDate(),
-      label: formatDate(slotStart(iso, 12), true),
+      label: t.date(formatDate(slotStart(iso, 12), true)),
     })),
     rows,
   };
@@ -296,6 +302,7 @@ export async function getCourtWeek(
 export async function getNextFreeSlots(
   sports: Sport[],
 ): Promise<Record<string, string>> {
+  const t = await getT();
   const today = isoDay(new Date());
   const end = addDays(today, 7 * (WEEKS_AHEAD + 1));
   const result: Record<string, string> = {};
@@ -307,7 +314,7 @@ export async function getNextFreeSlots(
 
   for (const [i, sport] of sports.entries()) {
     const booked = bookedPerSport[i]!;
-    result[sport.slug] = "Fully booked";
+    result[sport.slug] = t("Fully booked");
     search: for (let iso = today; iso < end; iso = addDays(iso, 1)) {
       if (!bookableDay(iso, today)) continue;
       for (let hour = 17; hour <= LAST_HOUR; hour++) {
@@ -319,7 +326,10 @@ export async function getNextFreeSlots(
             days < 7
               ? weekdayShort[weekday(iso)]
               : formatDate(slotStart(iso, 12));
-          result[sport.slug] = `Free ${day} ${shortHour(hour)}`;
+          result[sport.slug] = t("Free {day} {hour}", {
+            day: t.date(day ?? ""),
+            hour: t.date(shortHour(hour)),
+          });
           break search;
         }
       }
@@ -373,25 +383,26 @@ function isActive(b: BookingRow, now: Date): boolean {
   return (b.status === "approved" || b.status === "pending") && b.endsAt > now;
 }
 
-function toMyBooking(b: BookingRow, now: Date): MyBooking {
+function toMyBooking(b: BookingRow, now: Date, t: Translator): MyBooking {
   const days = daysFromToday(b.startsAt, now);
   const day =
     days === 0
-      ? "Today"
+      ? t("Today")
       : days === 1
-        ? "Tomorrow"
-        : formatDate(b.startsAt, true);
+        ? t("Tomorrow")
+        : t.date(formatDate(b.startsAt, true));
   return {
     id: b.id,
     sport: SPORTS.find((s) => b.facility.startsWith(`${s.name} · `)),
-    title: b.facility,
-    when: `${day} · ${timeRange(b.startsAt, b.endsAt)}`,
+    title: facilityLabel(b.facility, t),
+    when: `${day} · ${t.date(timeRange(b.startsAt, b.endsAt))}`,
     tag: bookingTag(b, now),
   };
 }
 
 // Screen 30. Upcoming and ongoing only, unless `all` (then also past and cancelled, newest first).
 export async function getMyBookings(all = false): Promise<MyBooking[]> {
+  const t = await getT();
   const student = await getCurrentStudent();
   const now = new Date();
   const rows = await db.booking.findMany({
@@ -404,7 +415,7 @@ export async function getMyBookings(all = false): Promise<MyBooking[]> {
         },
     orderBy: { startsAt: all ? "desc" : "asc" },
   });
-  return rows.map((b) => toMyBooking(b, now));
+  return rows.map((b) => toMyBooking(b, now, t));
 }
 
 // Screen 32. Only the student's own booking.
@@ -417,12 +428,15 @@ export async function getMyBooking(
   });
   if (!b) return null;
 
+  const t = await getT();
   const now = new Date();
   const year = new Date(b.startsAt.getTime() + MALAYSIA).getUTCFullYear();
   const active = isActive(b, now);
   return {
-    ...toMyBooking(b, now),
-    date: `${formatDate(b.startsAt, true)} ${year} · ${timeRange(b.startsAt, b.endsAt)}`,
+    ...toMyBooking(b, now, t),
+    date: t.date(
+      `${formatDate(b.startsAt, true)} ${year} · ${timeRange(b.startsAt, b.endsAt)}`,
+    ),
     ref: `UTHM-BOOKING-${b.id}`,
     bookedAt: formatDateTime(b.createdAt),
     // One booking per sport at a time: the next one can start when this one ends.
@@ -441,11 +455,13 @@ export async function bookCourt(input: {
   court: string | null;
   startsAt: Date;
 }): Promise<BookResult> {
+  const t = await getT();
+
   const student = await getCurrentStudent();
   const sport = getSport(input.sport);
-  if (!sport) return { ok: false, message: "Pick a sport." };
+  if (!sport) return { ok: false, message: t("Pick a sport.") };
   if (input.court && !sport.courts.includes(input.court))
-    return { ok: false, message: "Pick a court." };
+    return { ok: false, message: t("Pick a court.") };
 
   const now = new Date();
   const today = isoDay(now);
@@ -457,14 +473,14 @@ export async function bookCourt(input: {
     hour < FIRST_HOUR ||
     hour > LAST_HOUR
   )
-    return { ok: false, message: "Pick a time from the grid." };
+    return { ok: false, message: t("Pick a time from the grid.") };
   if (weekday(iso) === COCURRICULAR_WEEKDAY)
     return {
       ok: false,
-      message: "Fridays are kept for co-curricular classes.",
+      message: t("Fridays are kept for co-curricular classes."),
     };
   if (!bookableDay(iso, today))
-    return { ok: false, message: "Book at least 2 days ahead." };
+    return { ok: false, message: t("Book at least 2 days ahead.") };
 
   const end = slotStart(iso, hour + 1);
   const mine = await db.booking.findMany({
@@ -478,11 +494,19 @@ export async function bookCourt(input: {
   if (sameSport)
     return {
       ok: false,
-      message: `You already have ${sameSport.facility}. Book again from ${formatDateTime(sameSport.endsAt)}.`,
+      message: t("You already have {facility}. Book again from {v1}.", {
+        facility: facilityLabel(sameSport.facility, t),
+        v1: t.date(formatDateTime(sameSport.endsAt)),
+      }),
     };
   const clash = mine.find((b) => b.startsAt < end && b.endsAt > start);
   if (clash)
-    return { ok: false, message: `You have ${clash.facility} at that time.` };
+    return {
+      ok: false,
+      message: t("You have {facility} at that time.", {
+        facility: facilityLabel(clash.facility, t),
+      }),
+    };
 
   const booked = await bookedSlots(sport, start, end);
   const free = freeCourts(
@@ -507,7 +531,10 @@ export async function bookCourt(input: {
       if (n > 0)
         next = `${shortHour(hour + 1)} still has ${n} ${n === 1 ? "court" : "courts"}.`;
     }
-    return { ok: false, message: `${slotName} was just booked. ${next}` };
+    return {
+      ok: false,
+      message: t("{slotName} was just booked. {next}", { slotName, next }),
+    };
   }
 
   const booking = await db.booking.create({
@@ -606,6 +633,8 @@ export async function getMyStickers(): Promise<MySticker[]> {
 export async function getMySticker(
   id?: string,
 ): Promise<MyStickerDetail | null> {
+  const t = await getT();
+
   const student = await getCurrentStudent();
   const v = await db.vehicleApplication.findFirst({
     where: { studentId: student.id, ...(id ? { id } : {}) },
@@ -615,30 +644,38 @@ export async function getMySticker(
 
   const session = sessionOf(v.createdAt);
   const steps: StickerStep[] = [
-    { title: "Application sent", date: formatDate(v.createdAt), state: "done" },
+    {
+      title: t("Application sent"),
+      date: t.date(formatDate(v.createdAt)),
+      state: "done",
+    },
     v.status === "rejected"
       ? {
-          title: "Documents not accepted",
-          text: "Send a new application with clear copies of your documents.",
-          date: v.verifiedAt ? formatDate(v.verifiedAt) : undefined,
+          title: t("Documents not accepted"),
+          text: t(
+            "Send a new application with clear copies of your documents.",
+          ),
+          date: v.verifiedAt ? t.date(formatDate(v.verifiedAt)) : undefined,
           state: "failed",
         }
       : v.verifiedAt
         ? {
-            title: "Documents verified",
-            text: "Licence, road tax and grant checked",
-            date: formatDate(v.verifiedAt),
+            title: t("Documents verified"),
+            text: t("Licence, road tax and grant checked"),
+            date: t.date(formatDate(v.verifiedAt)),
             state: "done",
           }
         : {
-            title: "Documents verified",
-            text: "The Security office checks your licence, road tax and grant, usually within 3 working days.",
+            title: t("Documents verified"),
+            text: t(
+              "The Security office checks your licence, road tax and grant, usually within 3 working days.",
+            ),
             state: "todo",
           },
     {
-      title: "Ready for collection",
-      text: "Security office, 8:00 AM to 5:00 PM. Bring your student ID.",
-      date: v.readyAt ? formatDate(v.readyAt) : undefined,
+      title: t("Ready for collection"),
+      text: t("Security office, 8:00 AM to 5:00 PM. Bring your student ID."),
+      date: v.readyAt ? t.date(formatDate(v.readyAt)) : undefined,
       state: v.readyAt ? "done" : "todo",
     },
   ];
@@ -651,10 +688,13 @@ export async function getMySticker(
         ? "Not issued"
         : `Valid until 31 Aug ${session.endYear}${v.status === "approved" ? "" : " once approved"}`,
     facts: [
-      { label: "Model", value: v.model },
-      { label: "Colour", value: v.colour },
-      { label: "Owner", value: v.owner },
-      { label: "Road tax expiry", value: formatDateWithYear(v.roadTaxExpiry) },
+      { label: t("Model"), value: v.model },
+      { label: t("Colour"), value: v.colour },
+      { label: t("Owner"), value: t(v.owner) },
+      {
+        label: t("Road tax expiry"),
+        value: t.date(formatDateWithYear(v.roadTaxExpiry)),
+      },
     ],
     steps,
   };

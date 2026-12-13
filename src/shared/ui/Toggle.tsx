@@ -26,8 +26,9 @@ export function Toggle({
         onChange={onChange && ((e) => onChange(e.target.checked))}
         className="peer sr-only"
       />
-      <span className="bg-rule peer-checked:bg-blue peer-focus-visible:ring-blue h-7 w-12 rounded-full transition peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2" />
-      <span className="absolute top-1 left-1 size-5 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5" />
+      <span className="bg-rule peer-checked:bg-blue peer-focus-visible:ring-blue h-7 w-12 rounded-full transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2" />
+      {/* the knob overshoots a touch, so it snaps into place */}
+      <span className="absolute top-1 left-1 size-5 rounded-full bg-white shadow-sm transition-[translate,scale] duration-250 ease-[cubic-bezier(0.34,1.56,0.64,1)] peer-checked:translate-x-5 peer-active:scale-90" />
     </label>
   );
 }

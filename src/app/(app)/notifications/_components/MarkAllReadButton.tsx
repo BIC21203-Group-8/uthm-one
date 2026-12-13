@@ -4,6 +4,7 @@ import { useFormStatus } from "react-dom";
 
 import { markAllReadAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
 // The small blue "Mark all read" action in the header (screen 04).
 export function MarkAllReadButton({
   disabled = false,
@@ -18,6 +19,8 @@ export function MarkAllReadButton({
 }
 
 function Submit({ disabled }: { disabled: boolean }) {
+  const t = useT();
+
   const { pending } = useFormStatus();
 
   return (
@@ -26,7 +29,7 @@ function Submit({ disabled }: { disabled: boolean }) {
       disabled={disabled || pending}
       className="text-caption text-blue disabled:text-muted font-bold"
     >
-      {pending ? "Marking…" : "Mark all read"}
+      {pending ? t("Marking…") : t("Mark all read")}
     </button>
   );
 }

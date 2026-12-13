@@ -30,7 +30,7 @@ export function Button({
       type={type}
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-button text-meta disabled:bg-rule flex h-12 w-full items-center justify-center gap-2 px-4 font-bold disabled:text-white ${colours[variant]}`}
+      className={`rounded-button text-meta disabled:bg-rule disabled:text-muted flex h-12 w-full items-center justify-center gap-2 px-4 font-bold transition-[scale,background-color,color] duration-150 enabled:active:scale-[.97] disabled:border-transparent ${colours[variant]}`}
     >
       {children}
     </button>

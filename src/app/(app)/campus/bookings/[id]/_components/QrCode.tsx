@@ -1,13 +1,16 @@
 import { BarcodeFormat, EncodeHintType, QRCodeWriter } from "@zxing/library";
 
+import { getT } from "~/shared/i18n/server";
 // A real, scannable QR code, drawn on the server as one SVG path (no image to load).
-export function QrCode({
+export async function QrCode({
   value,
   className,
 }: {
   value: string;
   className?: string;
 }) {
+  const t = await getT();
+
   const hints = new Map([[EncodeHintType.MARGIN, 0]]);
   const matrix = new QRCodeWriter().encode(
     value,
@@ -30,7 +33,7 @@ export function QrCode({
       viewBox={`0 0 ${size} ${size}`}
       shapeRendering="crispEdges"
       role="img"
-      aria-label="Booking QR code"
+      aria-label={t("Booking QR code")}
       className={className}
     >
       <path d={d} fill="currentColor" />

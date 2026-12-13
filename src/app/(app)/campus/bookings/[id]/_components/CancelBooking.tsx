@@ -6,13 +6,16 @@ import { Button, SubmitButton } from "~/shared/ui";
 
 import { cancelBookingAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
 export function CancelBooking({ id, title }: { id: string; title: string }) {
+  const t = useT();
+
   const [asking, setAsking] = useState(false);
 
   if (!asking) {
     return (
       <Button variant="danger" onClick={() => setAsking(true)}>
-        Cancel booking
+        {t("Cancel booking")}
       </Button>
     );
   }
@@ -25,21 +28,22 @@ export function CancelBooking({ id, title }: { id: string; title: string }) {
     >
       <div>
         <p id="cancel-title" className="text-meta font-bold">
-          Cancel {title}?
+          {t("Cancel")} {title}?
         </p>
         <p className="text-caption text-muted">
-          The court goes back to other students. You can book another slot
-          after.
+          {t(
+            "The court goes back to other students. You can book another slot after.",
+          )}
         </p>
       </div>
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => setAsking(false)}>
-          Keep it
+          {t("Keep it")}
         </Button>
         <form action={cancelBookingAction} className="flex-1">
           <input type="hidden" name="id" value={id} />
-          <SubmitButton variant="danger" pendingText="Cancelling…">
-            Yes, cancel
+          <SubmitButton variant="danger" pendingText={t("Cancelling…")}>
+            {t("Yes, cancel")}
           </SubmitButton>
         </form>
       </div>

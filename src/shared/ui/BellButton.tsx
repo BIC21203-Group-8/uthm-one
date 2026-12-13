@@ -6,12 +6,13 @@ type BellButtonProps = {
   onPhoto?: boolean; // see-through white style, for use on a photo header
 };
 
+// Hidden on desktop: the sidebar has a Notifications link there.
 export function BellButton({ count = 0, onPhoto = false }: BellButtonProps) {
   return (
     <Link
       href="/notifications"
       aria-label={count > 0 ? `Notifications, ${count} new` : "Notifications"}
-      className={`relative flex size-10 items-center justify-center rounded-full ${
+      className={`relative flex size-10 items-center justify-center rounded-full lg:hidden ${
         onPhoto ? "bg-white/20 text-white backdrop-blur-sm" : "bg-soft text-ink"
       }`}
     >

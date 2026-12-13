@@ -6,6 +6,7 @@ import { getMySticker, type StickerStep } from "~/shared/data";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { EmptyState } from "~/shared/ui";
 
+import { getT } from "~/shared/i18n/server";
 type Props = { searchParams: Promise<{ id?: string }> };
 
 const pillText = {
@@ -34,28 +35,31 @@ function StepDot({ state }: { state: StickerStep["state"] }) {
   );
 }
 
-const newButton = (
-  <Link
-    href="/campus/sticker/new"
-    className="rounded-button border-rule text-meta flex h-12 items-center justify-center gap-2 border bg-white font-bold"
-  >
-    <IconPlus className="size-5" /> New application
-  </Link>
-);
-
 export default async function CampusStickerPage({ searchParams }: Props) {
+  const t = await getT();
+
   const { id } = await searchParams;
   const sticker = await getMySticker(id);
+  const newButton = (
+    <Link
+      href="/campus/sticker/new"
+      className="rounded-button border-rule text-meta flex h-12 items-center justify-center gap-2 border bg-white font-bold"
+    >
+      <IconPlus className="size-5" /> {t("New application")}
+    </Link>
+  );
 
   return (
     // Fills the screen so "New application" sits at the bottom, just above the nav (screen 33)
-    <div className="flex min-h-[calc(100dvh-6.75rem)] flex-col">
-      <PageHeader title="Vehicle sticker" backHref="/campus" />
+    <div className="flex min-h-[calc(100dvh-var(--page-chrome))] flex-col">
+      <PageHeader title={t("Vehicle sticker")} backHref="/campus" />
 
       {!sticker ? (
         <EmptyState
-          title="No vehicle sticker yet"
-          text="You need one to park on campus. Apply with your licence, road tax and grant."
+          title={t("No vehicle sticker yet")}
+          text={t(
+            "You need one to park on campus. Apply with your licence, road tax and grant.",
+          )}
         />
       ) : (
         <div className="space-y-5">
@@ -67,7 +71,7 @@ export default async function CampusStickerPage({ searchParams }: Props) {
               <span
                 className={`text-caption rounded-full bg-white px-3 py-1 font-bold whitespace-nowrap ${pillText[sticker.tag.colour]}`}
               >
-                {sticker.tag.label}
+                {t(sticker.tag.label)}
               </span>
             </div>
             <h2 className="text-heading font-extrabold tracking-wide">
@@ -77,7 +81,7 @@ export default async function CampusStickerPage({ searchParams }: Props) {
           </section>
 
           <section>
-            <h2 className="text-body mb-2 font-bold">Vehicle</h2>
+            <h2 className="text-body mb-2 font-bold">{t("Vehicle")}</h2>
             <dl className="divide-rule rounded-card border-rule divide-y border">
               {sticker.facts.map((f) => (
                 <div
@@ -92,7 +96,7 @@ export default async function CampusStickerPage({ searchParams }: Props) {
           </section>
 
           <section>
-            <h2 className="text-body mb-3 font-bold">Status</h2>
+            <h2 className="text-body mb-3 font-bold">{t("Status")}</h2>
             <ol>
               {sticker.steps.map((s, i) => (
                 <li

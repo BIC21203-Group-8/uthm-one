@@ -9,7 +9,7 @@ export function ProgressBar({
   return (
     <div className="bg-rule h-1 overflow-hidden rounded-full">
       <div
-        className={`h-full rounded-full ${colour}`}
+        className={`bar-grow h-full rounded-full ${colour}`}
         style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
       />
     </div>

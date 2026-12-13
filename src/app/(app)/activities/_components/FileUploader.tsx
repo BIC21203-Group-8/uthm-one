@@ -10,6 +10,7 @@ import { fileSize } from "~/shared/files";
 import { ProgressBar } from "~/shared/ui";
 import { FileRow } from "./FileRow";
 
+import { useT } from "~/shared/i18n/client";
 const MAX_BYTES = 100 * 1024 * 1024; // keep in step with MAX_UPLOAD_BYTES in src/server/uploads.ts
 
 type Upload =
@@ -23,6 +24,8 @@ type Props = {
 };
 
 export function FileUploader({ activityId, label, hint }: Props) {
+  const t = useT();
+
   const router = useRouter();
   const [upload, setUpload] = useState<Upload | null>(null);
   const [, startTransition] = useTransition();
@@ -32,7 +35,7 @@ export function FileUploader({ activityId, label, hint }: Props) {
       setUpload({
         state: "failed",
         file,
-        error: "Too large · max 100 MB",
+        error: t("Too large · max 100 MB"),
         retry: false,
       });
       return;
@@ -58,7 +61,7 @@ export function FileUploader({ activityId, label, hint }: Props) {
         setUpload({
           state: "failed",
           file,
-          error: message ?? "Upload failed · try again",
+          error: message ?? t("Upload failed · try again"),
           retry: xhr.status >= 500,
         });
       }
@@ -67,7 +70,7 @@ export function FileUploader({ activityId, label, hint }: Props) {
       setUpload({
         state: "failed",
         file,
-        error: "Upload failed · check your connection",
+        error: t("Upload failed · check your connection"),
         retry: true,
       });
     xhr.onabort = () => setUpload(null);
@@ -83,11 +86,14 @@ export function FileUploader({ activityId, label, hint }: Props) {
       {upload?.state === "sending" && (
         <FileRow
           name={upload.file.name}
-          detail={`Uploading · ${fileSize(upload.sent)} of ${fileSize(upload.file.size)}`}
+          detail={t("Uploading · {v0} of {v1}", {
+            v0: fileSize(upload.sent),
+            v1: fileSize(upload.file.size),
+          })}
           action={
             <button
               type="button"
-              aria-label="Cancel upload"
+              aria-label={t("Cancel upload")}
               onClick={() => upload.xhr.abort()}
               className="bg-soft text-muted flex size-10 shrink-0 items-center justify-center rounded-full"
             >
@@ -114,12 +120,12 @@ export function FileUploader({ activityId, label, hint }: Props) {
                 onClick={() => send(upload.file)}
                 className="text-meta text-blue shrink-0 px-2 font-bold"
               >
-                Retry
+                {t("Retry")}
               </button>
             ) : (
               <button
                 type="button"
-                aria-label="Dismiss"
+                aria-label={t("Dismiss")}
                 onClick={() => setUpload(null)}
                 className="bg-soft text-muted flex size-10 shrink-0 items-center justify-center rounded-full"
               >

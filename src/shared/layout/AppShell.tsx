@@ -2,19 +2,30 @@ import { Suspense } from "react";
 
 import { BottomNav } from "./BottomNav";
 import { NavProgress } from "./NavProgress";
+import { PageMain } from "./PageMain";
 import { ScrollArea } from "./ScrollArea";
+import { SidebarAccount } from "./SidebarAccount";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    // A page can hide the bottom nav by rendering an element with data-hide-nav (a quiz in progress).
-    <div className="mx-auto flex h-dvh flex-col bg-white sm:max-w-107.5 [&:has([data-hide-nav])_main]:pb-0 [&:has([data-hide-nav])>nav]:hidden">
+    // A page can hide the nav by rendering an element with data-hide-nav (a quiz in progress).
+    // Pages made of cards (Home, Courses, ...) put data-wide on their top element to get a wider column on desktop.
+    // Phone and tablet: nav along the bottom. Desktop (lg): nav becomes a rail on the left.
+    <div className="flex h-dvh flex-col bg-white lg:flex-row [&:has([data-hide-nav])_main]:pb-0 [&:has([data-hide-nav])>nav]:hidden [&:has([data-wide])_main]:lg:max-w-6xl">
       <Suspense>
         <NavProgress />
       </Suspense>
       <ScrollArea>
-        <main className="px-4 pt-3 pb-24">{children}</main>
+        {/* The scroller is full width, so the wheel works in the side gutters; the page itself is a centred column. */}
+        <PageMain>{children}</PageMain>
       </ScrollArea>
-      <BottomNav />
+      <BottomNav
+        account={
+          <Suspense>
+            <SidebarAccount />
+          </Suspense>
+        }
+      />
     </div>
   );
 }

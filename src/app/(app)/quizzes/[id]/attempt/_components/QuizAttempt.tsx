@@ -16,17 +16,31 @@ import {
   IconWifiOff,
   IconX,
 } from "@tabler/icons-react";
+import { AnimatePresence, m, type Variants } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AttemptQuestion, SavedAnswer } from "~/shared/data";
 import { formatTime } from "~/shared/dates";
-import { Button, Tag } from "~/shared/ui";
+import { Appear, Button, Tag } from "~/shared/ui";
 
 import { saveAnswerAction, submitAttemptAction } from "../actions";
 
+import { useT } from "~/shared/i18n/client";
+import type { Translator } from "~/shared/i18n/translate";
 // The timer turns red and a warning shows in the last 2 minutes
 const LOW_TIME = 120;
+
+// Moving between questions: the old one slips out quickly, the next one comes in from that side
+const slide: Variants = {
+  enter: (direction: number) => ({ opacity: 0, x: direction * 32 }),
+  centre: { opacity: 1, x: 0 },
+  leave: (direction: number) => ({
+    opacity: 0,
+    x: direction * -32,
+    transition: { duration: 0.1 },
+  }),
+};
 
 type Entry = { optionId: string | null; flagged: boolean };
 type Unsent = Record<string, Entry>; // questionId → the change not on the server yet
@@ -72,12 +86,18 @@ function clock(seconds: number) {
 }
 
 // "Question 12 has no answer yet." / "Questions 3 and 12 have no answer yet."
-function missingText(numbers: number[]) {
-  if (numbers.length === 1) return `Question ${numbers[0]} has no answer yet.`;
+function missingText(numbers: number[], t: Translator) {
+  if (numbers.length === 1)
+    return t("Question {number} has no answer yet.", { number: numbers[0] });
   if (numbers.length > 4)
-    return `${numbers.length} questions have no answer yet.`;
-  const list = `${numbers.slice(0, -1).join(", ")} and ${numbers.at(-1)}`;
-  return `Questions ${list} have no answer yet.`;
+    return t("{count} questions have no answer yet.", {
+      count: numbers.length,
+    });
+  const list = t("{list} and {last}", {
+    list: numbers.slice(0, -1).join(", "),
+    last: numbers.at(-1),
+  });
+  return t("Questions {list} have no answer yet.", { list });
 }
 
 export function QuizAttempt({
@@ -89,6 +109,8 @@ export function QuizAttempt({
   initialAnswers,
   secondsLeft,
 }: Props) {
+  const t = useT();
+
   const router = useRouter();
   const storageKey = `uthm-one:quiz:${quizId}:unsent`;
   const total = questions.length;
@@ -112,6 +134,7 @@ export function QuizAttempt({
     const first = questions.findIndex((q) => !initialAnswers[q.id]?.optionId);
     return first === -1 ? 0 : first;
   });
+  const [direction, setDirection] = useState(1); // 1 = forwards, -1 = back
   const [view, setView] = useState<"question" | "review">("question");
   const [online, setOnline] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -191,7 +214,7 @@ export function QuizAttempt({
       if (flushed === "closed") return;
       if (flushed === "offline") {
         setSubmitError(
-          "No connection. Your quiz will be sent when you're back online.",
+          t("No connection. Your quiz will be sent when you're back online."),
         );
         return; // retried by the "online" listener
       }
@@ -202,11 +225,11 @@ export function QuizAttempt({
         router.refresh(); // the page now shows "Quiz submitted" or "Time's up"
       } catch {
         setSubmitError(
-          "No connection. Your quiz will be sent when you're back online.",
+          t("No connection. Your quiz will be sent when you're back online."),
         );
       }
     },
-    [flush, quizId, router, setUnsent],
+    [flush, quizId, router, setUnsent, t],
   );
 
   const retry = useCallback(() => {
@@ -277,6 +300,7 @@ export function QuizAttempt({
   }
 
   const goTo = (i: number) => {
+    setDirection(i < index ? -1 : 1);
     setIndex(i);
     setView("question");
   };
@@ -294,40 +318,46 @@ export function QuizAttempt({
         left <= LOW_TIME ? "bg-red-soft text-red" : "bg-amber-soft text-amber"
       }`}
       role="timer"
-      aria-label={`${clock(left)} left`}
+      aria-label={t("{v0} left", { v0: clock(left) })}
     >
       <IconStopwatch className="size-4.5" />
       {clock(left)}
     </span>
   );
 
-  const offlineBanner = !online && (
-    <div className="rounded-card bg-amber-soft text-caption text-amber flex gap-2 p-3">
-      <IconWifiOff className="size-5 shrink-0" />
-      <p>
-        <b>No connection.</b> Keep going. Answers are saved on this phone and
-        send when you&apos;re back.
-      </p>
-    </div>
+  const offlineBanner = (
+    <Appear show={!online}>
+      <div className="rounded-card bg-amber-soft text-caption text-amber flex gap-2 p-3">
+        <IconWifiOff className="size-5 shrink-0" />
+        <p>
+          <b>{t("No connection.")}</b>{" "}
+          {t(
+            "Keep going. Answers are saved on this phone and send when you're back.",
+          )}
+        </p>
+      </div>
+    </Appear>
   );
 
-  const errorBox = submitError && (
-    <div className="rounded-card bg-amber-soft text-meta text-amber flex gap-2 p-3">
-      <IconAlertTriangle className="size-5 shrink-0" />
-      <p>{submitError}</p>
-    </div>
+  const errorBox = (
+    <Appear show={!!submitError}>
+      <div className="rounded-card bg-amber-soft text-meta text-amber flex gap-2 p-3">
+        <IconAlertTriangle className="size-5 shrink-0" />
+        <p>{submitError}</p>
+      </div>
+    </Appear>
   );
 
   // ── Time's up, waiting for the server ──
   if (timeUp) {
     return (
       <div ref={top} data-hide-nav className="space-y-4 pt-16 text-center">
-        <span className="bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
+        <span className="pop-in bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
           <IconStopwatch className="size-10" />
         </span>
-        <h1 className="text-page-title font-extrabold">Time&apos;s up</h1>
+        <h1 className="text-page-title font-extrabold">{t("Time's up")}</h1>
         <p className="text-meta text-muted">
-          {submitError ?? "Sending your answers…"}
+          {submitError ?? t("Sending your answers…")}
         </p>
       </div>
     );
@@ -339,20 +369,20 @@ export function QuizAttempt({
       <div
         ref={top}
         data-hide-nav
-        className="flex min-h-[calc(100dvh-0.75rem)] flex-col gap-4"
+        className="flex min-h-[calc(100dvh-var(--page-top))] flex-col gap-4"
       >
         <header className="sticky top-0 z-20 -mt-3 flex items-center gap-3 bg-white pt-3 pb-2">
           <button
             type="button"
             onClick={() => setView("question")}
-            aria-label="Back to the questions"
+            aria-label={t("Back to the questions")}
             className="bg-soft flex size-10 shrink-0 items-center justify-center rounded-full"
           >
             <IconChevronLeft className="size-5" />
           </button>
           <div className="min-w-0 flex-1">
             <h1 className="text-body truncate font-extrabold">
-              Check your answers
+              {t("Check your answers")}
             </h1>
             <p className="text-caption text-muted truncate">{title}</p>
           </div>
@@ -363,10 +393,10 @@ export function QuizAttempt({
 
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: "Answered", value: answeredCount, colour: "text-ink" },
-            { label: "Flagged", value: flaggedCount, colour: "text-amber" },
+            { label: t("Answered"), value: answeredCount, colour: "text-ink" },
+            { label: t("Flagged"), value: flaggedCount, colour: "text-amber" },
             {
-              label: "Not answered",
+              label: t("Not answered"),
               value: missing.length,
               colour: "text-red",
             },
@@ -382,9 +412,9 @@ export function QuizAttempt({
 
         <section className="space-y-3">
           <h2 className="text-meta font-extrabold">
-            Questions{" "}
+            {t("Questions")}{" "}
             <span className="text-caption text-muted font-medium">
-              tap one to go back
+              {t("tap one to go back")}
             </span>
           </h2>
           <div className="grid grid-cols-5 gap-2">
@@ -400,7 +430,7 @@ export function QuizAttempt({
                   key={q.id}
                   type="button"
                   onClick={() => goTo(i)}
-                  aria-label={`Question ${q.order}${a?.flagged ? ", flagged" : ""}${a?.optionId ? "" : ", not answered"}`}
+                  aria-label={`${t("Question {order}", { order: q.order })}${a?.flagged ? ", " + t("flagged") : ""}${a?.optionId ? "" : ", " + t("not answered")}`}
                   className={`rounded-field text-meta relative flex h-12 items-center justify-center font-bold ${style}`}
                 >
                   {q.order}
@@ -413,24 +443,26 @@ export function QuizAttempt({
           </div>
           <div className="text-caption text-muted flex flex-wrap gap-4">
             <span className="flex items-center gap-1.5">
-              <span className="rounded-tag bg-blue-soft size-3" /> Answered
+              <span className="rounded-tag bg-blue-soft size-3" />{" "}
+              {t("Answered")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="rounded-tag bg-amber-soft size-3" /> Flagged
+              <span className="rounded-tag bg-amber-soft size-3" />{" "}
+              {t("Flagged")}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="rounded-tag border-red/50 size-3 border border-dashed" />{" "}
-              Not answered
+              {t("Not answered")}
             </span>
           </div>
         </section>
 
-        {missing.length > 0 && (
+        <Appear show={missing.length > 0}>
           <div className="rounded-card bg-amber-soft text-meta text-amber flex gap-2 p-3">
             <IconAlertTriangle className="size-5 shrink-0" />
-            <p>{missingText(missing)}</p>
+            <p>{missing.length > 0 && missingText(missing, t)}</p>
           </div>
-        )}
+        </Appear>
 
         {errorBox}
 
@@ -438,14 +470,14 @@ export function QuizAttempt({
         <div className="border-rule sticky bottom-0 mt-auto flex gap-3 border-t bg-white pt-4 pb-4">
           {missing.length > 0 && (
             <Button variant="secondary" onClick={() => goTo(missing[0]! - 1)}>
-              Go to question {missing[0]}
+              {t("Go to question")} {missing[0]}
             </Button>
           )}
           <Button
             disabled={submitting && !submitError}
             onClick={() => void submit("manual")}
           >
-            {submitting && !submitError ? "Submitting…" : "Submit quiz"}
+            {submitting && !submitError ? t("Submitting…") : t("Submit quiz")}
           </Button>
         </div>
       </div>
@@ -461,14 +493,14 @@ export function QuizAttempt({
     <div
       ref={top}
       data-hide-nav
-      className="flex min-h-[calc(100dvh-0.75rem)] flex-col gap-4"
+      className="flex min-h-[calc(100dvh-var(--page-top))] flex-col gap-4"
     >
       <header className="sticky top-0 z-20 -mt-3 space-y-3 bg-white pt-3 pb-2">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setLeaving(true)}
-            aria-label="Close quiz"
+            aria-label={t("Close quiz")}
             className="bg-soft flex size-10 shrink-0 items-center justify-center rounded-full"
           >
             <IconX className="size-5" />
@@ -494,7 +526,7 @@ export function QuizAttempt({
             return (
               <span
                 key={q.id}
-                className={`h-1 flex-1 rounded-full ${colour}`}
+                className={`h-1 flex-1 rounded-full transition-colors duration-300 ${colour}`}
               />
             );
           })}
@@ -503,117 +535,149 @@ export function QuizAttempt({
 
       {offlineBanner}
 
-      {left <= LOW_TIME && (
+      <Appear show={left <= LOW_TIME}>
         <div
           role="alert"
           className="rounded-card bg-red-soft text-caption text-red flex gap-2 p-3"
         >
           <IconStopwatch className="size-5 shrink-0" />
           <p>
-            <b>Less than 2 minutes left.</b> Your answers are submitted
-            automatically when the time runs out.
+            <b>{t("Less than 2 minutes left.")}</b>{" "}
+            {t(
+              "Your answers are submitted automatically when the time runs out.",
+            )}
           </p>
         </div>
-      )}
+      </Appear>
 
-      {leaving && (
-        <div
-          className="bg-ink/40 fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
-          onClick={() => setLeaving(false)}
-        >
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="leave-title"
-            onClick={(e) => e.stopPropagation()}
-            className="rounded-card w-full max-w-sm space-y-4 bg-white p-5"
+      <AnimatePresence>
+        {leaving && (
+          <m.div
+            key="leave"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="bg-ink/40 fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
+            onClick={() => setLeaving(false)}
           >
-            <div className="space-y-1">
-              <h2 id="leave-title" className="text-card-title font-extrabold">
-                Leave the quiz?
-              </h2>
-              <p className="text-meta text-muted">
-                The timer keeps running while you&apos;re away. Your answers are
-                saved, so you can come back and continue.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <Button variant="secondary" onClick={() => setLeaving(false)}>
-                Stay
-              </Button>
-              <Button
-                onClick={() => router.push(`/courses/${courseCode}/quizzes`)}
-              >
-                Leave
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-meta">
-          <span className="text-blue font-extrabold">
-            Question {question.order}
-          </span>{" "}
-          <span className="text-muted">of {total}</span>
-        </p>
-        <Tag colour="grey">Single answer</Tag>
-      </div>
-
-      <h1 className="text-card-title font-extrabold">{question.text}</h1>
-
-      {question.code && (
-        <pre className="rounded-card bg-ink text-caption overflow-x-auto p-4 font-mono text-white">
-          <code>{question.code}</code>
-        </pre>
-      )}
-
-      <div role="radiogroup" aria-label="Answers" className="space-y-2.5">
-        {question.options.map((option) => {
-          const selected = current.optionId === option.id;
-          const mono = question.code !== null || !/\s/.test(option.text);
-          return (
-            <button
-              key={option.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => change({ ...current, optionId: option.id })}
-              className={`rounded-card flex w-full items-center gap-3 border p-3 text-left ${
-                selected
-                  ? "border-blue bg-blue-tint ring-blue ring-1"
-                  : "border-rule bg-white"
-              }`}
+            <m.div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="leave-title"
+              onClick={(e) => e.stopPropagation()}
+              initial={{ y: 40, scale: 0.97 }}
+              animate={{ y: 0, scale: 1 }}
+              exit={{ y: 40, scale: 0.97 }}
+              className="rounded-card w-full max-w-sm space-y-4 bg-white p-5"
             >
-              <span
-                className={`rounded-field text-meta flex size-8 shrink-0 items-center justify-center font-bold ${
-                  selected ? "bg-blue text-white" : "bg-soft text-muted"
-                }`}
-              >
-                {option.label}
+              <div className="space-y-1">
+                <h2 id="leave-title" className="text-card-title font-extrabold">
+                  {t("Leave the quiz?")}
+                </h2>
+                <p className="text-meta text-muted">
+                  {t(
+                    "The timer keeps running while you're away. Your answers are saved, so you can come back and continue.",
+                  )}
+                </p>
+              </div>
+              <div className="flex gap-3">
+                <Button variant="secondary" onClick={() => setLeaving(false)}>
+                  {t("Stay")}
+                </Button>
+                <Button
+                  onClick={() => router.push(`/courses/${courseCode}/quizzes`)}
+                >
+                  {t("Leave")}
+                </Button>
+              </div>
+            </m.div>
+          </m.div>
+        )}
+      </AnimatePresence>
+
+      {/* The question slides in from the side you're heading to */}
+      <AnimatePresence mode="wait" initial={false} custom={direction}>
+        <m.div
+          key={question.id}
+          custom={direction}
+          variants={slide}
+          initial="enter"
+          animate="centre"
+          exit="leave"
+          className="flex flex-col gap-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-meta">
+              <span className="text-blue font-extrabold">
+                {t("Question")} {question.order}
+              </span>{" "}
+              <span className="text-muted">
+                {t("of")} {total}
               </span>
-              <span className={`text-meta ${mono ? "font-mono" : ""}`}>
-                {option.text}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+            </p>
+            <Tag colour="grey">{t("Single answer")}</Tag>
+          </div>
+
+          <h1 className="text-card-title font-extrabold">{question.text}</h1>
+
+          {question.code && (
+            <pre className="rounded-card bg-ink text-caption overflow-x-auto p-4 font-mono text-white">
+              <code>{question.code}</code>
+            </pre>
+          )}
+
+          <div
+            role="radiogroup"
+            aria-label={t("Answers")}
+            className="space-y-2.5"
+          >
+            {question.options.map((option) => {
+              const selected = current.optionId === option.id;
+              const mono = question.code !== null || !/\s/.test(option.text);
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => change({ ...current, optionId: option.id })}
+                  className={`rounded-card flex w-full items-center gap-3 border p-3 text-left transition-[background-color,border-color,box-shadow,scale] duration-150 active:scale-[.98] ${
+                    selected
+                      ? "border-blue bg-blue-tint ring-blue ring-1"
+                      : "border-rule bg-white"
+                  }`}
+                >
+                  <span
+                    className={`rounded-field text-meta flex size-8 shrink-0 items-center justify-center font-bold transition-colors duration-150 ${
+                      selected ? "bg-blue text-white" : "bg-soft text-muted"
+                    }`}
+                  >
+                    {option.label}
+                  </span>
+                  <span className={`text-meta ${mono ? "font-mono" : ""}`}>
+                    {option.text}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </m.div>
+      </AnimatePresence>
 
       <p className="text-caption min-h-5 font-semibold" aria-live="polite">
         {isUnsent ? (
           online && saving ? (
-            <span className="text-muted">Saving…</span>
+            <span className="text-muted">{t("Saving…")}</span>
           ) : (
             <span className="text-amber flex items-center gap-1.5">
-              <IconCheck className="size-4" /> Saved on this phone
+              <IconCheck className="size-4" /> {t("Saved on this phone")}
             </span>
           )
         ) : current.optionId && savedTime ? (
           <span className="text-green flex items-center gap-1.5">
-            <IconCheck className="size-4" /> Answer saved ·{" "}
-            {formatTime(new Date(savedTime))}
+            <IconCheck className="size-4" /> {t("Answer saved ·")}{" "}
+            {t.date(formatTime(new Date(savedTime)))}
           </span>
         ) : null}
       </p>
@@ -633,7 +697,7 @@ export function QuizAttempt({
           ) : (
             <IconFlag className="size-5" />
           )}
-          {current.flagged ? "Flagged" : "Flag"}
+          {current.flagged ? t("Flagged") : t("Flag")}
         </button>
         <span className="bg-soft rounded-field text-meta px-3 py-1.5 font-bold tabular-nums">
           {question.order} / {total}
@@ -646,14 +710,14 @@ export function QuizAttempt({
             onClick={() => goTo(index - 1)}
           >
             <IconChevronLeft className="size-5" />
-            <span className="sr-only">Back</span>
+            <span className="sr-only">{t("Back")}</span>
           </Button>
         </div>
         <div className="w-28 shrink-0">
           <Button
             onClick={() => (isLast ? setView("review") : goTo(index + 1))}
           >
-            {isLast ? "Review" : "Next"}
+            {isLast ? t("Review") : t("Next")}
             <IconChevronRight className="size-5" />
           </Button>
         </div>

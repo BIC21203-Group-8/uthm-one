@@ -13,7 +13,7 @@ export default async function HomePage() {
   const hero = await getHomeHero();
 
   return (
-    <div className="pb-6">
+    <div data-wide className="pb-6">
       <HomeHero
         greeting={`${hero.greeting}, ${hero.firstName}`}
         dateLabel={hero.dateLabel}

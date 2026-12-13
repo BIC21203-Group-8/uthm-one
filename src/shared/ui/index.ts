@@ -15,3 +15,5 @@ export { EmptyState } from "./EmptyState";
 export { FileIcon, fileLabel, fileSize } from "./FileIcon";
 export { Avatar, initials } from "./Avatar";
 export * from "./icons";
+export { Photo } from "./Photo";
+export { Appear } from "./Appear";

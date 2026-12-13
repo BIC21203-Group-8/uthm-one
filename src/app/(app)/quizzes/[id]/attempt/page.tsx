@@ -10,9 +10,12 @@ import { formatDateTime } from "~/shared/dates";
 import { LinkButton } from "../_components/LinkButton";
 import { QuizAttempt } from "./_components/QuizAttempt";
 
+import { getT } from "~/shared/i18n/server";
 type Props = { params: Promise<{ id: string }> };
 
 export default async function QuizAttemptPage({ params }: Props) {
+  const t = await getT();
+
   const { id } = await params;
   const view = await getAttemptView(id);
   if (!view) notFound();
@@ -35,34 +38,43 @@ export default async function QuizAttemptPage({ params }: Props) {
   }
 
   const rows = [
-    { label: "Submitted", value: formatDateTime(view.submittedAt) },
-    { label: "Answered", value: `${view.answered} of ${view.total}` },
-    { label: "Time used", value: `${view.minutesUsed} min` },
+    { label: t("Submitted"), value: t.date(formatDateTime(view.submittedAt)) },
+    {
+      label: t("Answered"),
+      value: t("{answered} of {total}", {
+        answered: view.answered,
+        total: view.total,
+      }),
+    },
+    {
+      label: t("Time used"),
+      value: t("{minutes} min", { minutes: view.minutesUsed }),
+    },
     // Released straight away for now
     ...(view.score != null
-      ? [{ label: "Score", value: `${view.score} / ${view.totalMarks}` }]
+      ? [{ label: t("Score"), value: `${view.score} / ${view.totalMarks}` }]
       : []),
   ];
 
   return (
     // Fills the screen above the bottom nav (main's pt-3 + pb-24) so the buttons sit at the bottom
-    <div className="flex min-h-[calc(100dvh-6.75rem)] flex-col gap-6 pt-10">
+    <div className="flex min-h-[calc(100dvh-var(--page-chrome))] flex-col gap-6 pt-10">
       <div className="space-y-3 text-center">
         {view.autoSubmitted ? (
-          <span className="bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
+          <span className="pop-in bg-amber-soft text-amber mx-auto flex size-20 items-center justify-center rounded-full">
             <IconStopwatch className="size-10" />
           </span>
         ) : (
-          <span className="bg-green-soft text-green mx-auto flex size-20 items-center justify-center rounded-full">
+          <span className="pop-in bg-green-soft text-green mx-auto flex size-20 items-center justify-center rounded-full">
             <IconCheck className="size-10" />
           </span>
         )}
         <h1 className="text-page-title font-extrabold">
-          {view.autoSubmitted ? "Time's up" : "Quiz submitted"}
+          {view.autoSubmitted ? t("Time's up") : t("Quiz submitted")}
         </h1>
         <p className="text-meta text-muted">
           {view.autoSubmitted
-            ? "Your answers were submitted automatically."
+            ? t("Your answers were submitted automatically.")
             : view.title}
         </p>
       </div>
@@ -81,10 +93,10 @@ export default async function QuizAttemptPage({ params }: Props) {
 
       <div className="mt-auto flex gap-3">
         <LinkButton href={`/courses/${view.courseCode}`} variant="secondary">
-          Back to course
+          {t("Back to course")}
         </LinkButton>
         <LinkButton href={`/courses/${view.courseCode}/quizzes`}>
-          Done
+          {t("Done")}
         </LinkButton>
       </div>
     </div>

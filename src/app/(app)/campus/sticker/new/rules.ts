@@ -1,6 +1,8 @@
 // The checks for a sticker application (screen 34b). Plain functions, no database, so the form
 // can run them as you type ("3 things to fix") and the server action runs the very same ones.
 
+import type { Translator as T } from "~/shared/i18n/translate";
+
 export const DOCUMENTS = [
   { name: "licenceFile", label: "Driving licence" },
   { name: "roadTaxFile", label: "Road tax" },
@@ -49,26 +51,29 @@ export function tidyPlate(raw: string): string | null {
 // One message per field that's wrong, keyed by the field's name. Empty means all good.
 export function checkApplication(
   values: Record<string, string | undefined>,
+  t: T,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   const v = (name: string) => (values[name] ?? "").trim();
 
-  if (!v("plateNo")) errors.plateNo = "Enter the plate number.";
+  if (!v("plateNo")) errors.plateNo = t("Enter the plate number.");
   else if (!tidyPlate(v("plateNo")))
-    errors.plateNo = "Letters and numbers only, like JTX 4821.";
+    errors.plateNo = t("Letters and numbers only, like JTX 4821.");
 
-  if (!v("model")) errors.model = "Enter the model.";
-  if (!v("colour")) errors.colour = "Enter the colour.";
-  if (!v("owner")) errors.owner = "Who owns it? For example Self or Parent.";
+  if (!v("model")) errors.model = t("Enter the model.");
+  if (!v("colour")) errors.colour = t("Enter the colour.");
+  if (!v("owner")) errors.owner = t("Who owns it? For example Self or Parent.");
 
   const expiry = v("roadTaxExpiry");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry))
-    errors.roadTaxExpiry = "Pick the expiry date.";
+    errors.roadTaxExpiry = t("Pick the expiry date.");
   else if (expiry < todayInMalaysia())
-    errors.roadTaxExpiry = `Road tax expired on ${longDate(expiry)}. Renew it first.`;
+    errors.roadTaxExpiry = t("Road tax expired on {date}. Renew it first.", {
+      date: t.date(longDate(expiry)),
+    });
 
   for (const doc of DOCUMENTS) {
-    if (!v(doc.name)) errors[doc.name] = "Required";
+    if (!v(doc.name)) errors[doc.name] = t("Required");
   }
   return errors;
 }

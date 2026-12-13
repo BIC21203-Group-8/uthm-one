@@ -45,6 +45,19 @@
   --radius-tag: 5px;
 }
 
+/* Space the app shell puts around a page (see AppShell), so a full-height page can fill exactly the screen
+   without making the whole area scroll. --page-chrome also counts the room under the page (bottom nav). */
+:root {
+  --page-top: 0.75rem;
+  --page-chrome: 6.75rem;
+}
+@media (min-width: 64rem) {
+  :root {
+    --page-top: 2rem;
+    --page-chrome: 4.5rem;
+  }
+}
+
 html,
 body {
   overflow-x: hidden; /* no horizontal white sliver on mobile */
@@ -53,6 +66,32 @@ body {
 
 body {
   @apply text-body text-ink bg-white font-sans font-medium antialiased;
+}
+
+/* Tailwind resets buttons to the arrow cursor. Anything you can press should show the hand. */
+button:not(:disabled),
+summary,
+select,
+label:has(input),
+input:is([type="checkbox"], [type="radio"], [type="file"], [type="submit"]):not(
+    :disabled
+  ),
+[role="button"] {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Date fields (TextField type="date") show our own calendar icon. The browser's icon is stretched
+   invisibly over the whole box, so there's only one icon and a tap anywhere opens the picker. */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 /* Icons come from Tabler (https://tabler.io/icons). The style guide wants a 1.8 stroke, not Tabler's 2. */
@@ -86,8 +125,153 @@ html[data-navigating] main {
   transition: opacity 200ms 150ms;
 }
 
+/* Cards and tiles that are links sink a little while pressed, so a tap feels like it landed.
+   In the components layer, so a page's own transition-* or scale-* classes still win. */
+@layer components {
+  a:is(.rounded-card, .rounded-2xl, .rounded-button),
+  button.rounded-card {
+    transition:
+      scale 150ms ease-out,
+      background-color 150ms,
+      border-color 150ms;
+  }
+  a:is(.rounded-card, .rounded-2xl, .rounded-button):active,
+  button.rounded-card:active {
+    scale: 0.97;
+  }
+}
+
+/* ProgressBar fills from the left when it first shows */
+.bar-grow {
+  transform-origin: left;
+  animation: bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* <details> (Results) slide open instead of snapping. Browsers without ::details-content just snap. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    content-visibility 250ms allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+}
+
+/* The big tick or clock on "done" screens springs in */
+.pop-in {
+  animation: pop-in 500ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-skeleton] :is(.bg-rule, .bg-blue\/15, .skeleton-bone) {
+  [data-skeleton] :is(.bg-rule, .bg-blue\/15, .skeleton-bone),
+  .bar-grow,
+  .pop-in {
     animation: none;
   }
+  a:is(.rounded-card, .rounded-2xl, .rounded-button):active,
+  button.rounded-card:active {
+    scale: none;
+  }
+}
+
+/* ───────── Accessibility settings (Me → Accessibility and data saver) ─────────
+   The root layout puts data-text, data-contrast, data-motion and data-saver on <html>. */
+
+/* Skip link: hidden until a keyboard user tabs to it */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 100;
+  border-radius: var(--radius-button);
+  background: var(--color-blue);
+  color: var(--color-white);
+  padding: 0.6rem 1rem;
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* A clear ring for anyone moving with the keyboard */
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+nav :focus-visible,
+.bg-blue :focus-visible {
+  outline-color: var(--color-white);
+}
+
+/* Bigger text: every text size in the style guide grows together */
+html[data-text="large"] {
+  --text-caption: 15px;
+  --text-caption--line-height: 21px;
+  --text-meta: 17px;
+  --text-meta--line-height: 24px;
+  --text-body: 19px;
+  --text-body--line-height: 27px;
+  --text-card-title: 21px;
+  --text-card-title--line-height: 28px;
+  --text-heading: 25px;
+  --text-heading--line-height: 32px;
+  --text-page-title: 30px;
+  --text-page-title--line-height: 37px;
+}
+html[data-text="xlarge"] {
+  --text-caption: 17px;
+  --text-caption--line-height: 24px;
+  --text-meta: 19px;
+  --text-meta--line-height: 27px;
+  --text-body: 21px;
+  --text-body--line-height: 30px;
+  --text-card-title: 23px;
+  --text-card-title--line-height: 31px;
+  --text-heading: 27px;
+  --text-heading--line-height: 35px;
+  --text-page-title: 32px;
+  --text-page-title--line-height: 40px;
+}
+
+/* High contrast: darker text and lines, stronger blue */
+html[data-contrast="high"] {
+  --color-ink: #000000;
+  --color-muted: #2b3447;
+  --color-rule: #8a93a6;
+  --color-blue: #0a2a66;
+  --color-green: #0f5a31;
+  --color-red: #a8101f;
+  --color-amber: #6b4400;
+}
+html[data-contrast="high"] body {
+  font-weight: 600;
+}
+
+/* Reduce motion: no animation and no smooth scrolling */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduce"] :active,
+html[data-motion="reduce"] :active > * {
+  scale: none !important;
 }

@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 
 import { formatMinutes } from "~/shared/dates";
 
+import { useT } from "~/shared/i18n/client";
 type OpenQuiz = {
   id: string;
   title: string;
@@ -21,6 +22,8 @@ type OpenQuiz = {
 // The open-quiz reminder on Home. One quiz is a single card, as in the design.
 // More than one becomes a carousel: one card at a time. Swipe, or use the arrows or dots underneath.
 export function OpenQuizzes({ quizzes }: { quizzes: OpenQuiz[] }) {
+  const t = useT();
+
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const many = quizzes.length > 1;
@@ -58,8 +61,8 @@ export function OpenQuizzes({ quizzes }: { quizzes: OpenQuiz[] }) {
               <div className="min-w-0 flex-1">
                 {/* With several quizzes, the course code replaces "Quiz open" so the line stays one line */}
                 <p className="text-caption text-blue truncate font-bold">
-                  {many ? quiz.courseCode : "Quiz open"} ·{" "}
-                  {formatMinutes(quiz.minutesLeft)} left
+                  {many ? quiz.courseCode : t("Quiz open")} ·{" "}
+                  {t.date(formatMinutes(quiz.minutesLeft))} {t("left")}
                 </p>
                 <p className="text-meta truncate font-bold">{quiz.title}</p>
               </div>
@@ -68,7 +71,7 @@ export function OpenQuizzes({ quizzes }: { quizzes: OpenQuiz[] }) {
                 tabIndex={many && i !== active ? -1 : undefined}
                 className="bg-blue text-caption shrink-0 rounded-full px-4 py-2 font-bold text-white"
               >
-                {quiz.started ? "Continue" : "Start"}
+                {quiz.started ? t("Continue") : t("Start")}
               </Link>
             </div>
           </div>
@@ -81,7 +84,7 @@ export function OpenQuizzes({ quizzes }: { quizzes: OpenQuiz[] }) {
             type="button"
             onClick={() => goTo(active - 1)}
             disabled={active === 0}
-            aria-label="Previous quiz"
+            aria-label={t("Previous quiz")}
             className="bg-soft text-ink flex size-8 items-center justify-center rounded-full disabled:opacity-40"
           >
             <IconChevronLeft className="size-4" />
@@ -92,7 +95,10 @@ export function OpenQuizzes({ quizzes }: { quizzes: OpenQuiz[] }) {
                 key={quiz.id}
                 type="button"
                 onClick={() => goTo(i)}
-                aria-label={`Quiz ${i + 1} of ${quizzes.length}`}
+                aria-label={t("Quiz {v0} of {length}", {
+                  v0: i + 1,
+                  length: quizzes.length,
+                })}
                 aria-current={i === active}
                 className={`h-1.5 rounded-full transition-all ${
                   i === active ? "bg-blue w-5" : "bg-rule w-1.5"
@@ -104,7 +110,7 @@ export function OpenQuizzes({ quizzes }: { quizzes: OpenQuiz[] }) {
             type="button"
             onClick={() => goTo(active + 1)}
             disabled={active === quizzes.length - 1}
-            aria-label="Next quiz"
+            aria-label={t("Next quiz")}
             className="bg-soft text-ink flex size-8 items-center justify-center rounded-full disabled:opacity-40"
           >
             <IconChevronRight className="size-4" />

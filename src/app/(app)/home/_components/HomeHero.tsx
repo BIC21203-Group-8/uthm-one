@@ -2,6 +2,8 @@ import Image from "next/image";
 
 import { BellButton } from "~/shared/ui";
 
+import { HeroSlides } from "./HeroSlides";
+
 type HomeHeroProps = {
   greeting?: string; // "Good afternoon, Ali"; leave out while loading for placeholder bars
   dateLabel?: string;
@@ -11,19 +13,10 @@ type HomeHeroProps = {
 // The campus photo at the top of Home. The white sheet below overlaps its bottom edge.
 export function HomeHero({ greeting, dateLabel, unread = 0 }: HomeHeroProps) {
   return (
-    <section className="bg-blue relative -mx-4 -mt-3 flex min-h-70 flex-col text-white">
-      {/* next/image: resized and compressed for the phone instead of the full 700 KB photo */}
-      <Image
-        src="/images/home-banner.jpg"
-        alt=""
-        fill
-        priority
-        sizes="(min-width: 640px) 430px, 100vw"
-        className="object-cover object-center"
-      />
-      <div className="absolute inset-0 bg-linear-to-b from-black/55 via-black/20 to-black/50" />
-      <div className="relative flex flex-1 flex-col px-5 pt-6 pb-14">
-        <div className="flex items-center justify-between">
+    <section className="bg-blue relative -mx-4 -mt-3 flex min-h-70 flex-col text-white lg:mx-0 lg:mt-0 lg:min-h-60 lg:overflow-hidden lg:rounded-3xl">
+      <HeroSlides />
+      <div className="pointer-events-none relative flex flex-1 flex-col px-5 pt-6 pb-14 lg:pb-5">
+        <div className="flex items-center justify-between lg:hidden">
           <Image
             src="/images/uthm-one-logo-white.png"
             alt="UTHM One"
@@ -31,9 +24,11 @@ export function HomeHero({ greeting, dateLabel, unread = 0 }: HomeHeroProps) {
             height={40}
             priority
           />
-          <BellButton count={unread} onPhoto />
+          <span className="pointer-events-auto">
+            <BellButton count={unread} onPhoto />
+          </span>
         </div>
-        <div className="mt-auto pt-16">
+        <div className="mt-auto pt-16 [text-shadow:0_1px_6px_rgb(0_0_0/0.55)]">
           {greeting ? (
             <>
               <h1 className="text-page-title font-extrabold">{greeting}</h1>

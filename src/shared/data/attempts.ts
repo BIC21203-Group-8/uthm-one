@@ -8,6 +8,7 @@ import { db } from "~/server/db";
 import { quizTitleKey, rawQuizScore, round1 } from "./quizzes";
 import { getCurrentStudent } from "./student";
 
+import { getT } from "~/shared/i18n/server";
 // Saves that arrive this long after the deadline still count (the request was already on its way).
 const GRACE_MS = 5 * 1000;
 
@@ -160,9 +161,10 @@ export async function getMyAttemptStatus(
 export async function startAttempt(
   quizId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  const t = await getT();
   const student = await getCurrentStudent();
   const quiz = await findMyQuiz(quizId, student.id);
-  if (!quiz) return { ok: false, error: "Quiz not found." };
+  if (!quiz) return { ok: false, error: t("Quiz not found.") };
 
   const existing = await db.attempt.findUnique({
     where: { studentId_quizId: { studentId: student.id, quizId } },
@@ -171,9 +173,9 @@ export async function startAttempt(
 
   const now = new Date();
   if (now < quiz.opensAt || now >= quiz.closesAt)
-    return { ok: false, error: "This quiz isn't open." };
+    return { ok: false, error: t("This quiz isn't open.") };
   if (quiz._count.questions === 0)
-    return { ok: false, error: "This quiz has no questions yet." };
+    return { ok: false, error: t("This quiz has no questions yet.") };
 
   // upsert so a double tap can't fail on the one-attempt rule
   await db.attempt.upsert({
