@@ -6,12 +6,12 @@ import {
   IconKeyboard,
   IconX,
 } from "@tabler/icons-react";
-import { BrowserQRCodeReader, type IScannerControls } from "@zxing/browser";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { scanAttendanceAction } from "../actions";
+import { startQrScanner, type QrScanner } from "./qr-scanner";
 
 import { useT } from "~/shared/i18n/client";
 type Course = {
@@ -28,61 +28,6 @@ type ScanState =
   "scanning" | "denied" | "wrong-class" | "invalid" | "saving" | "error";
 
 const CODE_LENGTH = 5;
-
-// Auto-zoom: if a detected QR occupies less than this fraction of frame width, zoom in.
-const MIN_QR_FRACTION = 0.12;
-const AUTO_ZOOM_TARGET_FRACTION = 0.5;
-const MAX_AUTO_ZOOM = 4;
-
-type ZoomCapability = { min: number; max: number; step?: number };
-type ResultPointLike = { getX(): number; getY(): number };
-
-// Zoom the camera in when a small QR is detected; no-op if the device can't zoom.
-async function autoZoom(
-  result: { getResultPoints(): ResultPointLike[] },
-  video: HTMLVideoElement | null,
-) {
-  const points = result.getResultPoints();
-  if (points.length < 3 || !video || !video.videoWidth) return;
-
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const p of points) {
-    minX = Math.min(minX, p.getX());
-    minY = Math.min(minY, p.getY());
-    maxX = Math.max(maxX, p.getX());
-    maxY = Math.max(maxY, p.getY());
-  }
-  const qrWidth = maxX - minX;
-  if (qrWidth <= 0) return;
-
-  const fraction = qrWidth / video.videoWidth;
-  if (fraction >= MIN_QR_FRACTION) return; // already big enough
-
-  const stream =
-    video.srcObject instanceof MediaStream ? video.srcObject : null;
-  const track = stream?.getVideoTracks()[0];
-  if (!track) return;
-
-  const zoomCap = (track.getCapabilities() as { zoom?: ZoomCapability }).zoom;
-  if (!zoomCap) return; // device can't zoom
-
-  const current =
-    (track.getSettings() as { zoom?: number }).zoom ?? zoomCap.min ?? 1;
-  const maxZoom = Math.min(zoomCap.max, MAX_AUTO_ZOOM);
-  const desired = current * (AUTO_ZOOM_TARGET_FRACTION / fraction);
-  const target = Math.min(maxZoom, Math.max(zoomCap.min ?? 1, desired));
-
-  try {
-    await track.applyConstraints({
-      advanced: [{ zoom: target } as MediaTrackConstraintSet],
-    });
-  } catch {
-    // zoom not applied; scanning continues
-  }
-}
 
 function todayCourse(courses: Course[]) {
   const day = new Intl.DateTimeFormat("en-US", {
@@ -227,10 +172,20 @@ export function ScanCamera({ courses }: Props) {
 
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const controlsRef = useRef<IScannerControls | null>(null);
+  const scannerRef = useRef<QrScanner | null>(null);
+  // Bumped on every start/stop, so a camera that finishes opening after the scanner was
+  // closed (or restarted) is shut again rather than left running.
+  const cameraRunRef = useRef(0);
+  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
   const busyRef = useRef(false);
   const [state, setState] = useState<ScanState>("scanning");
   const [flash, setFlash] = useState(false);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [zoom, setZoom] = useState<{
+    value: number;
+    min: number;
+    max: number;
+  } | null>(null);
   const [manualCode, setManualCode] = useState("");
   const [showCodeInput, setShowCodeInput] = useState(false);
   const [invalidManual, setInvalidManual] = useState(false);
@@ -241,12 +196,15 @@ export function ScanCamera({ courses }: Props) {
   const course = useMemo(() => todayCourse(courses), [courses]);
 
   const stopCamera = useCallback(() => {
+    cameraRunRef.current++;
     try {
-      controlsRef.current?.stop();
+      scannerRef.current?.stop();
     } catch {
       // ignore
     }
-    controlsRef.current = null;
+    scannerRef.current = null;
+    setFlash(false);
+    setZoom(null);
   }, []);
 
   const processCode = useCallback(
@@ -294,31 +252,22 @@ export function ScanCamera({ courses }: Props) {
     setShowCodeInput(false);
     setState("scanning");
     setInvalidManual(false);
+    const run = cameraRunRef.current;
     try {
-      const reader = new BrowserQRCodeReader();
-      controlsRef.current = await reader.decodeFromVideoDevice(
-        undefined,
-        videoRef.current!,
-        async (result, error) => {
-          if (result) {
-            // auto-zoom in on a small detected QR, then process; never blocks scanning
-            try {
-              await autoZoom(result, videoRef.current);
-            } catch {
-              // ignore zoom failure
-            }
-            void processCode(result.getText(), "camera");
-          }
-          // permission rejection while scanning
-          if (error && error.name === "NotAllowedError") {
-            stopCamera();
-            setState("denied");
-          }
-        },
-      );
+      const scanner = await startQrScanner(videoRef.current!, {
+        onDecode: (text) => void processCode(text, "camera"),
+        onZoomChange: (value) => setZoom((z) => (z ? { ...z, value } : z)),
+      });
+      if (run !== cameraRunRef.current) {
+        scanner.stop(); // closed or restarted while the camera was opening
+        return;
+      }
+      scannerRef.current = scanner;
+      setTorchSupported(scanner.torchSupported);
+      setZoom({ value: scanner.getZoom(), ...scanner.zoomRange });
     } catch {
       // getUserMedia rejected (NotAllowedError, NotFoundError, NotReadableError, ...)
-      setState("denied");
+      if (run === cameraRunRef.current) setState("denied");
     }
   }, [processCode, stopCamera]);
 
@@ -360,7 +309,37 @@ export function ScanCamera({ courses }: Props) {
     : t("QR code not recognised");
 
   return (
-    <section className="fixed inset-0 z-50 box-border flex h-dvh w-full flex-col overflow-hidden bg-[#11151f] text-white">
+    <section
+      className="fixed inset-0 z-50 box-border flex h-dvh w-full touch-none flex-col overflow-hidden bg-[#11151f] text-white"
+      // Pinch to zoom the camera, like the phone's camera app.
+      onTouchStart={(event) => {
+        const [a, b] = [event.touches[0], event.touches[1]];
+        const scanner = scannerRef.current;
+        pinchRef.current =
+          a && b && scanner
+            ? {
+                distance: Math.hypot(
+                  a.clientX - b.clientX,
+                  a.clientY - b.clientY,
+                ),
+                zoom: scanner.getZoom(),
+              }
+            : null;
+      }}
+      onTouchMove={(event) => {
+        const [a, b] = [event.touches[0], event.touches[1]];
+        const pinch = pinchRef.current;
+        if (!a || !b || !pinch || !scannerRef.current) return;
+        const distance = Math.hypot(
+          a.clientX - b.clientX,
+          a.clientY - b.clientY,
+        );
+        scannerRef.current.setZoom(pinch.zoom * (distance / pinch.distance));
+      }}
+      onTouchEnd={() => {
+        pinchRef.current = null;
+      }}
+    >
       <video
         ref={videoRef}
         muted
@@ -381,11 +360,11 @@ export function ScanCamera({ courses }: Props) {
         <button
           type="button"
           aria-label={t("Toggle flashlight")}
-          disabled={!scanning}
+          disabled={!scanning || !torchSupported}
           onClick={async () => {
             const next = !flash;
             try {
-              await controlsRef.current?.switchTorch?.(next);
+              await scannerRef.current?.setTorch(next);
               setFlash(next);
             } catch {
               setFlash(false);
@@ -479,6 +458,24 @@ export function ScanCamera({ courses }: Props) {
             <p className="text-caption mt-6 text-white/70">
               {t("Point at the QR code on the lecturer’s screen")}
             </p>
+            {zoom ? (
+              <button
+                type="button"
+                aria-label={t("Zoom")}
+                onClick={() => {
+                  // 1x → 2x → 3x → back to 1x, within what the camera allows
+                  const steps = [zoom.min, 2, 3].filter(
+                    (z) => z >= zoom.min && z <= zoom.max,
+                  );
+                  const next =
+                    steps.find((z) => z > zoom.value + 0.05) ?? zoom.min;
+                  scannerRef.current?.setZoom(next);
+                }}
+                className="text-caption mt-4 flex h-9 min-w-14 items-center justify-center rounded-full bg-black/45 px-3 font-bold tabular-nums"
+              >
+                {zoom.value.toFixed(1).replace(/\.0$/, "")}×
+              </button>
+            ) : null}
           </>
         ) : (
           // saving: not scanning, no indicator; focus on status

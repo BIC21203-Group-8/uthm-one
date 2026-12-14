@@ -2,6 +2,7 @@ import "~/styles/globals.css";
 
 import { type Metadata, type Viewport } from "next";
 import { Albert_Sans } from "next/font/google";
+import { headers } from "next/headers";
 
 import { I18nProvider } from "~/shared/i18n/client";
 import { ms } from "~/shared/i18n/ms";
@@ -24,11 +25,20 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#123B86",
-  width: "device-width",
-  initialScale: 1,
-};
+// On iPhone and iPad, Safari zooms the page in whenever a text box smaller than 16px gets focus,
+// and leaves it zoomed. maximum-scale=1 stops that, and iOS still lets people pinch to zoom.
+// Android would block pinch zoom with it, so it is only sent to Apple devices (desktop Safari
+// ignores the viewport tag).
+export async function generateViewport(): Promise<Viewport> {
+  const userAgent = (await headers()).get("user-agent") ?? "";
+  const apple = /iPhone|iPad|iPod|Macintosh/.test(userAgent);
+  return {
+    themeColor: "#123B86",
+    width: "device-width",
+    initialScale: 1,
+    ...(apple ? { maximumScale: 1 } : {}),
+  };
+}
 
 const albertSans = Albert_Sans({
   subsets: ["latin"],
