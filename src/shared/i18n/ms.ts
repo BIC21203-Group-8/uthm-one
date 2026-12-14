@@ -528,6 +528,7 @@ export const ms: Record<string, string> = {
   "Close scanner": "Tutup pengimbas",
   "Scan attendance": "Imbas kehadiran",
   "Toggle flashlight": "Togol lampu suluh",
+  Zoom: "Zum",
   "Scanning paused": "Pengimbasan dijeda",
   "Enter code": "Masukkan kod",
   "Couldn’t record attendance — try again.":
