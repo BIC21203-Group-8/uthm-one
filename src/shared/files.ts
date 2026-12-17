@@ -14,3 +14,8 @@ export function fileType(name: string): string {
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(dot + 1, dot + 5).toUpperCase() : "File";
 }
+
+// Where a course file's download button goes (src/app/(app)/materials/[id]/download/route.ts).
+export function materialDownloadUrl(id: string): string {
+  return `/materials/${id}/download`;
+}

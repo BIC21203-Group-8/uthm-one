@@ -19,6 +19,7 @@ import {
   type MaterialGroup,
 } from "~/shared/data";
 import { formatDate } from "~/shared/dates";
+import { materialDownloadUrl } from "~/shared/files";
 import { getT } from "~/shared/i18n/server";
 import type { Translator } from "~/shared/i18n/translate";
 import { EmptyState, Tag } from "~/shared/ui";
@@ -202,7 +203,8 @@ function FileRow({ file, t }: { file: MaterialFile; t: Translator }) {
         file={{
           id: file.id,
           title: file.title,
-          url: file.url,
+          // what "Download" fetches while selecting; a sample recording ("#") has no file
+          url: file.kind === "video" ? file.url : materialDownloadUrl(file.id),
           kind: file.kind,
         }}
       >
@@ -214,12 +216,6 @@ function FileRow({ file, t }: { file: MaterialFile; t: Translator }) {
           >
             <IconPlayerPlay className="size-4 fill-current" />
           </Link>
-        ) : file.url === "#" ? (
-          // Sample data with no real file behind it ("#"). A download link to "#" would save this page,
-          // so it only looks like the button, as the post attachments do.
-          <span aria-hidden className={buttonStyle}>
-            <IconDownload className="size-5" />
-          </span>
         ) : file.kind === "link" ? (
           <a
             href={file.url}
@@ -232,7 +228,7 @@ function FileRow({ file, t }: { file: MaterialFile; t: Translator }) {
           </a>
         ) : (
           <a
-            href={file.url}
+            href={materialDownloadUrl(file.id)}
             download
             aria-label={t("Download {name}", { name: file.title })}
             className={buttonStyle}

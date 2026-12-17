@@ -1,11 +1,20 @@
 // Owner: Kai Teng · Upload a file for an assignment (screen 22) or a group (screen 24).
 // A route handler, not a server action: server actions take at most 1 MB, and the browser can only
 // report upload progress (screen 22b) for a plain request.
+// Two kinds of request (see src/server/uploads.ts):
+// - Locally: the file itself, as multipart form data, saved to the disk.
+// - On Vercel: JSON { url, name } for a file the browser already put in the blob store.
 import { revalidatePath } from "next/cache";
 
 import { auth } from "~/server/auth";
 import { getT } from "~/shared/i18n/server";
-import { deleteUpload, MAX_UPLOAD_BYTES, saveUpload } from "~/server/uploads";
+import {
+  checkBlobUpload,
+  deleteUpload,
+  MAX_UPLOAD_BYTES,
+  saveUpload,
+  blobStoreEnabled,
+} from "~/server/uploads";
 import { getUploadTarget, saveSubmissionFile } from "~/shared/data";
 
 type Context = { params: Promise<{ id: string }> };
@@ -23,23 +32,44 @@ export async function POST(request: Request, { params }: Context) {
   const target = await getUploadTarget(id);
   if (!target.ok) return error(target.error, 403);
 
-  const file = (await request.formData()).get("file");
-  if (!(file instanceof File) || file.size === 0) {
-    return error(t("Please choose a file."), 400);
-  }
-  if (file.size > MAX_UPLOAD_BYTES) {
-    return error(t("File too large (max 100 MB)."), 413);
+  let saved: { fileUrl: string; fileName: string; sizeBytes: number };
+  if (request.headers.get("content-type")?.startsWith("application/json")) {
+    const { url, name } = (await request.json().catch(() => ({}))) as {
+      url?: unknown;
+      name?: unknown;
+    };
+    const blob =
+      typeof url === "string" ? await checkBlobUpload(url, id) : null;
+    if (typeof url !== "string" || typeof name !== "string" || !blob) {
+      return error(t("Upload failed · try again"), 400);
+    }
+    saved = { fileUrl: url, fileName: name, sizeBytes: blob.size };
+  } else {
+    // Vercel's disk is read-only: without a blob store there is nowhere to keep the file
+    if (process.env.VERCEL && !blobStoreEnabled()) {
+      return error(t("Upload failed · try again"), 503);
+    }
+    const file = (await request.formData()).get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return error(t("Please choose a file."), 400);
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return error(t("File too large (max 100 MB)."), 413);
+    }
+    saved = {
+      fileUrl: await saveUpload(file),
+      fileName: file.name,
+      sizeBytes: file.size,
+    };
   }
 
-  const fileUrl = await saveUpload(file);
   try {
     await saveSubmissionFile(id, target, {
-      fileUrl,
-      fileName: file.name.slice(0, 200),
-      sizeBytes: file.size,
+      ...saved,
+      fileName: saved.fileName.slice(0, 200),
     });
   } catch (e) {
-    await deleteUpload(fileUrl); // don't keep a file nothing points to
+    await deleteUpload(saved.fileUrl); // don't keep a file nothing points to
     throw e;
   }
 

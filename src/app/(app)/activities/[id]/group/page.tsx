@@ -11,6 +11,7 @@ import {
 import { formatDate, formatDateTime, timeAgo } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
 import { Avatar, Card, EmptyState, Tag } from "~/shared/ui";
+import { blobStoreEnabled } from "~/server/uploads";
 import { DueBox } from "../../_components/DueBox";
 import { DownloadButton, FileRow } from "../../_components/FileRow";
 import { FileUploader } from "../../_components/FileUploader";
@@ -204,6 +205,7 @@ async function GroupAssignment({
           {activity.canUpload ? (
             <FileUploader
               activityId={activity.id}
+              direct={blobStoreEnabled()}
               label={t("Upload for {name}", { name: group.name })}
               hint={
                 activity.dueAt < new Date()
