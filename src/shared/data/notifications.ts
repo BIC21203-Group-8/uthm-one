@@ -3,6 +3,7 @@ import { cache } from "react";
 import { db } from "~/server/db";
 import { formatDateTime } from "~/shared/dates";
 import { fileLabel, fileSize } from "~/shared/ui/FileIcon";
+import { materialDownloadUrl } from "~/shared/files";
 import { getCurrentStudent } from "./student";
 
 import { getT } from "~/shared/i18n/server";
@@ -254,7 +255,7 @@ export async function getNotifications(): Promise<NotificationItem[]> {
           week: m.week,
         }),
       ],
-      // A recording opens its player page; other files download. "#" is sample data with no file.
+      // A recording opens its player page, a web link opens, other files download.
       attachment: {
         name: m.title,
         meta: [
@@ -264,7 +265,12 @@ export async function getNotifications(): Promise<NotificationItem[]> {
         ]
           .filter(Boolean)
           .join(" · "),
-        url: m.kind === "video" ? `/materials/${m.id}` : m.url,
+        url:
+          m.kind === "video"
+            ? `/materials/${m.id}`
+            : m.kind === "link"
+              ? m.url
+              : materialDownloadUrl(m.id),
         download: m.kind !== "video" && m.kind !== "link",
         type: m.kind,
       },

@@ -12,6 +12,7 @@ import Link from "next/link";
 import { getHome } from "~/shared/data";
 import { dueTag, formatDateTime } from "~/shared/dates";
 import { FileIcon, fileLabel, fileSize, Tag } from "~/shared/ui";
+import { materialDownloadUrl } from "~/shared/files";
 import { venue } from "~/shared/venue";
 
 import { OpenQuizzes } from "./OpenQuizzes";
@@ -99,10 +100,20 @@ export async function HomeContent() {
               </Link>
             </div>
             {h.materials.map((m) => (
-              // a recording opens its player page (screen 11), other files download
+              // a recording opens its player page (screen 11), a web link opens in a new tab,
+              // other files download
               <a
                 key={m.id}
-                href={m.kind === "video" ? `/materials/${m.id}` : m.url}
+                href={
+                  m.kind === "video"
+                    ? `/materials/${m.id}`
+                    : m.kind === "link"
+                      ? m.url
+                      : materialDownloadUrl(m.id)
+                }
+                {...(m.kind === "link"
+                  ? { target: "_blank", rel: "noreferrer" }
+                  : m.kind !== "video" && { download: "" })}
                 className="flex items-center gap-3"
               >
                 <FileIcon type={m.kind} />

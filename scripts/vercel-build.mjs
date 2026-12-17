@@ -5,6 +5,7 @@
 // Locally just use `npm run build`; this script refuses to run outside Vercel.
 import { execSync } from "node:child_process";
 import { createClient } from "@libsql/client";
+import { del, list } from "@vercel/blob";
 
 const target = process.env.VERCEL_ENV; // "production" | "preview" | "development"
 if (!process.env.VERCEL) {
@@ -25,8 +26,26 @@ const run = (cmd) => execSync(cmd, { stdio: "inherit" });
 
 console.log(`Resetting and seeding the ${target} Turso database...`);
 await resetDatabase();
+await clearUploads();
 run("npx prisma db seed");
 run("npx next build");
+
+// Deletes the files students uploaded to this environment's folder of the blob store, since the
+// database rows pointing at them are gone. See src/server/uploads.ts.
+async function clearUploads() {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return;
+  let cursor;
+  let count = 0;
+  do {
+    const page = await list({ prefix: `${target}/`, cursor, limit: 1000 });
+    if (page.blobs.length > 0) {
+      await del(page.blobs.map((b) => b.url));
+      count += page.blobs.length;
+    }
+    cursor = page.cursor;
+  } while (cursor);
+  console.log(`Deleted ${count} uploaded files from the blob store.`);
+}
 
 // Wipes the database and creates empty tables from prisma/schema.prisma.
 // Done by hand because `prisma db push` can't reset a Turso database, and it tries to drop

@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { getActivity } from "~/shared/data";
 import { formatDate, formatTime } from "~/shared/dates";
 import { PageHeader } from "~/shared/layout/PageHeader";
+import { blobStoreEnabled } from "~/server/uploads";
 import { DueBox } from "../_components/DueBox";
 import { DownloadButton, FileRow } from "../_components/FileRow";
 import { FileUploader } from "../_components/FileUploader";
@@ -97,6 +98,7 @@ export default async function AssignmentPage({
           {activity.canUpload ? (
             <FileUploader
               activityId={id}
+              direct={blobStoreEnabled()}
               label={t("Upload file")}
               hint={
                 activity.dueAt < new Date()
